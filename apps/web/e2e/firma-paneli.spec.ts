@@ -98,29 +98,40 @@ test("firma paneli CRM düzeninde: pano, süzgeçli talepler, işler ve müşter
   await expect(page.getByRole("link", { name: /^\d+ Teklif bekleyen talep/ })).toBeVisible();
   const upcoming = page.getByRole("table", { name: /Yaklaşan işler/ });
   await expect(upcoming.getByText(customerName)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("pano.png"), fullPage: true });
   await expectAccessible(page);
 
-  // Gelen talepler: teklif durumuna göre süzülür
+  // Panoda teklif bekleyen talepler için belirgin çağrı
+  await expect(page.getByRole("region", { name: /talep teklifini bekliyor$/ }).getByRole("link", { name: "Talepleri gör ve teklif ver" })).toBeVisible();
+
+  // Gelen talepler: varsayılan sekme "Teklif vermediklerim", sayılarıyla
+  const mobile = testInfo.project.name === "mobil";
   const nav = page.getByRole("navigation", { name: "Firma paneli" });
   await nav.getByRole("link", { name: /^Gelen talepler/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Gelen talepler" })).toBeVisible();
-  await page.getByRole("link", { name: "Teklif vermediklerim" }).click();
-  await expect(page).toHaveURL(/durum=yeni/);
-  const requests = page.getByRole("table", { name: "Gelen talepler" });
+  const tabs = page.getByRole("navigation", { name: "Teklif durumu" });
+  await expect(tabs.getByRole("link", { name: /^Teklif vermediklerim \d+$/ })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: /^Teklif verdiklerim \d+$/ }).click();
+  await expect(page).toHaveURL(/durum=teklif-verdiklerim/);
+  await tabs.getByRole("link", { name: /^Teklif vermediklerim \d+$/ }).click();
+  await expect(page).not.toHaveURL(/durum=/);
+  // Telefonda kart listesi (yana kayan tablo yok), geniş ekranda tablo
+  const requests = mobile ? page.getByRole("list", { name: "Gelen talepler", exact: true }) : page.getByRole("table", { name: "Gelen talepler" });
   // Yeniden denemede önceki açık talepler de listelenebilir
   await expect(requests.getByRole("link", { name: new RegExp(`${area.name}, ${area.openName}$`) }).first()).toBeVisible();
   await expect(requests.getByRole("link", { name: new RegExp(`${area.name}, ${area.bookedName}$`) })).toHaveCount(0);
+  if (mobile) expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await expectAccessible(page);
 
   // Talep ayrıntısı: fiyatı etkileyenler listede ve ayrıntıda göze batar
-  const openRow = requests.getByRole("row").filter({ hasText: area.openName }).first();
+  const openRow = (mobile ? requests.locator(":scope > li") : requests.getByRole("row")).filter({ hasText: area.openName }).first();
   const flags = openRow.getByRole("list", { name: "Dikkat" });
   await expect(flags.getByText(/^!?Acil: /)).toBeVisible();
   await expect(flags.getByText("Çıkış: asansörsüz 4. kat")).toBeVisible();
   await expect(flags.getByText("Özel eşya: Piyano")).toBeVisible();
   await expect(flags.getByText("Paketleme")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("gelen-talepler.png"), fullPage: true });
-  await openRow.getByRole("link", { name: "Teklif ver" }).click();
+  await openRow.getByRole("link", { name: "Teklif ver", exact: true }).click();
   const attention = page.getByRole("region", { name: /Fiyatı etkileyenler/ });
   await expect(attention.getByText("Çıkış: asansörsüz 4. kat")).toBeVisible();
   await expect(attention.getByText("Piyano")).toBeVisible();
