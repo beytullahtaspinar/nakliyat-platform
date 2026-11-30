@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { Company } from '../generated/prisma/client.js';
-import { VerificationStatus } from '../generated/prisma/enums.js';
-import { DOCUMENT_LABELS, REQUIRED_DOCUMENT_TYPES, requirementState } from '../media/company-document-rules.js';
+import { type CompanyDocumentType, VerificationStatus } from '../generated/prisma/enums.js';
+import {
+  DOCUMENT_LABELS,
+  REQUIRED_DOCUMENT_TYPES,
+  type RequirementState,
+  requirementState,
+} from '../media/company-document-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   BADGE_RULES,
@@ -16,6 +21,19 @@ type BadgeInput = Pick<Company, 'id' | 'verificationStatus' | 'ratingAverage' | 
 
 const DAY_MS = 24 * 60 * 60_000;
 
+/** Onaylı belgeler arasında bulunamayan zorunlu tür: hiç onaylanmamış (MISSING) ya da süresi dolmuş (EXPIRED) */
+type DocumentGap = { type: CompanyDocumentType; state: RequirementState };
+
+/**
+ * Yönetim firmayı elle onayladıysa (eksik belgeyle gerekçeli onay dahil) sistemde onaylı kopyası olmayan
+ * belgeyi görmüş sayılır: müşteriye tam görünür. Süresi dolmuş onaylı belge ise yine eksik sayılır.
+ */
+const coveredByApproval = (gap: DocumentGap) => gap.state === 'MISSING';
+
+/** "Belgeleri onaylı" rozeti: firma onaylı ve her zorunlu belge onaylı (ya da yönetim onayıyla kapsanmış) */
+const documentsComplete = (c: BadgeInput, gaps: DocumentGap[]) =>
+  c.verificationStatus === VerificationStatus.VERIFIED && gaps.every(coveredByApproval);
+
 /** Firma rozetlerini güncel veriden hesaplar (bkz. badge-rules.ts) */
 @Injectable()
 export class CompanyBadgesService {
@@ -29,8 +47,7 @@ export class CompanyBadgesService {
     return new Map(
       companies.map((c) => {
         const badges: BadgeCode[] = [];
-        if (c.verificationStatus === VerificationStatus.VERIFIED && missing.get(c.id)!.length === 0)
-          badges.push('DOCUMENTS_VERIFIED');
+        if (documentsComplete(c, missing.get(c.id)!)) badges.push('DOCUMENTS_VERIFIED');
         if (earnsFastResponse(response.get(c.id)!)) badges.push('FAST_RESPONSE');
         if (earnsTopRated(Number(c.ratingAverage), c.ratingCount)) badges.push('TOP_RATED');
         return [c.id, badges];
@@ -45,13 +62,14 @@ export class CompanyBadgesService {
       this.responseStats([company.id], now),
     ]);
     const missingTypes = missing.get(company.id)!;
+    const earned = documentsComplete(company, missingTypes);
     const stats = response.get(company.id)!;
     const ratingAverage = Number(company.ratingAverage);
     return {
       documents: {
-        earned: company.verificationStatus === VerificationStatus.VERIFIED && missingTypes.length === 0,
+        earned,
         companyVerified: company.verificationStatus === VerificationStatus.VERIFIED,
-        missing: missingTypes.map((type) => DOCUMENT_LABELS[type]),
+        missing: earned ? [] : missingTypes.map(({ type }) => DOCUMENT_LABELS[type]),
       },
       fastResponse: {
         earned: earnsFastResponse(stats),
@@ -67,7 +85,37 @@ export class CompanyBadgesService {
     };
   }
 
-  /** Onaylı ve süresi geçerli belgesi olmayan zorunlu türler */
+  /**
+   * Müşteriye gösterilen güven bilgisi (teklif kartı): onaylı sayılan zorunlu belgeler ve onaylı araç sayısı.
+   * Yönetimin elle onayladığı firmada hiç yüklenmemiş belge onaylı sayılır (bkz. documentsComplete).
+   */
+  async trustFor(companies: BadgeInput[], now = new Date()) {
+    const ids = [...new Set(companies.map((c) => c.id))];
+    if (ids.length === 0) return new Map<string, { verifiedDocuments: CompanyDocumentType[]; verifiedVehicles: number }>();
+    const [missing, vehicles] = await Promise.all([
+      this.missingDocuments(ids, now),
+      this.prisma.vehicle.groupBy({
+        by: ['companyId'],
+        where: { companyId: { in: ids }, status: VerificationStatus.VERIFIED },
+        _count: { _all: true },
+      }),
+    ]);
+    return new Map(
+      companies.map((c) => {
+        const gaps = missing.get(c.id)!;
+        const shown = c.verificationStatus === VerificationStatus.VERIFIED ? gaps.filter((g) => !coveredByApproval(g)) : gaps;
+        return [
+          c.id,
+          {
+            verifiedDocuments: REQUIRED_DOCUMENT_TYPES.filter((type) => !shown.some((g) => g.type === type)),
+            verifiedVehicles: vehicles.find((v) => v.companyId === c.id)?._count._all ?? 0,
+          },
+        ];
+      }),
+    );
+  }
+
+  /** Onaylı ve süresi geçerli belgesi olmayan zorunlu türler (hiç onaylanmamış mı, süresi mi dolmuş) */
   private async missingDocuments(ids: string[], now: Date) {
     const documents = await this.prisma.companyDocument.findMany({
       where: { companyId: { in: ids }, type: { in: REQUIRED_DOCUMENT_TYPES }, status: VerificationStatus.VERIFIED },
@@ -76,7 +124,12 @@ export class CompanyBadgesService {
     return new Map(
       ids.map((id) => {
         const own = documents.filter((d) => d.companyId === id);
-        return [id, REQUIRED_DOCUMENT_TYPES.filter((type) => requirementState(own, type, now) !== 'VERIFIED')];
+        const gaps: DocumentGap[] = [];
+        for (const type of REQUIRED_DOCUMENT_TYPES) {
+          const state = requirementState(own, type, now);
+          if (state !== 'VERIFIED') gaps.push({ type, state });
+        }
+        return [id, gaps];
       }),
     );
   }

@@ -15,7 +15,8 @@ import {
 import { acceptQuote, cancelRequest } from "@/lib/actions/requests";
 import { completeBooking } from "@/lib/actions/reviews";
 import { companyPath, formatRating } from "@/lib/reviews";
-import { floorLabel, formatDate, formatMoney, formatPhone, place } from "@/lib/format";
+import { floorLabel, formatDate, formatMoney, formatMonth, formatPhone, place } from "@/lib/format";
+import { CheckIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { REQUEST_STATUS, VEHICLE_LABELS, homeTypeLabel } from "@/lib/request-options";
 import { getAccessToken, getCurrentUser, homeFor, verificationPath } from "@/lib/session";
 import { CompanyLogo } from "@/components/company-logo";
@@ -33,6 +34,7 @@ import { ReviewForm } from "@/components/reviews/review-form";
 import { RequestMediaManager } from "@/components/media/request-media-manager";
 import { RouteOverview } from "@/components/map/route-overview";
 import { routeText } from "@/lib/geo";
+import { dative } from "@/lib/local-seo";
 
 export const metadata: Metadata = { title: "Talep ve teklifler" };
 
@@ -136,6 +138,7 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
           </p>
         ) : (
           <>
+            {acceptable && <PlatformAssurance />}
             <ul className="space-y-4">
               {quotes.map((q) => (
                 <QuoteCard
@@ -183,8 +186,17 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
   );
 }
 
+/** Firmanın konumu: "Uşak merkezli · İstanbul'a hizmet veriyor" */
+function companyPlace(company: PublicCompany) {
+  if (!company.cityName) return null;
+  if (!company.servesCityName) return company.cityName;
+  return `${company.cityName} merkezli · ${dative(company.servesCityName)} hizmet veriyor`;
+}
+
 function CompanyLine({ company }: { company: PublicCompany }) {
   const rating = Number(company.ratingAverage);
+  const isNew = company.ratingCount === 0;
+  const location = companyPlace(company);
   return (
     <div className="flex items-start gap-3">
       {/* /medya adresi yalnızca onaylı firmalarda açılır */}
@@ -206,12 +218,64 @@ function CompanyLine({ company }: { company: PublicCompany }) {
           )}
         </p>
         <CompanyBadges badges={company.badges} className="mt-1.5" />
-        <p className="mt-0.5 text-sm text-slate-600">
-          {company.cityName}
-          {company.ratingCount > 0 ? ` · ★ ${formatRating(rating)} (${company.ratingCount} yorum)` : " · Henüz yorum yok"}
-          {company.completedJobs > 0 && ` · ${company.completedJobs} tamamlanan iş`}
+        {location && <p className="mt-1 text-sm text-slate-600">{location}</p>}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+          {isNew ? (
+            <>
+              {/* Yorumsuz firma boşlukla değil, tazelikle tanıtılır */}
+              <span className="rounded-full bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-800">Yeni firma</span>
+              {company.memberSince && <span>{formatMonth(company.memberSince)} ayından beri platformda</span>}
+            </>
+          ) : (
+            <span>
+              ★ {formatRating(rating)} ({company.ratingCount} yorum)
+            </span>
+          )}
+          {company.completedJobs > 0 && <span>· {company.completedJobs} tamamlanan iş</span>}
         </p>
       </div>
+    </div>
+  );
+}
+
+const TRUST_DOCUMENT_LABELS = {
+  K3_LICENSE: "K3 yetki belgesi",
+  TAX_CERTIFICATE: "Vergi levhası",
+  TRADE_REGISTRY: "Ticaret sicil kaydı",
+} as const;
+
+/** Ekibimizin onayladığı belgeler ve araçlar: yorumu olmayan firmada en güçlü güven işareti */
+function CompanyTrust({ company }: { company: PublicCompany }) {
+  if (!company.verified) return null;
+  const items = [
+    ...(company.verifiedDocuments ?? []).map((type) => TRUST_DOCUMENT_LABELS[type]),
+    ...(company.verifiedVehicles ? [`${company.verifiedVehicles} onaylı araç`] : []),
+  ];
+  if (items.length === 0) return null;
+  return (
+    <ul
+      aria-label="Ekibimizce onaylananlar"
+      className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900"
+    >
+      {items.map((label) => (
+        <li key={label} className="flex items-center gap-1.5">
+          <CheckIcon className="h-4 w-4 shrink-0 text-green-700" />
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Teklif listesinin üstünde platform güvencesi */
+function PlatformAssurance() {
+  return (
+    <div className="mb-4 flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">
+      <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+      <p>
+        <span className="font-semibold">Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı.</span> Bir teklifi
+        kabul edene kadar iletişim bilgilerin firmalarla paylaşılmaz; mesajlaşma ve iş takibi platform üzerinden yürür.
+      </p>
     </div>
   );
 }
@@ -258,6 +322,8 @@ function QuoteCard({
           {note && <p className="text-xs font-medium text-slate-500">{note}</p>}
         </div>
       </div>
+
+      <CompanyTrust company={quote.company} />
 
       {quote.company.latestReview && quote.company.verified && (
         <ReviewExcerpt

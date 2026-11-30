@@ -172,6 +172,17 @@ export type PublicCompany = {
   badges?: BadgeCode[];
   /** Teklif listesinde: firmanın en yeni yazılı yorumu, kısaltılmış (yoksa null) */
   latestReview?: ReviewExcerpt | null;
+} & Partial<QuoteCompanyTrust>;
+
+/** Teklif listesinde firma için güven bilgisi (yorumu olmayan yeni firmada da dolu) */
+export type QuoteCompanyTrust = {
+  /** Onaylı sayılan zorunlu belgeler; yönetimin elle onayladığı firmada hepsi */
+  verifiedDocuments: ("K3_LICENSE" | "TAX_CERTIFICATE" | "TRADE_REGISTRY")[];
+  verifiedVehicles: number;
+  /** Platforma katılış (onay tarihi; yoksa kayıt) */
+  memberSince: string;
+  /** Firmanın merkezi talebin ilinde değilse, hizmet verdiği talep ili: "İstanbul" */
+  servesCityName: string | null;
 };
 
 /** Yorum alıntısı: teklif kartında firma satırının altında */

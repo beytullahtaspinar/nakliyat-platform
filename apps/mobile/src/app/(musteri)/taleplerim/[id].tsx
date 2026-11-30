@@ -21,7 +21,7 @@ import { ReviewExcerpt, Stars } from '@/components/review';
 import { AppText, Badge, Badges, Button, Field, Notice } from '@/components/ui';
 import { api } from '@/lib/api';
 import { followUpText, formatPhone } from '@/lib/bookings';
-import { formatDate, REQUEST_STATUS } from '@/lib/format';
+import { dative, formatDate, formatMonth, REQUEST_STATUS } from '@/lib/format';
 import { MAX_PHOTOS, pickPhotos, removePhoto, uploadPhotos } from '@/lib/request-media';
 import { distanceText, floorLabel, formatMoney, homeTypeLabel, place, VEHICLE_LABELS } from '@/lib/requests';
 import { useUser } from '@/lib/session';
@@ -164,7 +164,14 @@ export default function RequestScreen() {
                 : 'Bu talebe teklif gelmedi.'}
           </AppText>
         ) : (
-          list.map((q, i) => (
+          <>
+            {acceptable ? (
+              <Notice tone="info">
+                Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı. Bir teklifi kabul edene kadar iletişim
+                bilgilerin firmalarla paylaşılmaz; mesajlaşma ve iş takibi platform üzerinden yürür.
+              </Notice>
+            ) : null}
+            {list.map((q, i) => (
             <View key={q.id} style={{ gap: 12 }}>
               {i > 0 ? <View style={{ height: 1, backgroundColor: colors.zinc100 }} /> : null}
               <QuoteBlock
@@ -173,7 +180,8 @@ export default function RequestScreen() {
                 onAccept={acceptable && q.status === 'PENDING' && !q.isExpired ? () => accept(q) : undefined}
               />
             </View>
-          ))
+          ))}
+          </>
         )}
       </Section>
 
@@ -276,14 +284,52 @@ function CompanyLine({ company }: { company: PublicCompany }) {
               <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>({company.ratingCount} yorum)</AppText>
             </View>
           ) : (
-            <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>Henüz yorum yok</AppText>
+            <>
+              {/* Yorumsuz firma boşlukla değil, tazelikle tanıtılır */}
+              <Badge tone="accent">Yeni firma</Badge>
+              {company.memberSince ? (
+                <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
+                  {formatMonth(company.memberSince)} ayından beri platformda
+                </AppText>
+              ) : null}
+            </>
           )}
           {company.completedJobs > 0 ? (
             <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>{company.completedJobs} tamamlanan iş</AppText>
           ) : null}
-          {company.cityName ? <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>{company.cityName}</AppText> : null}
         </View>
+        {company.cityName ? (
+          <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
+            {company.servesCityName ? `${company.cityName} merkezli · ${dative(company.servesCityName)} hizmet veriyor` : company.cityName}
+          </AppText>
+        ) : null}
       </View>
+    </View>
+  );
+}
+
+const TRUST_DOCUMENT_LABELS = {
+  K3_LICENSE: 'K3 yetki belgesi',
+  TAX_CERTIFICATE: 'Vergi levhası',
+  TRADE_REGISTRY: 'Ticaret sicil kaydı',
+} as const;
+
+/** Ekibimizin onayladığı belgeler ve araçlar (web: hesabim/talepler/[id] CompanyTrust) */
+function CompanyTrust({ company }: { company: PublicCompany }) {
+  if (!company.verified) return null;
+  const items = [
+    ...(company.verifiedDocuments ?? []).map((type) => TRUST_DOCUMENT_LABELS[type]),
+    ...(company.verifiedVehicles ? [`${company.verifiedVehicles} onaylı araç`] : []),
+  ];
+  if (items.length === 0) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, backgroundColor: colors.green50, borderRadius: 10, padding: 10 }}>
+      {items.map((label) => (
+        <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Ionicons name="checkmark-circle" size={15} color={colors.green700} />
+          <AppText style={{ color: colors.green700, fontSize: 13, lineHeight: 18 }}>{label}</AppText>
+        </View>
+      ))}
     </View>
   );
 }
@@ -304,6 +350,7 @@ function QuoteBlock({ quote, cheapest, onAccept }: { quote: CustomerQuote; cheap
   return (
     <View style={{ gap: 10, opacity: dimmed ? 0.6 : 1 }}>
       <CompanyLine company={quote.company} />
+      <CompanyTrust company={quote.company} />
       {quote.company.latestReview ? <ReviewExcerpt review={quote.company.latestReview} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
         <AppText weight="bold" style={{ fontSize: 24, lineHeight: 30 }}>

@@ -76,7 +76,7 @@ describe('Firma rozetleri (e2e)', () => {
     slowId = (await create('slow', '7777771302')).body.id;
     await addApprovedDocuments(prisma, [fastId]);
     await http().post(`/v1/admin/companies/${fastId}/verify`).set(auth('admin')).expect(200);
-    // Belge yüklemeden önce onaylanmış eski firma: doğrulanmış ama belge rozeti yok
+    // Belge yüklemeden yönetimin elle onayladığı firma: yönetim belgeleri görmüş sayılır, müşteriye tam görünür
     await prisma.company.update({ where: { id: slowId }, data: { verificationStatus: 'VERIFIED', verifiedAt: new Date() } });
 
     for (let i = 0; i < 5; i++) {
@@ -119,8 +119,20 @@ describe('Firma rozetleri (e2e)', () => {
     const res = await http().get(`/v1/requests/${requestIds[0]}/quotes`).set(auth('customer')).expect(200);
     const byCompany = Object.fromEntries(res.body.map((q: { company: { id: string; badges: string[] } }) => [q.company.id, q.company.badges]));
     expect(byCompany[fastId]).toEqual(['DOCUMENTS_VERIFIED', 'FAST_RESPONSE', 'TOP_RATED']);
-    // Az yorumla 5 puan rozet için yetmez
-    expect(byCompany[slowId]).toEqual([]);
+    // Az yorumla 5 puan rozet için yetmez; belgeler yönetim onayıyla tam
+    expect(byCompany[slowId]).toEqual(['DOCUMENTS_VERIFIED']);
+  });
+
+  it('teklif kartında güven bilgisi gelir: onaylı belgeler, araç sayısı, platformdaki süre', async () => {
+    const res = await http().get(`/v1/requests/${requestIds[0]}/quotes`).set(auth('customer')).expect(200);
+    const fast = res.body.find((q: { company: { id: string } }) => q.company.id === fastId).company;
+    const slow = res.body.find((q: { company: { id: string } }) => q.company.id === slowId).company;
+    const all = ['K3_LICENSE', 'TAX_CERTIFICATE', 'TRADE_REGISTRY'];
+    expect(fast).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 1, servesCityName: null });
+    expect(slow).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 0 });
+    expect(Number.isNaN(Date.parse(slow.memberSince))).toBe(false);
+    // İletişim bilgisi teklif kartına sızmaz
+    expect(JSON.stringify(res.body)).not.toMatch(/contactPhone|ownerId|taxNumber/);
   });
 
   it('herkese açık firma sayfasında rozetler görünür', async () => {
@@ -135,12 +147,14 @@ describe('Firma rozetleri (e2e)', () => {
     });
     const res = await http().get(`/v1/companies/${fastId}`).expect(200);
     expect(res.body.badges).toEqual(['FAST_RESPONSE', 'TOP_RATED']);
+    const quotes = await http().get(`/v1/requests/${requestIds[0]}/quotes`).set(auth('customer')).expect(200);
+    const fast = quotes.body.find((q: { company: { id: string } }) => q.company.id === fastId).company;
+    expect(fast.verifiedDocuments).toEqual(['TAX_CERTIFICATE', 'TRADE_REGISTRY']);
   });
 
   it('firma paneli rozet ilerlemesini gösterir', async () => {
     const res = await http().get('/v1/company/profile/badges').set(auth('slow')).expect(200);
-    expect(res.body.documents).toMatchObject({ earned: false, companyVerified: true });
-    expect(res.body.documents.missing).toHaveLength(3);
+    expect(res.body.documents).toMatchObject({ earned: true, companyVerified: true, missing: [] });
     expect(res.body.fastResponse).toMatchObject({ earned: false, quoteCount: 5, minQuotes: 5, maxMedianMinutes: 180 });
     expect(res.body.fastResponse.medianMinutes).toBeGreaterThanOrEqual(599);
     expect(res.body.topRated).toMatchObject({ earned: false, ratingAverage: 5, ratingCount: 2, minCount: 5 });

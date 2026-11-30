@@ -502,6 +502,13 @@ export type PublicCompany = {
   badges?: BadgeCode[];
   /** Teklif listesinde: firmanın en yeni yazılı yorumu, kısaltılmış (yoksa null) */
   latestReview?: ReviewExcerpt | null;
+  /** Teklif listesinde: onaylı sayılan zorunlu belgeler (yönetimin elle onayladığı firmada hepsi) */
+  verifiedDocuments?: ('K3_LICENSE' | 'TAX_CERTIFICATE' | 'TRADE_REGISTRY')[];
+  verifiedVehicles?: number;
+  /** Teklif listesinde: platforma katılış (onay tarihi; yoksa kayıt) */
+  memberSince?: string;
+  /** Teklif listesinde: firmanın merkezi talebin ilinde değilse, hizmet verdiği talep ili */
+  servesCityName?: string | null;
 };
 
 /** Yorum alıntısı: teklif kartında firma satırının altında */

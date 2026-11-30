@@ -66,6 +66,18 @@ export function locative(name: string): string {
   return `${name}'${hard ? "t" : "d"}${back ? "a" : "e"}`;
 }
 
+/**
+ * Türkçe yönelme eki, kesme işaretiyle: İstanbul'a, Ankara'ya, İzmir'e, Rize'ye.
+ * Son ünlü kalın ise -a, ince ise -e; ünlüyle bitiyorsa araya y girer.
+ */
+export function dative(name: string): string {
+  const lower = name.toLocaleLowerCase("tr-TR");
+  const vowels = [...lower].filter((ch) => "aeıioöuü".includes(ch));
+  const back = "aıou".includes(vowels.at(-1) ?? "a");
+  const endsWithVowel = "aeıioöuü".includes(lower.at(-1) ?? "");
+  return `${name}'${endsWithVowel ? "y" : ""}${back ? "a" : "e"}`;
+}
+
 /** Türkiye saatine göre içinde bulunulan yıl (başlıklarda "Fiyatları 2026") */
 export const currentYear = (now = new Date()) =>
   Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric" }).format(now));
