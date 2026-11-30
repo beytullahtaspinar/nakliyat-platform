@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { routeText } from "@/lib/geo";
 import { oneParam, pageParam } from "@/lib/params";
 import { homeTypeLabel } from "@/lib/request-options";
-import { RequestFlags, RequestStateBadge, daysText, daysUntil, route } from "../request-bits";
+import { RequestFlags, RequestStateBadge, daysText, daysUntil, isQuoteClosed, quoteCountText, route } from "../request-bits";
 import { RequestCards } from "../request-cards";
 
 export const metadata: Metadata = { title: "Gelen talepler" };
@@ -191,15 +191,15 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
                       .join(" · ")}
                   </div>
                 </td>
-                <td className={`${td} tabular-nums`}>{r.quoteCount}</td>
+                <td className={`${td} whitespace-nowrap tabular-nums`}>{quoteCountText(r)}</td>
                 <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(r.expiresAt)}</td>
                 <td className={td}>
                   <RequestStateBadge request={r} />
                 </td>
                 <td className={`${td} text-right whitespace-nowrap`}>
-                  {r.myQuote ? (
+                  {r.myQuote || isQuoteClosed(r) ? (
                     <Link href={`/firma-paneli/talepler/${r.id}`} className="text-sm font-semibold text-brand-700 hover:underline">
-                      Teklifini gör
+                      {r.myQuote ? "Teklifini gör" : "Talebi gör"}
                     </Link>
                   ) : (
                     <ButtonLink href={`/firma-paneli/talepler/${r.id}`} size="sm" variant="accent">

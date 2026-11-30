@@ -120,7 +120,12 @@ export type OwnQuote = {
 
 /** GET /company/requests */
 export type CompanyRequest = CompanyRequestView & {
+  /** Sınıra sayılan teklif sayısı (geri çekilenler hariç) */
   quoteCount: number;
+  /** Bir talebe en fazla kaç firma teklif verebilir (yönetim ayarı) */
+  quoteLimit: number;
+  /** Sınır doldu: teklifi olmayan firma artık teklif veremez */
+  quoteLimitReached: boolean;
   mediaCount: number;
   myQuote: OwnQuote | null;
 };

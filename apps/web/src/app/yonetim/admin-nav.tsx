@@ -1,7 +1,7 @@
 "use client";
 
 import { SideNav } from "@/components/panel/side-nav";
-import { BuildingIcon, CalculatorIcon, ChartIcon, ClipboardIcon, DocumentIcon, FlagIcon, GridIcon, MapPinIcon, PlateIcon, ScaleIcon, SearchIcon, ShieldCheckIcon, StarIcon, TagIcon, UsersIcon, WalletIcon } from "@/components/ui/icons";
+import { BuildingIcon, CalculatorIcon, ChartIcon, ClipboardIcon, DocumentIcon, FlagIcon, GridIcon, MapPinIcon, PlateIcon, ScaleIcon, SearchIcon, ShieldCheckIcon, SlidersIcon, StarIcon, TagIcon, UsersIcon, WalletIcon } from "@/components/ui/icons";
 
 export function AdminNav({
   pendingCompanies,
@@ -64,6 +64,7 @@ export function AdminNav({
           title: "Müşteriler ve talepler",
           items: [
             { href: "/yonetim/talepler", label: "Talepler", icon: ClipboardIcon },
+            { href: "/yonetim/teklif-ayarlari", label: "Teklif ayarları", icon: SlidersIcon },
             { href: "/yonetim/kullanicilar", label: "Kullanıcılar", icon: UsersIcon },
             { href: "/yonetim/degerlendirmeler", label: "Değerlendirmeler", icon: StarIcon },
           ],

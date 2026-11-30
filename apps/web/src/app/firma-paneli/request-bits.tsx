@@ -109,7 +109,19 @@ export function QuoteBadge({ quote, hidePrice = false }: { quote: OwnQuote; hide
   );
 }
 
-/** Talep listesinde durum: teklif verildiyse teklifin durumu, verilmediyse "Yeni" */
-export function RequestStateBadge({ request }: { request: Pick<CompanyRequest, "myQuote"> }) {
-  return request.myQuote ? <QuoteBadge quote={request.myQuote} /> : <Badge tone="accent">Yeni</Badge>;
+/** Talep listesinde durum: teklif verildiyse teklifin durumu, verilmediyse "Yeni" ya da sınır dolduysa "Teklif sınırı doldu" */
+export function RequestStateBadge({ request }: { request: Pick<CompanyRequest, "myQuote" | "quoteLimitReached"> }) {
+  if (request.myQuote) return <QuoteBadge quote={request.myQuote} />;
+  if (request.quoteLimitReached) return <QuoteLimitBadge />;
+  return <Badge tone="accent">Yeni</Badge>;
 }
+
+export function QuoteLimitBadge() {
+  return <Badge className="whitespace-nowrap">Teklif sınırı doldu</Badge>;
+}
+
+/** Teklifi olmayan firma artık teklif veremez: sınır doldu */
+export const isQuoteClosed = (r: Pick<CompanyRequest, "myQuote" | "quoteLimitReached">) => !r.myQuote && r.quoteLimitReached;
+
+/** "3 / 10" biçiminde teklif sayısı ve sınır */
+export const quoteCountText = (r: Pick<CompanyRequest, "quoteCount" | "quoteLimit">) => `${r.quoteCount} / ${r.quoteLimit}`;

@@ -444,6 +444,26 @@ export async function updateCreditSettings(_prev: AdminActionState, formData: Fo
   return { notice: body.enabled ? "Kaydedildi. Kredi sistemi açık: teklifler kredi düşüyor." : "Kaydedildi. Kredi sistemi kapalı: teklif vermek ücretsiz." };
 }
 
+/** Talep başına teklif sınırı (API ile aynı aralık: quotes/quote-settings.ts) */
+const QUOTE_LIMIT_RANGE = { min: 1, max: 50 } as const;
+
+export async function updateQuoteSettings(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const raw = String(formData.get("maxQuotesPerRequest") ?? "").trim();
+  const value = Number(raw);
+  const { min, max } = QUOTE_LIMIT_RANGE;
+  if (!raw || !Number.isInteger(value) || value < min || value > max) {
+    return { error: `Teklif sınırı ${min} ile ${max} arasında tam sayı olmalı.` };
+  }
+  try {
+    await apiFetch("/admin/quote-settings", { method: "PATCH", token: await adminToken(), body: { maxQuotesPerRequest: value } });
+  } catch (err) {
+    return failure(err, "Teklif ayarları kaydedilemedi.");
+  }
+  revalidatePath("/yonetim/teklif-ayarlari");
+  revalidatePath("/firma-paneli", "layout");
+  return { notice: `Kaydedildi. Bir talebe artık en fazla ${value} firma teklif verebilir.` };
+}
+
 /** Havale bildirimini onaylar; hesaba geçen tutar farklıysa düzeltilmiş tutarla */
 export async function approveTransfer(transferId: string, _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
   const amountTry = parseTryAmount(String(formData.get("amountTry") ?? ""));

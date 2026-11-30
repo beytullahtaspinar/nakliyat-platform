@@ -79,6 +79,8 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
         </AppText>
         {r.myQuote ? (
           <Badge tone={QUOTE_STATUS[r.myQuote.status].tone}>{quoteBadgeText(r.myQuote)}</Badge>
+        ) : r.quoteLimitReached ? (
+          <Badge>Teklif sınırı doldu</Badge>
         ) : (
           <Badge tone="accent">Yeni</Badge>
         )}
@@ -95,6 +97,7 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
       ) : null}
       <AppText style={{ color: colors.zinc500, fontSize: 13, lineHeight: 18 }}>
         {r.quoteCount === 0 ? 'Henüz teklif veren yok' : `${r.quoteCount} firma teklif verdi`}
+        {r.quoteLimit ? ` · en fazla ${r.quoteLimit}` : ''}
       </AppText>
     </Pressable>
   );

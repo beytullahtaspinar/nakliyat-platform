@@ -22,6 +22,8 @@ import { MediaService } from '../media/media.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { latestReviewExcerpts } from '../reviews/review-snippets.js';
 import { servedRequestCity } from './quote-trust.js';
+import { COUNTED_QUOTE } from './quote-settings.js';
+import { QuoteSettingsService } from './quote-settings.service.js';
 import { VerificationService } from '../verification/verification.service.js';
 import type { CompanyQuotesQueryDto, CompanyRequestsQueryDto } from './dto/company-lists.dto.js';
 import type { CreateQuoteDto, UpdateQuoteDto } from './dto/quote.dto.js';
@@ -36,6 +38,7 @@ export class QuotesService {
     private readonly verification: VerificationService,
     private readonly badges: CompanyBadgesService,
     private readonly credits: CreditsService,
+    private readonly quoteSettings: QuoteSettingsService,
   ) {}
 
   // ─── Firma tarafı ─────────────────────────────────────────────
@@ -56,23 +59,26 @@ export class QuotesService {
       ...(quoted === 'yes' && { quotes: { some: own } }),
       ...(quoted === 'no' && { quotes: { none: own } }),
     };
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.movingRequest.findMany({
-        where,
-        orderBy: { moveDate: 'asc' },
-        skip: (page - 1) * limit,
-        take: limit,
-        include: {
-          quotes: { where: { companyId: company.id } },
-          _count: { select: { quotes: true, media: true } },
-        },
-      }),
-      this.prisma.movingRequest.count({ where }),
+    const [[items, total], { settings }] = await Promise.all([
+      this.prisma.$transaction([
+        this.prisma.movingRequest.findMany({
+          where,
+          orderBy: { moveDate: 'asc' },
+          skip: (page - 1) * limit,
+          take: limit,
+          include: {
+            quotes: { where: { companyId: company.id } },
+            _count: { select: { quotes: { where: COUNTED_QUOTE }, media: true } },
+          },
+        }),
+        this.prisma.movingRequest.count({ where }),
+      ]),
+      this.quoteSettings.get(),
     ]);
     return {
       items: items.map(({ quotes, _count, ...r }) => ({
         ...toCompanyRequestView(r),
-        quoteCount: _count.quotes,
+        ...quoteLimitView(_count.quotes, settings.maxQuotesPerRequest),
         mediaCount: _count.media,
         myQuote: quotes[0] ?? null,
       })),
@@ -95,15 +101,16 @@ export class QuotesService {
       },
       include: {
         quotes: { where: { companyId: company.id } },
-        _count: { select: { quotes: true, media: true } },
+        _count: { select: { quotes: { where: COUNTED_QUOTE }, media: true } },
       },
     });
     if (!request) throw new NotFoundException('Talep bulunamadı');
     const { quotes, _count, ...r } = request;
+    const { settings } = await this.quoteSettings.get();
     return {
       ...toCompanyRequestView(r),
       credit: await this.credits.forRequest(company.id, r),
-      quoteCount: _count.quotes,
+      ...quoteLimitView(_count.quotes, settings.maxQuotesPerRequest),
       mediaCount: _count.media,
       myQuote: quotes[0] ?? null,
       media: await this.media.listForRequest(r.id),
@@ -129,10 +136,20 @@ export class QuotesService {
     assertAcceptingQuotes(request);
     const validUntil = resolveValidUntil(dto.validUntil, request);
     const cost = quoteCost(request, (await this.credits.getSettings()).settings);
+    const { maxQuotesPerRequest } = (await this.quoteSettings.get()).settings;
 
     try {
-      // Teklif ve kredi düşümü tek işlemde: bakiye yetmezse teklif de oluşmaz
+      // Teklif, sınır denetimi ve kredi düşümü tek işlemde: bakiye yetmezse ya da sınır dolduysa teklif oluşmaz
       const quote = await this.prisma.$transaction(async (tx) => {
+        // Talep satırı kilitlenir: aynı anda gelen teklifler sırayla sayılır, sınır aşılamaz
+        await tx.$queryRaw`SELECT id FROM \`MovingRequest\` WHERE id = ${requestId} FOR UPDATE`;
+        if (await tx.quote.count({ where: { requestId, companyId: company.id } })) throw duplicateQuote();
+        const counted = await tx.quote.count({ where: { requestId, ...COUNTED_QUOTE } });
+        if (counted >= maxQuotesPerRequest) {
+          throw new ConflictException(
+            `Bu talebe en fazla ${maxQuotesPerRequest} firma teklif verebilir; teklif sınırı doldu`,
+          );
+        }
         const created = await tx.quote.create({
           data: {
             ...dto,
@@ -149,9 +166,7 @@ export class QuotesService {
       this.events.emit('quote.created', { quoteId: quote.id });
       return quote;
     } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-        throw new ConflictException('Bu talebe zaten teklif verdiniz; mevcut teklifinizi güncelleyebilirsiniz');
-      }
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw duplicateQuote();
       throw e;
     }
   }
@@ -321,6 +336,14 @@ export class QuotesService {
     const { request, ...rest } = quote;
     return { quote: rest as Quote, request };
   }
+}
+
+const duplicateQuote = () =>
+  new ConflictException('Bu talebe zaten teklif verdiniz; mevcut teklifinizi güncelleyebilirsiniz');
+
+/** Firmaya gösterilen teklif sayısı ve sınır. Geri çekilen teklifler sayılmaz (bkz. COUNTED_QUOTE). */
+function quoteLimitView(quoteCount: number, quoteLimit: number) {
+  return { quoteCount, quoteLimit, quoteLimitReached: quoteCount >= quoteLimit };
 }
 
 function assertAcceptingQuotes(request: MovingRequest) {
