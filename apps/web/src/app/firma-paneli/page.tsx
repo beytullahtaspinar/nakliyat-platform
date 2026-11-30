@@ -4,6 +4,7 @@ import { CompanyBadges } from "@/components/company-badges";
 import { DataTable, EmptyRow, PageHeader, StatGrid, TableHeading, td, th, type Stat } from "@/components/panel/panel-bits";
 import { AppDownloadCard } from "@/components/store-badges";
 import { ButtonLink } from "@/components/ui/button";
+import { InboxIcon } from "@/components/ui/icons";
 import {
   apiFetch,
   type BadgeProgress,
@@ -19,6 +20,7 @@ import { formatDate, formatMoney, formatPhone, place } from "@/lib/format";
 import { formatCredits, type CompanyCreditSummary, type CreditTransaction } from "@/lib/credits";
 import { homeTypeLabel } from "@/lib/request-options";
 import { RequestFlags, route } from "./request-bits";
+import { RequestCards } from "./request-cards";
 
 export const metadata: Metadata = { title: { absolute: "Pano | Firma paneli" } };
 
@@ -47,7 +49,7 @@ export default async function CompanyDashboardPage() {
     {
       label: "Teklif bekleyen talep",
       value: requests.notQuoted,
-      href: "/firma-paneli/talepler?durum=yeni",
+      href: "/firma-paneli/talepler",
       hint: `Bölgende ${requests.open} açık talep`,
       highlight: requests.notQuoted > 0,
     },
@@ -83,6 +85,25 @@ export default async function CompanyDashboardPage() {
           )
         }
       />
+      {requests.notQuoted > 0 && (
+        <section
+          aria-labelledby="teklif-bekleyen"
+          className="mb-5 flex flex-col gap-3 rounded-xl border border-accent-300 bg-accent-50 p-4 shadow-sm sm:flex-row sm:items-center"
+        >
+          <span className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-accent-500 text-brand-950 sm:flex">
+            <InboxIcon />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="teklif-bekleyen" className="font-semibold text-slate-900">
+              {requests.notQuoted} talep teklifini bekliyor
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-700">Müşteriler ilk gelen teklifleri daha çok değerlendiriyor. Hemen bak, teklifini ver.</p>
+          </div>
+          <ButtonLink href="/firma-paneli/talepler" variant="accent" className="min-h-12 w-full sm:w-auto">
+            Talepleri gör ve teklif ver
+          </ButtonLink>
+        </section>
+      )}
       <StatGrid stats={stats} />
 
       {showCredits && credits && (
@@ -112,9 +133,22 @@ export default async function CompanyDashboardPage() {
           <TableHeading
             id="yeni-talepler"
             title="Teklif vermediğin talepler"
-            href="/firma-paneli/talepler?durum=yeni"
+            href="/firma-paneli/talepler"
             linkLabel={`Tümü (${fresh.total})`}
           />
+          <RequestCards
+            label="Teklif vermediğin talepler"
+            items={fresh.items}
+            empty={
+              <>
+                Teklif bekleyen talep yok.{" "}
+                <Link href="/firma-paneli/profil" className="font-medium text-brand-700 hover:underline">
+                  Hizmet illerini genişlet
+                </Link>
+              </>
+            }
+          />
+          <div className="hidden lg:block">
           <DataTable label="Teklif vermediğin talepler, taşınma tarihi yakın olan önce" minWidth={560}>
             <thead>
               <tr>
@@ -147,7 +181,7 @@ export default async function CompanyDashboardPage() {
                   <td className={`${td} tabular-nums`}>{r.quoteCount}</td>
                   <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(r.expiresAt)}</td>
                   <td className={`${td} text-right`}>
-                    <ButtonLink href={`/firma-paneli/talepler/${r.id}`} size="sm">
+                    <ButtonLink href={`/firma-paneli/talepler/${r.id}`} size="sm" variant="accent">
                       Teklif ver
                     </ButtonLink>
                   </td>
@@ -155,6 +189,7 @@ export default async function CompanyDashboardPage() {
               ))}
             </tbody>
           </DataTable>
+          </div>
         </section>
 
         <section aria-labelledby="yaklasan-isler">
