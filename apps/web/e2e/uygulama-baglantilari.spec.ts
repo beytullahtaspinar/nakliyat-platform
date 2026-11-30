@@ -70,9 +70,8 @@ test("ana sayfa ve altbilgi iki uygulamanın mağaza bağlantılarını, yapısa
   await shot(page, "1-ana-sayfa", testInfo.project.name, section);
 
   const footer = page.getByRole("contentinfo");
-  await expectBadges(footer, "musteri");
-  await expect(footer.getByRole("link", { name: "Google Play", exact: true })).toHaveAttribute("href", PLAY.firma);
-  await expect(footer.getByRole("link", { name: "App Store", exact: true })).toHaveAttribute("href", APPLE.firma);
+  await expectBadges(footer.getByRole("region", { name: "Taşınacaklar için uygulama" }), "musteri");
+  await expectBadges(footer.getByRole("region", { name: "Firmalar için uygulama" }), "firma");
   await shot(page, "2-altbilgi", testInfo.project.name, footer);
 
   await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute("content", /app-id=6821929870/);

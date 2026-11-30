@@ -7,7 +7,6 @@ import { COMPANY, LEGAL_LINKS } from "@/lib/legal";
 import { HUB_PATH } from "@/lib/local-content";
 import { LAUNCH_CITIES } from "@/lib/local-seo";
 import { COMPANY_SIGNUP_PATH, MARKETING_PAGES } from "@/lib/marketing";
-import { MOBILE_APPS } from "@/lib/mobile-apps";
 import { SERVICE_LINKS } from "@/lib/service-pages";
 import { BRAND_PROMISE, BRAND_SLOGAN, BRAND_TAGLINE, SITE_NAME } from "@/lib/site";
 
@@ -25,6 +24,11 @@ const POPULAR_ROUTES = [
 ]
   .map(([from, to]) => [LAUNCH_CITIES.find((c) => c.slug === from), LAUNCH_CITIES.find((c) => c.slug === to)])
   .filter((pair): pair is [(typeof LAUNCH_CITIES)[number], (typeof LAUNCH_CITIES)[number]] => Boolean(pair[0] && pair[1]));
+
+const APP_GROUPS = [
+  { app: "musteri", title: "Taşınacaklar için uygulama", text: "Teklifleri karşılaştır, firmayla mesajlaş, taşınmanı takip et." },
+  { app: "firma", title: "Firmalar için uygulama", text: "Yeni talepleri anında gör, telefondan teklif ver, işlerini yönet." },
+] as const;
 
 type FooterLink = { href: string; label: string };
 
@@ -97,18 +101,6 @@ export function SiteFooter() {
               </a>
             </li>
           </ul>
-          <p className="mt-6 text-sm font-semibold text-zinc-900">Uygulamayı indir</p>
-          <StoreBadges app="musteri" size="sm" className="mt-2.5" />
-          <p className="mt-3 text-xs text-zinc-600">
-            Firma uygulaması:{" "}
-            <a href={MOBILE_APPS.firma.playUrl} target="_blank" rel="noopener" className="inline-block py-1 text-brand-700 hover:underline">
-              Google Play
-            </a>{" "}
-            ·{" "}
-            <a href={MOBILE_APPS.firma.appStoreUrl} target="_blank" rel="noopener" className="inline-block py-1 text-brand-700 hover:underline">
-              App Store
-            </a>
-          </p>
         </div>
         {COLUMNS.map((col) => (
           <nav key={col.title} aria-label={col.title} className="min-w-0">
@@ -125,6 +117,20 @@ export function SiteFooter() {
             </ul>
           </nav>
         ))}
+      </div>
+      {/* Mobil uygulamalar: iki uygulama da resmi rozetleriyle, kendi başlığı altında (panellerde gizli) */}
+      <div className="site-footer-columns border-t border-zinc-200">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-8">
+          {APP_GROUPS.map((group) => (
+            <section key={group.app} aria-labelledby={`altbilgi-uygulama-${group.app}`}>
+              <h2 id={`altbilgi-uygulama-${group.app}`} className="text-sm font-semibold text-zinc-900">
+                {group.title}
+              </h2>
+              <p className="mt-1 text-sm text-zinc-600">{group.text}</p>
+              <StoreBadges app={group.app} size="sm" className="mt-3" />
+            </section>
+          ))}
+        </div>
       </div>
       <div className="site-footer-columns-divider border-t border-zinc-200">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 text-xs text-zinc-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
