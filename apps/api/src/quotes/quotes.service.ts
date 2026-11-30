@@ -21,6 +21,7 @@ import { DomainEvents } from '../events/domain-events.js';
 import { MediaService } from '../media/media.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { latestReviewExcerpts } from '../reviews/review-snippets.js';
+import { servedRequestCity } from './quote-trust.js';
 import { VerificationService } from '../verification/verification.service.js';
 import type { CompanyQuotesQueryDto, CompanyRequestsQueryDto } from './dto/company-lists.dto.js';
 import type { CreateQuoteDto, UpdateQuoteDto } from './dto/quote.dto.js';
@@ -233,21 +234,26 @@ export class QuotesService {
     const quotes = await this.prisma.quote.findMany({
       where: { requestId, status: { not: QuoteStatus.WITHDRAWN } },
       orderBy: { priceTry: 'asc' },
-      include: { company: true },
+      include: { company: { include: { serviceCities: { select: { cityCode: true } } } } },
     });
     const now = new Date();
-    const [badges, reviews] = await Promise.all([
+    const [badges, trust, reviews] = await Promise.all([
       this.badges.forCompanies(quotes.map((q) => q.company), now),
+      this.badges.trustFor(quotes.map((q) => q.company), now),
       // Karar anında güven: firmanın en yeni yazılı yorumu teklifin üstünde görünür
       latestReviewExcerpts(this.prisma, quotes.map((q) => q.companyId)),
     ]);
-    return quotes.map(({ company, ...q }) => ({
+    return quotes.map(({ company: { serviceCities, ...company }, ...q }) => ({
       ...q,
       isExpired: q.validUntil < now,
       company: {
         ...toPublicCompany(company),
         badges: badges.get(company.id) ?? [],
         latestReview: reviews.get(company.id) ?? null,
+        ...trust.get(company.id)!,
+        // Yeni firma "Henüz yorum yok" yerine platformdaki süresiyle tanıtılır
+        memberSince: (company.verifiedAt ?? company.createdAt).toISOString(),
+        servesCityName: servedRequestCity(company.cityCode, serviceCities, request),
       },
     }));
   }
@@ -365,3 +371,4 @@ function toCompanyRequestView(request: MovingRequest) {
     createdAt: request.createdAt,
   };
 }
+

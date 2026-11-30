@@ -19,3 +19,16 @@ export const REQUEST_STATUS: Record<RequestStatus, { label: string; tone: Tone }
 
 export const placeLabel = (city: string | null, district: string | null) =>
   [district, city].filter(Boolean).join(', ') || 'Belirtilmedi';
+
+/** "Kasım 2026" */
+export const formatMonth = (iso: string) =>
+  new Date(iso).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+
+/** Türkçe yönelme eki (web: lib/local-seo.ts dative): İstanbul'a, Ankara'ya, İzmir'e */
+export function dative(name: string): string {
+  const lower = name.toLocaleLowerCase('tr-TR');
+  const vowels = [...lower].filter((ch) => 'aeıioöuü'.includes(ch));
+  const back = 'aıou'.includes(vowels.at(-1) ?? 'a');
+  const endsWithVowel = 'aeıioöuü'.includes(lower.at(-1) ?? '');
+  return `${name}'${endsWithVowel ? 'y' : ''}${back ? 'a' : 'e'}`;
+}
