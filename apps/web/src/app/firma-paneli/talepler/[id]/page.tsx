@@ -15,6 +15,7 @@ import { routeText } from "@/lib/geo";
 import { VEHICLE_LABELS, homeTypeLabel, turkeyDate } from "@/lib/request-options";
 import {
   QuoteBadge,
+  QuoteLimitBadge,
   daysText,
   daysUntil,
   isHeavyFloor,
@@ -62,7 +63,8 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
 
   const quote = request.myQuote;
   const open = request.status === "OPEN" && new Date(request.expiresAt) > new Date();
-  const canQuote = open && profile.verificationStatus === "VERIFIED" && (!quote || quote.status === "PENDING");
+  const limitClosed = !quote && request.quoteLimitReached;
+  const canQuote = open && !limitClosed && profile.verificationStatus === "VERIFIED" && (!quote || quote.status === "PENDING");
   // Not, fotoğraf ve şehirler arası kendi bölümlerinde görünür; dikkat kutusunda fiyatı etkileyenler kalır
   const attention = requestFlags(request).filter((f) => !["not", "medya", "sehirlerarasi"].includes(f.key) && (open || f.key !== "acil"));
   const moveDays = daysUntil(request.moveDate);
@@ -100,10 +102,10 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
       <PageHeader
         back={{ href: "/firma-paneli/talepler", label: "Gelen talepler" }}
         title={route(request)}
-        description={`Talep ${formatDate(request.createdAt)} tarihinde açıldı · ${request.quoteCount} firma teklif verdi`}
+        description={`Talep ${formatDate(request.createdAt)} tarihinde açıldı · ${request.quoteCount} firma teklif verdi (en fazla ${request.quoteLimit})`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {quote ? <QuoteBadge quote={quote} /> : open ? <Badge tone="accent">Yeni</Badge> : undefined}
+            {quote ? <QuoteBadge quote={quote} /> : open ? limitClosed ? <QuoteLimitBadge /> : <Badge tone="accent">Yeni</Badge> : undefined}
             {canQuote && (
               <a
                 href="#teklif"
@@ -256,6 +258,11 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
               </p>
             ) : !open ? (
               <p className="text-sm text-slate-600">Bu talep artık teklif kabul etmiyor.</p>
+            ) : limitClosed ? (
+              <p className="text-sm text-slate-600">
+                <strong className="font-semibold text-slate-900">Teklif sınırı doldu.</strong> Bu talebe en fazla {request.quoteLimit} firma
+                teklif verebilir. Bir firma teklifini geri çekerse talep yeniden teklife açılır.
+              </p>
             ) : profile.verificationStatus !== "VERIFIED" ? (
               <p className="text-sm text-slate-600">Firman doğrulandıktan sonra bu talebe teklif verebilirsin.</p>
             ) : (

@@ -19,7 +19,7 @@ import { getCompanyContext } from "@/lib/company";
 import { formatDate, formatMoney, formatPhone, place } from "@/lib/format";
 import { formatCredits, type CompanyCreditSummary, type CreditTransaction } from "@/lib/credits";
 import { homeTypeLabel } from "@/lib/request-options";
-import { RequestFlags, route } from "./request-bits";
+import { QuoteLimitBadge, RequestFlags, isQuoteClosed, quoteCountText, route } from "./request-bits";
 import { RequestCards } from "./request-cards";
 
 export const metadata: Metadata = { title: { absolute: "Pano | Firma paneli" } };
@@ -178,12 +178,16 @@ export default async function CompanyDashboardPage() {
                     <RequestFlags request={r} className="mt-1.5" />
                   </td>
                   <td className={`${td} whitespace-nowrap`}>{formatDate(r.moveDate)}</td>
-                  <td className={`${td} tabular-nums`}>{r.quoteCount}</td>
+                  <td className={`${td} whitespace-nowrap tabular-nums`}>{quoteCountText(r)}</td>
                   <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(r.expiresAt)}</td>
                   <td className={`${td} text-right`}>
-                    <ButtonLink href={`/firma-paneli/talepler/${r.id}`} size="sm" variant="accent">
-                      Teklif ver
-                    </ButtonLink>
+                    {isQuoteClosed(r) ? (
+                      <QuoteLimitBadge />
+                    ) : (
+                      <ButtonLink href={`/firma-paneli/talepler/${r.id}`} size="sm" variant="accent">
+                        Teklif ver
+                      </ButtonLink>
+                    )}
                   </td>
                 </tr>
               ))}

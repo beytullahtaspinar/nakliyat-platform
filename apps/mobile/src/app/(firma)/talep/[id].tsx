@@ -244,6 +244,10 @@ export default function RequestScreen() {
           </AppText>
         ) : !open ? (
           <AppText style={{ color: colors.zinc600 }}>Bu talep artık teklif kabul etmiyor.</AppText>
+        ) : !quote && request.quoteLimitReached ? (
+          <AppText style={{ color: colors.zinc600 }}>
+            Teklif sınırı doldu: bu talebe en fazla {request.quoteLimit} firma teklif verebilir. Bir firma teklifini geri çekerse yeniden açılır.
+          </AppText>
         ) : !profile ? null : !verified ? (
           <AppText style={{ color: colors.zinc600 }}>Firman doğrulandıktan sonra bu talebe teklif verebilirsin.</AppText>
         ) : (

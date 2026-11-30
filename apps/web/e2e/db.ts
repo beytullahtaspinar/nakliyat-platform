@@ -76,3 +76,31 @@ export function seedRegionQuotes(fromCityCode: string, toCityCode: string, price
     { FROM: fromCityCode, TO: toCityCode, PREFIX: phonePrefix, PRICES: JSON.stringify(prices) },
   );
 }
+
+/**
+ * Talebe `count` doğrulanmış firmadan bekleyen teklif yazar (teklif sınırını doldurmak için).
+ * Telefon numaraları `phonePrefix` + 2 hane; aynı önekle yeniden çağrılırsa önce eski kayıtları siler.
+ */
+export function seedQuotesForRequest(requestId: string, count: number, phonePrefix: string) {
+  runWithPrisma(
+    `const { REQUEST_ID, PREFIX } = process.env;
+     const users = { phone: { startsWith: PREFIX } };
+     await prisma.quote.deleteMany({ where: { company: { owner: users } } });
+     await prisma.company.deleteMany({ where: { owner: users } });
+     await prisma.user.deleteMany({ where: users });
+     const request = await prisma.movingRequest.findUniqueOrThrow({ where: { id: REQUEST_ID } });
+     for (let i = 0; i < Number(process.env.COUNT); i++) {
+       const n = String(i).padStart(2, '0');
+       const owner = await prisma.user.create({ data: { role: 'COMPANY', fullName: 'Sınır ' + n, phone: PREFIX + n, passwordHash: 'x' } });
+       const company = await prisma.company.create({ data: {
+         ownerId: owner.id, legalName: 'Sınır ' + n + ' Ltd.', displayName: 'Sınır ' + n,
+         taxNumber: PREFIX.slice(-8) + n, cityCode: request.fromCityCode, verificationStatus: 'VERIFIED',
+       } });
+       await prisma.quote.create({ data: {
+         requestId: REQUEST_ID, companyId: company.id, priceTry: 15000 + i * 500, crewSize: 3, vehicleType: 'KAMYON',
+         validUntil: request.expiresAt,
+       } });
+     }`,
+    { REQUEST_ID: requestId, COUNT: String(count), PREFIX: phonePrefix },
+  );
+}
