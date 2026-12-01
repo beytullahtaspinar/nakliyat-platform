@@ -4,25 +4,27 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MOBILE_APPS } from "@/lib/mobile-apps";
-import { detectDevice, PUSH_CHANGE_EVENT } from "@/lib/pwa";
+import { detectDevice, inMobileApp, PUSH_CHANGE_EVENT } from "@/lib/pwa";
 
 const DISMISS_KEY = "nk_uygulama_ipucu";
 
 /**
- * Firma panelinde kısa hatırlatma: bu cihazda anlık bildirim açık değilse yeni talepleri kaçırmamak için
- * telefona kurup bildirimleri açmayı önerir. Kapatılınca bu tarayıcıda bir daha gösterilmez.
+ * Firma panelinde kısa hatırlatma: bu tarayıcıda anlık bildirim açık değilse yeni talepleri kaçırmamak için
+ * firma uygulamasını indirmeyi (ya da bilgisayarda tarayıcı bildirimini açmayı) önerir. Kapatılınca bu
+ * tarayıcıda bir daha gösterilmez; uygulamanın içinde hiç gösterilmez.
  */
 export function AppPrompt({ settingsPath }: { settingsPath: string }) {
   const [show, setShow] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
+    if (inMobileApp()) return;
     try {
       if (localStorage.getItem(DISMISS_KEY)) return;
     } catch {
       return;
     }
-    // iPhone Safari'de push yok ama ana ekrana ekleyince var: kurulumu önermeye değer
+    // iPhone Safari'de tarayıcı bildirimi yok: uygulamayı önermeye değer
     const check = () => void detectDevice().then(({ push }) => setShow(push === "off" || push === "ios-install"));
     check();
     window.addEventListener(PUSH_CHANGE_EVENT, check);
@@ -49,10 +51,11 @@ export function AppPrompt({ settingsPath }: { settingsPath: string }) {
         <a href={MOBILE_APPS.firma.appStoreUrl} target="_blank" rel="noopener" className="font-semibold underline">
           App Store
         </a>
-        ) ya da bu cihazda bildirimleri aç; müşteri talep oluşturduğunda veya teklifini kabul ettiğinde telefonun çalsın.{" "}
+        ); müşteri talep oluşturduğunda veya teklifini kabul ettiğinde telefonun çalsın. Bilgisayarda{" "}
         <Link href={settingsPath} className="font-semibold underline">
-          Nasıl yapılır?
-        </Link>
+          tarayıcı bildirimlerini
+        </Link>{" "}
+        de açabilirsin.
       </p>
       <button type="button" onClick={dismiss} aria-label="Hatırlatmayı kapat" className="-m-1 rounded p-1 text-brand-800 hover:bg-brand-100">
         <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">

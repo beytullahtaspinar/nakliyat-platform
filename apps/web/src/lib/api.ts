@@ -868,7 +868,8 @@ export type NotificationPreferences = {
   email: string | null;
   channels: NotificationChannel[];
   /** Anlık bildirim: publicKey null ise sunucuda kapalı; devices = bildirimi açık cihaz sayısı */
-  push?: { publicKey: string | null; devices: number };
+  /** devices: bildirimi açık tarayıcılar (Web Push), mobileDevices: giriş yapılı mobil uygulamalar */
+  push?: { publicKey: string | null; devices: number; mobileDevices?: number };
   items: {
     type: string;
     label: string;

@@ -85,12 +85,17 @@ test("firma bu cihazda anlık bildirimi açıp kapatır", async ({ page, request
 
   // Panelde hatırlatma, oradan ayarlara
   await expect(page.getByText("Yeni talepleri anında gör.")).toBeVisible();
-  await page.getByRole("link", { name: "Nasıl yapılır?" }).click();
+  await page.getByRole("link", { name: "tarayıcı bildirimlerini" }).click();
   await expect(page.getByRole("heading", { name: "Uygulama ve anlık bildirimler" })).toBeVisible();
+  // Ana ekrana ekleme yerine mağaza uygulaması (firma uygulaması rozetleri)
+  await expect(page.getByRole("heading", { name: "Uygulamayı indir" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Firma uygulamasını Google Play/ })).toHaveAttribute("href", /app\.evdenevenakliyat\.firma/);
+  await expect(page.getByRole("link", { name: /Firma uygulamasını App Store/ })).toHaveAttribute("href", /id6821928977/);
+  await expect(page.getByText("Ana ekrana ekle", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Anlık bildirim" }).first()).toBeChecked();
 
-  await page.getByRole("button", { name: "Bu cihazda bildirimleri aç" }).click();
-  await expect(page.getByText("Bu cihazda bildirimler açıldı.")).toBeVisible();
+  await page.getByRole("button", { name: "Tarayıcı bildirimlerini aç" }).click();
+  await expect(page.getByText("Bu tarayıcıda bildirimler açıldı.")).toBeVisible();
   const prefs = async () => (await (await request.get(`${API}/notifications/preferences`, { headers })).json()).push.devices;
   expect(await prefs()).toBe(1);
 
@@ -98,16 +103,51 @@ test("firma bu cihazda anlık bildirimi açıp kapatır", async ({ page, request
   expect(results.violations.map((v) => v.id)).toEqual([]);
 
   await page.getByRole("button", { name: "Kapat", exact: true }).click();
-  await expect(page.getByText("Bu cihazda bildirimler kapatıldı.")).toBeVisible();
+  await expect(page.getByText("Bu tarayıcıda bildirimler kapatıldı.")).toBeVisible();
   expect(await prefs()).toBe(0);
 
   // Yeniden aç, çıkış yapınca cihaz kaydı silinsin
-  await page.getByRole("button", { name: "Bu cihazda bildirimleri aç" }).click();
-  await expect(page.getByText("Bu cihazda bildirimler açıldı.")).toBeVisible();
+  await page.getByRole("button", { name: "Tarayıcı bildirimlerini aç" }).click();
+  await expect(page.getByText("Bu tarayıcıda bildirimler açıldı.")).toBeVisible();
   expect(await prefs()).toBe(1);
   // Telefonda çıkış başlıktaki menüde
   if (await page.getByRole("button", { name: "Menü" }).isVisible()) await page.getByRole("button", { name: "Menü" }).click();
   await page.getByRole("button", { name: "Çıkış" }).click();
   await expect(page).toHaveURL("/");
   await expect.poll(prefs).toBe(0);
+});
+
+test("müşteri bildirimlerde müşteri uygulamasını görür, uygulamanın içinde görmez", async ({ page, request, browser }) => {
+  const phone = `0536${uniqueDigits(7)}`;
+  const reg = await request.post(`${API}/auth/register`, {
+    data: { role: "CUSTOMER", fullName: "Uygulama Müşterisi", phone, password: PASSWORD, termsVersion: "2026-10-01" },
+  });
+  expect(reg.ok()).toBeTruthy();
+  const login = async (p: Page) => {
+    await p.goto("/giris");
+    await p.getByLabel("Cep telefonu").fill(phone);
+    await p.getByLabel("Şifre").fill(PASSWORD);
+    await p.getByRole("button", { name: "Giriş yap" }).click();
+    await p.waitForURL((url) => !url.pathname.startsWith("/giris"));
+  };
+
+  await login(page);
+  await page.goto("/hesabim/bildirimler");
+  await expect(page.getByRole("heading", { name: "Uygulamayı indir" })).toBeVisible();
+  const play = page.getByRole("link", { name: /^Evden Eve Nakliyat uygulamasını Google Play/ });
+  await expect(play).toHaveAttribute("href", /app\.evdenevenakliyat\.musteri/);
+  await expect(page.getByRole("heading", { name: "Tarayıcıda bildirim al" })).toBeVisible();
+  await expect(page.getByText("Ana ekrana ekle", { exact: false })).toHaveCount(0);
+
+  // Android WebView (uygulamanın içi): indirme önerileri gizlenir, tarayıcı bildirimi bölümü kalır
+  const ua = "Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36";
+  const context = await browser.newContext({ userAgent: ua });
+  const inApp = await context.newPage();
+  await login(inApp);
+  await inApp.goto("/hesabim/bildirimler");
+  await expect(inApp.getByRole("heading", { name: "Uygulama ve anlık bildirimler" })).toBeVisible();
+  await expect(inApp.getByRole("heading", { name: "Uygulamayı indir" })).toHaveCount(0);
+  await inApp.goto("/hesabim");
+  await expect(inApp.getByRole("heading", { name: "Taleplerini telefondan takip et" })).toHaveCount(0);
+  await context.close();
 });
