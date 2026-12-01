@@ -34,13 +34,13 @@ test("kaydı yarım firma: panelde adımlar, yönetimde liste ve hatırlatma", a
   const reg = await request.post(`${API}/auth/register`, { data: { role: "COMPANY", fullName, phone, password: PASSWORD } });
   expect(reg.ok()).toBeTruthy();
 
-  // Firma tarafı: ilk ekranda firma bilgileri formu ve kalan adımlar
+  // Firma tarafı: ilk ekranda kayıt sihirbazının ilk adımı (ayrıntısı kayit-sihirbazi.spec.ts)
   const companyPage = await (await browser.newContext(testInfo.project.use)).newPage();
   await login(companyPage, phone);
   await expect(companyPage).toHaveURL(/\/firma-paneli$/);
-  const steps = companyPage.getByRole("navigation", { name: "Firma kaydı adımları" });
-  await expect(steps.getByText("Firma kaydı: 0/4 adım tamam")).toBeVisible();
-  await expect(steps.locator('[aria-current="step"]')).toContainText("Firma bilgileri");
+  await expect(companyPage.getByText("0/6 tamamlandı")).toBeVisible();
+  const steps = companyPage.getByRole("list", { name: "Kayıt adımları" });
+  await expect(steps.locator('[aria-current="step"]')).toContainText("Firma adı");
   await expectNoHorizontalScroll(companyPage);
   await expectAccessible(companyPage);
   await shot(companyPage, "1-firma-paneli-adimlar", project);

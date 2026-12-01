@@ -8,6 +8,7 @@ import { saveCompanyProfile, type CompanyFormState } from "@/lib/actions/company
 import type { CompanyProfile } from "@/lib/api";
 import { formatDate, formatPhone } from "@/lib/format";
 import { COMPANY } from "@/lib/legal";
+import { ServiceCityPicker } from "./service-city-picker";
 
 type City = { code: string; name: string };
 
@@ -23,15 +24,6 @@ type Props = {
 export function ProfileForm({ cities, profile, action, children }: Props) {
   const { state, pending, formProps } = useFormAction(action ?? saveCompanyProfile.bind(null, !profile), {});
   const [cityCode, setCityCode] = useState(profile?.cityCode ?? "");
-  const [service, setService] = useState<Set<string>>(new Set(profile?.serviceCityCodes ?? []));
-  const toggle = (code: string) =>
-    setService((prev) => {
-      const next = new Set(prev);
-      if (next.has(code)) next.delete(code);
-      else next.add(code);
-      return next;
-    });
-  const allSelected = service.size === cities.length;
   // Firmanın kendi düzenlemesi (yönetim kendi eylemini verir; yeni firmada profil yok)
   const ownEdit = Boolean(profile && !action);
   const nameChange = ownEdit && profile?.verificationStatus === "VERIFIED" ? profile.nameChange : undefined;
@@ -117,38 +109,7 @@ export function ProfileForm({ cities, profile, action, children }: Props) {
         </Field>
       </div>
 
-      <fieldset>
-        <legend className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Hizmet verdiğin iller</legend>
-        <p className="mt-1 text-xs text-zinc-500">
-          Bu illerden çıkan veya bu illere giden talepleri görürsün. Merkez il her zaman dahildir.
-        </p>
-        <button
-          type="button"
-          onClick={() => setService(allSelected ? new Set() : new Set(cities.map((c) => c.code)))}
-          className="mt-2 text-sm font-medium text-brand-700 hover:underline"
-        >
-          {allSelected ? "Seçimi temizle" : "Tüm Türkiye"}
-        </button>
-        <div className="mt-2 grid max-h-60 grid-cols-2 gap-x-4 gap-y-1 overflow-y-auto rounded-lg border border-zinc-200 p-3 text-sm sm:grid-cols-3 dark:border-zinc-800">
-          {cities.map((c) => {
-            const isCenter = c.code === cityCode;
-            return (
-              <label key={c.code} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="serviceCityCodes"
-                  value={c.code}
-                  checked={isCenter || service.has(c.code)}
-                  disabled={isCenter}
-                  onChange={() => toggle(c.code)}
-                  className="h-4 w-4 accent-brand-700"
-                />
-                {c.name}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+      <ServiceCityPicker cities={cities} cityCode={cityCode} initial={profile?.serviceCityCodes ?? []} />
 
       {/* Firma tanıtım yazısını "Tanıtım sayfası" sekmesinde yazar; yönetim düzeltme için burada görür */}
       {action ? (

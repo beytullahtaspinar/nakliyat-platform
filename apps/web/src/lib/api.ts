@@ -544,6 +544,23 @@ export type CompanyCustomer = {
   };
 };
 
+/** Firma kayıt sihirbazının adımları (API companies/onboarding-rules.ts SETUP_STEPS ile aynı sıra) */
+export type SetupStepKey = "firma" | "bolge" | "tanitim" | "belgeler" | "arac" | "onay";
+export type SetupStatus = "NO_PROFILE" | "INCOMPLETE" | "READY" | "IN_REVIEW" | "VERIFIED" | "REJECTED";
+
+/** GET /company/setup: kayıt sihirbazının durumu (firma bilgisi yokken de döner) */
+export type CompanySetup = {
+  status: SetupStatus;
+  steps: { key: SetupStepKey; done: boolean; optional: boolean }[];
+  doneCount: number;
+  total: number;
+  current: SetupStepKey;
+  canSubmit: boolean;
+  missingDocuments: { type: string; label: string }[];
+  verificationNote: string | null;
+  reviewRequestedAt: string | null;
+};
+
 /** GET /company/overview: firma panosu */
 export type CompanyOverview = {
   requests: { open: number; notQuoted: number };

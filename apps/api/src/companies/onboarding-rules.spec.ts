@@ -1,4 +1,4 @@
-import { canRemindManually, dueOnboardingStep, isSendingHour, lastOnboardingProgress, onboardingMissing } from './onboarding-rules.js';
+import { canRemindManually, dueOnboardingStep, isSendingHour, lastOnboardingProgress, companySetup, onboardingMissing } from './onboarding-rules.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -99,5 +99,93 @@ describe('kaydı yarım firmanın eksikleri', () => {
     expect(
       lastOnboardingProgress({ createdAt: d(1), company: { createdAt: d(2), documents: [{ createdAt: d(4) }], vehicles: [{ createdAt: d(3) }] } }),
     ).toEqual(d(4));
+  });
+});
+
+describe('firma kayıt sihirbazı adımları (companySetup)', () => {
+  const doc = (type: 'K3_LICENSE' | 'TAX_CERTIFICATE' | 'TRADE_REGISTRY', status: 'PENDING' | 'VERIFIED' | 'REJECTED' = 'PENDING') =>
+    ({ type, status }) as never;
+  const allDocs = [doc('K3_LICENSE'), doc('TAX_CERTIFICATE'), doc('TRADE_REGISTRY')];
+  const company = (over: Record<string, unknown> = {}) =>
+    ({
+      verificationStatus: 'PENDING',
+      verificationNote: null,
+      description: null,
+      serviceAreaSetAt: null,
+      reviewRequestedAt: null,
+      documents: [],
+      vehicles: [],
+      ...over,
+    }) as never;
+  const doneKeys = (setup: ReturnType<typeof companySetup>) => setup.steps.filter((s) => s.done).map((s) => s.key);
+
+  it('firma bilgisi yoksa hiçbir adım tamam değil, sıradaki adım firma adı', () => {
+    const setup = companySetup(null);
+    expect(setup.status).toBe('NO_PROFILE');
+    expect(setup.doneCount).toBe(0);
+    expect(setup.total).toBe(6);
+    expect(setup.current).toBe('firma');
+    expect(setup.canSubmit).toBe(false);
+    expect(setup.missingDocuments).toHaveLength(3);
+  });
+
+  it('adımlar sırayla tamamlanır; tanıtım isteğe bağlıdır ve sıradaki adım sayılmaz', () => {
+    expect(companySetup(company()).current).toBe('bolge');
+    const setup = companySetup(company({ serviceAreaSetAt: now }));
+    expect(setup.current).toBe('belgeler');
+    expect(setup.steps.find((s) => s.key === 'tanitim')?.optional).toBe(true);
+    expect(doneKeys(companySetup(company({ serviceAreaSetAt: now, description: '  ' })))).toEqual(['firma', 'bolge']);
+    expect(doneKeys(companySetup(company({ serviceAreaSetAt: now, description: 'Yazı' })))).toEqual(['firma', 'bolge', 'tanitim']);
+  });
+
+  it('reddedilen belge ve araç eksik sayılır', () => {
+    const setup = companySetup(
+      company({
+        serviceAreaSetAt: now,
+        documents: [doc('K3_LICENSE', 'REJECTED'), doc('TAX_CERTIFICATE'), doc('TRADE_REGISTRY', 'VERIFIED')],
+        vehicles: [{ status: 'REJECTED' }],
+      }),
+    );
+    expect(setup.missingDocuments.map((d) => d.type)).toEqual(['K3_LICENSE']);
+    expect(setup.current).toBe('belgeler');
+    expect(setup.status).toBe('INCOMPLETE');
+  });
+
+  it('zorunlular bitince onaya gönderilebilir; gönderince incelemede', () => {
+    const ready = company({ serviceAreaSetAt: now, documents: allDocs, vehicles: [{ status: 'PENDING' }] });
+    const setup = companySetup(ready);
+    expect(setup.status).toBe('READY');
+    expect(setup.current).toBe('onay');
+    expect(setup.canSubmit).toBe(true);
+    expect(setup.doneCount).toBe(4);
+
+    const sent = companySetup(company({ serviceAreaSetAt: now, documents: allDocs, vehicles: [{ status: 'PENDING' }], reviewRequestedAt: now }));
+    expect(sent.status).toBe('IN_REVIEW');
+    expect(sent.canSubmit).toBe(false);
+    expect(doneKeys(sent)).toContain('onay');
+  });
+
+  it('gönderdikten sonra belge silinirse yeniden eksik', () => {
+    const setup = companySetup(company({ serviceAreaSetAt: now, documents: allDocs.slice(1), vehicles: [{ status: 'PENDING' }], reviewRequestedAt: now }));
+    expect(setup.status).toBe('INCOMPLETE');
+    expect(setup.canSubmit).toBe(false);
+  });
+
+  it('onaylı firma tamam; reddedilen firma gerekçeyi görür ve yeniden gönderebilir', () => {
+    expect(companySetup(company({ verificationStatus: 'VERIFIED' })).status).toBe('VERIFIED');
+    const rejected = companySetup(
+      company({
+        verificationStatus: 'REJECTED',
+        verificationNote: 'Vergi levhası okunmuyor',
+        serviceAreaSetAt: now,
+        documents: allDocs,
+        vehicles: [{ status: 'VERIFIED' }],
+        reviewRequestedAt: now,
+      }),
+    );
+    expect(rejected.status).toBe('REJECTED');
+    expect(rejected.verificationNote).toBe('Vergi levhası okunmuyor');
+    expect(rejected.canSubmit).toBe(true);
+    expect(doneKeys(rejected)).not.toContain('onay');
   });
 });
