@@ -8,7 +8,7 @@ test("şifresini unutan kullanıcı e-postadaki kodla yeni şifre belirler", asy
   const email = `sifre${phone}@test.local`;
   // Hesabı ayrı bir tarayıcı oturumunda aç (bu sayfa oturumsuz kalsın)
   const other = await browser.newPage();
-  await other.goto("/kayit");
+  await other.goto("/kayit?rol=musteri");
   await other.getByLabel("Ad soyad").fill("Şifre Unutan");
   await other.getByLabel("Cep telefonu").fill(phone);
   await other.getByLabel("E-posta").fill(email);

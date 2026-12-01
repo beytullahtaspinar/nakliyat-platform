@@ -20,7 +20,14 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     return { error: err instanceof ApiError ? err.message : "Giriş yapılamadı." };
   }
   await saveSession(result, result.user.role);
-  redirect(safeNext(formData.get("next")) ?? homeFor(result.user.role));
+  // Girişte "Taşınacağım" / "Nakliyat firmasıyım" seçimi hesabın türüne uymuyorsa kişi yine kendi
+  // hesabına girer; panelde neden oraya geldiği anlatılır (bkz. components/auth/role-mismatch-notice)
+  const expected = formData.get("expectedRole");
+  const role = result.user.role;
+  if ((expected === "CUSTOMER" || expected === "COMPANY") && role !== "ADMIN" && role !== expected) {
+    redirect(`${homeFor(role)}?giris=farkli-hesap`);
+  }
+  redirect(safeNext(formData.get("next")) ?? homeFor(role));
 }
 
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {

@@ -47,7 +47,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { href: MARKETING_PAGES.forCompanies.href, label: "Neden katılmalı?" },
       { href: COMPANY_SIGNUP_PATH, label: "Firma olarak katıl" },
-      { href: "/giris?next=/firma-paneli", label: "Firma paneli" },
+      { href: "/giris?rol=firma", label: "Firma girişi" },
     ],
   },
   { title: "Hizmetler", links: SERVICE_LINKS },

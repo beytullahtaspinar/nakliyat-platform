@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { RoleMismatchNotice } from "@/components/auth/role-mismatch-notice";
 import { FilterTabs, PageHeader } from "@/components/panel/panel-bits";
 import { AppDownloadCard } from "@/components/store-badges";
 import { ArrowRightIcon, PlusIcon } from "@/components/ui/icons";
@@ -21,7 +22,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/hesabim"
   if (!user) redirect("/giris?next=/hesabim");
   if (user.role !== "CUSTOMER") redirect(homeFor(user.role));
 
-  const { yeni, durum } = await searchParams;
+  const { yeni, durum, giris } = await searchParams;
   const token = (await getAccessToken())!;
   const [{ items }, unread] = await Promise.all([
     apiFetch<Paginated<MovingRequest>>("/requests?limit=50", { token }),
@@ -37,6 +38,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/hesabim"
 
   return (
     <div className="space-y-6">
+      <RoleMismatchNotice role="CUSTOMER" show={giris} />
       <PageHeader
         title={`Merhaba ${user.fullName.split(" ")[0]}`}
         description="Taşıma taleplerin, gelen teklifler ve firmalarla yazışmaların"

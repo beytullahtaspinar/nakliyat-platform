@@ -6,10 +6,11 @@ import { useFormAction } from "@/components/forms/use-form-action";
 import { ConsentFields } from "@/components/legal/consent-fields";
 import { register } from "@/lib/actions/auth";
 
-export function RegisterForm({ role, next }: { role: "CUSTOMER" | "COMPANY"; next?: string }) {
+export function RegisterForm({ role, next, loginHref }: { role: "CUSTOMER" | "COMPANY"; next?: string; loginHref: string }) {
   const { state, pending, formProps } = useFormAction(register, {});
   const isCompany = role === "COMPANY";
-  const loginHref = next ? `/giris?next=${encodeURIComponent(next)}` : "/giris";
+  // Numara ya da e-posta zaten kayıtlıysa kişi büyük olasılıkla hesabını unutmuştur: girişe yönlendir
+  const alreadyRegistered = state.error?.includes("zaten kayıtlı");
   return (
     <form {...formProps} className="space-y-4">
       <input type="hidden" name="role" value={role} />
@@ -28,6 +29,19 @@ export function RegisterForm({ role, next }: { role: "CUSTOMER" | "COMPANY"; nex
       </Field>
       <ConsentFields />
       <FormError message={state.error} />
+      {alreadyRegistered && (
+        <p className="-mt-2 text-sm text-zinc-700">
+          Bu bilgilerle açılmış bir hesabın var.{" "}
+          <Link href={loginHref} className="font-medium text-blue-700 hover:underline">
+            Giriş yap
+          </Link>{" "}
+          ya da şifreni hatırlamıyorsan{" "}
+          <Link href="/sifre-sifirla" className="font-medium text-blue-700 hover:underline">
+            şifreni yenile
+          </Link>
+          .
+        </p>
+      )}
       <SubmitButton pending={pending}>{isCompany ? "Firma hesabı oluştur" : "Kayıt ol"}</SubmitButton>
       <p className="text-center text-sm text-zinc-600 dark:text-zinc-400">
         Zaten hesabın var mı?{" "}

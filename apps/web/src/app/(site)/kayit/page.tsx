@@ -7,6 +7,7 @@ import { SocialLogin } from "@/components/social-login";
 import { getOAuthProviders } from "@/lib/oauth";
 import { StoreBadges } from "@/components/store-badges";
 import { itunesMeta } from "@/lib/mobile-apps";
+import { ROLE_COPY, RoleBanner, RoleChoice, RolePicker, roleFromParams, roleHref } from "@/components/auth/role-picker";
 
 export async function generateMetadata({ searchParams }: PageProps<"/kayit">): Promise<Metadata> {
   const { rol } = await searchParams;
@@ -20,34 +21,49 @@ export async function generateMetadata({ searchParams }: PageProps<"/kayit">): P
 export default async function RegisterPage({ searchParams }: PageProps<"/kayit">) {
   const params = await searchParams;
   const next = safeNext(params.next as string | undefined);
-  const role = params.rol === "firma" ? "COMPANY" : "CUSTOMER";
+  // Hesap türü seçilmeden form gösterilmez: firmaların müşteri, müşterilerin firma olarak kaydolması önlenir
+  // Talep oluştururken gelen kişi (next başka bir sayfa) taşınacaktır
+  const role = roleFromParams(params.rol, next) ?? (next ? "CUSTOMER" : null);
   const user = await getCurrentUser();
   if (user) return <SignedInNotice user={user} returnTo={role === "COMPANY" ? "/kayit?rol=firma" : "/kayit"} />;
 
-  const tab = (active: boolean) =>
-    `flex-1 rounded-md px-3 py-2 text-center text-sm font-medium ${
-      active ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100" : "text-zinc-600 dark:text-zinc-400"
-    }`;
+  const hrefs = {
+    CUSTOMER: roleHref("/kayit", "CUSTOMER", next),
+    COMPANY: roleHref("/kayit", "COMPANY", next),
+  };
+  const loginHref = `/giris${role ? `?${new URLSearchParams({ rol: role === "COMPANY" ? "firma" : "musteri", ...(next && { next }) })}` : ""}`;
 
+  if (!role) {
+    return (
+      <main className="mx-auto w-full max-w-md flex-1 px-4 py-10 sm:py-12">
+        <h1 className="text-2xl font-semibold tracking-tight">Kayıt ol</h1>
+        <p className="mt-2 text-sm text-zinc-600">
+          Önce hesap türünü seç. Taşınacaklar ve nakliyat firmaları ayrı hesap kullanır.
+        </p>
+        <div className="mt-6">
+          <RoleChoice hrefs={hrefs} />
+        </div>
+        <p className="mt-8 text-center text-sm text-zinc-600">
+          Zaten hesabın var mı?{" "}
+          <Link href="/giris" className="font-medium text-blue-700 hover:underline">
+            Giriş yap
+          </Link>
+        </p>
+      </main>
+    );
+  }
+
+  const copy = ROLE_COPY[role];
   return (
-    <main className="mx-auto w-full max-w-sm flex-1 px-4 py-12">
+    <main className="mx-auto w-full max-w-md flex-1 px-4 py-10 sm:py-12">
       <h1 className="text-2xl font-semibold tracking-tight">Kayıt ol</h1>
-      <div className="mt-6 flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-900" role="tablist">
-        <Link href="/kayit" className={tab(role === "CUSTOMER")} role="tab" aria-selected={role === "CUSTOMER"}>
-          Taşınacağım
-        </Link>
-        <Link href="/kayit?rol=firma" className={tab(role === "COMPANY")} role="tab" aria-selected={role === "COMPANY"}>
-          Nakliyat firmasıyım
-        </Link>
+      <div className="mt-4">
+        <RolePicker active={role} hrefs={hrefs} />
       </div>
-      <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-        {role === "COMPANY"
-          ? "Firma hesabını aç, ardından K3 yetki belgeni ve firma bilgilerini gir. Doğrulamadan sonra bölgendeki taleplere teklif verebilirsin."
-          : "Ücretsiz hesap aç, taşınma talebini oluştur, doğrulanmış firmalardan teklifleri karşılaştır."}
-      </p>
       <div className="mt-6 space-y-4">
+        <RoleBanner role={role} title={copy.register} text={copy.registerText} />
         <SocialLogin providers={await getOAuthProviders()} next={next} role={role} />
-        <RegisterForm key={role} role={role} next={next} />
+        <RegisterForm key={role} role={role} next={next} loginHref={loginHref} />
       </div>
       <div className="mt-10 border-t border-zinc-200 pt-6">
         <p className="text-sm text-zinc-600">

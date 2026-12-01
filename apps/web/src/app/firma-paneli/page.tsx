@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RoleMismatchNotice } from "@/components/auth/role-mismatch-notice";
 import { CompanyBadges } from "@/components/company-badges";
 import { DataTable, EmptyRow, PageHeader, StatGrid, TableHeading, td, th, type Stat } from "@/components/panel/panel-bits";
 import { AppDownloadCard } from "@/components/store-badges";
@@ -29,9 +30,10 @@ const monthName = (month: string) =>
   new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
 
 /** Firma panosu: bekleyen işler, özet sayılar, yeni talepler ve yaklaşan işler */
-export default async function CompanyDashboardPage() {
+export default async function CompanyDashboardPage({ searchParams }: PageProps<"/firma-paneli">) {
   const { token, profile, user } = await getCompanyContext();
   if (!profile) return null;
+  const { giris } = await searchParams;
   const [overview, fresh, upcoming, badges, credits, recentCredits] = await Promise.all([
     apiFetch<CompanyOverview>("/company/overview", { token }),
     apiFetch<Paginated<CompanyRequest>>("/company/requests?quoted=no&limit=5", { token }),
@@ -74,6 +76,7 @@ export default async function CompanyDashboardPage() {
 
   return (
     <>
+      <RoleMismatchNotice role="COMPANY" show={giris} />
       <PageHeader
         title="Pano"
         description={`Hoş geldin ${user.fullName.split(" ")[0]}. Bekleyen işlerin ve genel durum.`}
