@@ -126,7 +126,7 @@ export default function ForCompaniesPage() {
         <ButtonLink href={COMPANY_SIGNUP_PATH} size="lg">
           Firma olarak katıl <ArrowRightIcon className="h-5 w-5" />
         </ButtonLink>
-        <ButtonLink href="/giris?next=/firma-paneli" size="lg" variant="secondary">
+        <ButtonLink href="/giris?rol=firma" size="lg" variant="secondary">
           Firma paneline giriş
         </ButtonLink>
       </PageHero>

@@ -93,10 +93,16 @@ export function AccountMenu({ stacked = false }: { stacked?: boolean }) {
     : "text-sm font-medium text-zinc-700 hover:text-zinc-950 dark:text-zinc-300";
 
   if (!role) {
+    // Firmalar müşteri girişine düşmesin diye firma girişi ayrı bağlantı (geniş ekranda (xl) ve telefon menüsünde; daha darda başlığa sığmaz)
     return (
-      <Link href="/giris" className={item}>
-        Giriş yap
-      </Link>
+      <div className={stacked ? "space-y-1" : "flex items-center gap-4"}>
+        <Link href="/giris" className={item}>
+          Giriş yap
+        </Link>
+        <Link href="/giris?rol=firma" className={stacked ? item : `${item} hidden xl:inline`}>
+          Firma girişi
+        </Link>
+      </div>
     );
   }
   const home = HOME[role] ?? HOME.CUSTOMER;
@@ -107,9 +113,7 @@ export function AccountMenu({ stacked = false }: { stacked?: boolean }) {
         <LogoutButton
           stacked={stacked}
           className={
-            stacked
-              ? `${item} text-zinc-600`
-              : "text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            stacked ? `${item} text-zinc-600` : "text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
           }
         />
       </LogoutForm>

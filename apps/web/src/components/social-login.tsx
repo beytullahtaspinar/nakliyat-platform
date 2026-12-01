@@ -8,7 +8,7 @@ export function SocialLogin({ providers, next, role }: { providers: string[]; ne
   const href = (provider: string) => {
     const params = new URLSearchParams();
     if (next) params.set("next", next);
-    if (role === "COMPANY") params.set("rol", "firma");
+    if (role) params.set("rol", role === "COMPANY" ? "firma" : "musteri");
     return `/api/giris/${provider}${params.size ? `?${params}` : ""}`;
   };
   return (

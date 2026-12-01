@@ -25,7 +25,8 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/g
     nonce: random(),
     verifier: random(),
     next: safeNext(query.get("next")),
-    role: query.get("rol") === "firma" ? "COMPANY" : "CUSTOMER",
+    // Hesap türü seçilmeden gelindiyse kayıt tamamlama ekranında sorulur
+    role: query.get("rol") === "firma" ? "COMPANY" : query.get("rol") === "musteri" ? "CUSTOMER" : undefined,
     ...(app && { app }),
   };
   const codeChallenge = createHash("sha256").update(pending.verifier).digest("base64url");

@@ -50,6 +50,15 @@ export const MapPinIcon = (p: P) => (
   </Icon>
 );
 
+/** Ev: taşınacak kişi (müşteri hesabı) */
+export const HomeIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3.5 10.5 12 4l8.5 6.5" />
+    <path d="M5.5 9v10.5h13V9" />
+    <path d="M10 19.5v-5h4v5" />
+  </Icon>
+);
+
 export const TruckIcon = (p: P) => (
   <Icon {...p}>
     <path d="M3 6.5h11v9.5H3zM14 10h3.8l3.2 3.3V16h-7" />

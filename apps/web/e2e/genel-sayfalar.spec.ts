@@ -120,7 +120,7 @@ test("olmayan sayfa 404 ve yönlendirici içerik döner", async ({ page }) => {
 });
 
 test("giriş ve kayıt sayfaları erişilebilir", async ({ page }) => {
-  for (const path of ["/giris", "/kayit", "/talep-olustur"]) {
+  for (const path of ["/giris", "/giris?rol=firma", "/kayit", "/kayit?rol=musteri", "/kayit?rol=firma", "/talep-olustur"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expectAccessible(page);
@@ -146,7 +146,7 @@ test("yasal metinler açılır, altbilgiden ulaşılır ve erişilebilir", async
 });
 
 test("kayıt formu koşulların kabulünü ister, ileti izni isteğe bağlıdır", async ({ page }) => {
-  await page.goto("/kayit");
+  await page.goto("/kayit?rol=musteri");
   await expect(page.getByLabel(/Kullanım koşullarını kabul ediyorum/)).toHaveAttribute("required", "");
   await expect(page.getByLabel(/Kampanya ve duyurulardan/)).not.toHaveAttribute("required", "");
   await expect(page.getByRole("link", { name: "KVKK aydınlatma metnini" })).toHaveAttribute("target", "_blank");

@@ -68,7 +68,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/g
   if (result.status === "signup_required") {
     const params = new URLSearchParams();
     if (pending.next) params.set("next", pending.next);
-    if (pending.role === "COMPANY") params.set("rol", "firma");
+    if (pending.role) params.set("rol", pending.role === "COMPANY" ? "firma" : "musteri");
     const response = clearPending(seeOther(`/kayit/tamamla${params.size ? `?${params}` : ""}`));
     response.cookies.set(SIGNUP_COOKIE, result.signupToken, {
       httpOnly: true,

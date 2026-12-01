@@ -7,7 +7,7 @@ import { TEST_CODE } from "./dogrulama";
 // Kayıttan sonra e-posta doğrulama ekranı açılır; hatalı kod uyarı verir, doğru kod hesaba götürür.
 test("yeni kullanıcı e-posta kodunu girer ve hesabına geçer", async ({ page }) => {
   const phone = `0535${String(Date.now()).slice(-7)}`;
-  await page.goto("/kayit");
+  await page.goto("/kayit?rol=musteri");
   await page.getByLabel("Ad soyad").fill("Kod Deneme");
   await page.getByLabel("Cep telefonu").fill(phone);
   await page.getByLabel("E-posta").fill(`kod${phone}@test.local`);
@@ -35,7 +35,7 @@ test("yeni kullanıcı e-posta kodunu girer ve hesabına geçer", async ({ page 
 test("kopyalanan kod yapıştır düğmesiyle girilir", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const phone = `0537${String(Date.now()).slice(-7)}`;
-  await page.goto("/kayit");
+  await page.goto("/kayit?rol=musteri");
   await page.getByLabel("Ad soyad").fill("Yapıştır Deneme");
   await page.getByLabel("Cep telefonu").fill(phone);
   await page.getByLabel("E-posta").fill(`yapistir${phone}@test.local`);

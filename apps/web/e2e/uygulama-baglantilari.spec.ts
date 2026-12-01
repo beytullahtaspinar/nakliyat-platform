@@ -98,7 +98,7 @@ test("firmalar için sayfası ve firma kaydı firma uygulamasını gösterir", a
   await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute("content", /app-id=6821928977/);
   await shot(page, "4-firma-kaydi", testInfo.project.name);
 
-  await page.goto("/kayit");
+  await page.goto("/kayit?rol=musteri");
   await expectBadges(page.getByRole("main"), "musteri");
   await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute("content", /app-id=6821929870/);
 });
