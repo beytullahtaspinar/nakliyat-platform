@@ -93,7 +93,7 @@ export class AdminCompaniesController {
    */
   @Post()
   async create(@CurrentUser() admin: AuthUser, @Body() dto: AdminCreateCompanyDto) {
-    const { fullName, phone, email, password, markVerified, serviceCityCodes, ...fields } = dto;
+    const { fullName, phone, email, password, markVerified, serviceCityCodes = [], ...fields } = dto;
     assertCityCodes([fields.cityCode, ...serviceCityCodes], 'İl');
     if (await this.prisma.company.findUnique({ where: { taxNumber: fields.taxNumber } })) {
       throw new ConflictException('Bu vergi numarasıyla kayıtlı bir firma var');
@@ -104,6 +104,8 @@ export class AdminCompaniesController {
       data: {
         ...fields,
         owner: { create: owner },
+        // Hizmet illerini yönetici seçti: firmanın kayıt sihirbazında bölge adımı tamam
+        serviceAreaSetAt: new Date(),
         serviceCities: { create: services.map((cityCode) => ({ cityCode })) },
       },
       select: { id: true, ownerId: true },
@@ -235,6 +237,7 @@ export class AdminCompaniesController {
         data: {
           ...fields,
           ...(servicesChanged && {
+            serviceAreaSetAt: company.serviceAreaSetAt ?? new Date(),
             serviceCities: { deleteMany: {}, create: services.map((code) => ({ cityCode: code })) },
           }),
         },

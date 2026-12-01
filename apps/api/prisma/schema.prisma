@@ -160,6 +160,10 @@ model Company {
   staffSize          Int?               @db.SmallInt
   /// Tanıtım yazısı ve fotoğraflar arama motorunda listelenecek kadar dolu mu (yorumsuz firma için)
   showcaseComplete   Boolean            @default(false)
+  /// Kayıt sihirbazı: firma hizmet illerini seçip kaydettiğinde (bkz. companies/onboarding-rules.ts companySetup)
+  serviceAreaSetAt   DateTime?
+  /// Kayıt sihirbazı: firma "Onaya gönder" dediğinde (onay kararını yine yönetim verir)
+  reviewRequestedAt  DateTime?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   deletedAt          DateTime?

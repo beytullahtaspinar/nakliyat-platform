@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -11,6 +12,7 @@ import { isExpired } from '../media/company-document-rules.js';
 import { assertCityCodes, cityName } from '../common/utils/locations.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CompanyNameChangesService } from './company-name-changes.service.js';
+import { SETUP_COMPANY_SELECT, companySetup } from './onboarding-rules.js';
 import type {
   CreateCompanyProfileDto,
   UpdateCompanyProfileDto,
@@ -42,7 +44,7 @@ export class CompaniesService {
   ) {}
 
   async create(ownerId: string, dto: CreateCompanyProfileDto) {
-    assertCityCodes([dto.cityCode, ...dto.serviceCityCodes], 'İl');
+    assertCityCodes([dto.cityCode, ...(dto.serviceCityCodes ?? [])], 'İl');
     assertNoContactInfo(dto.description, 'Tanıtım yazısı');
     assertNoContactInfo(dto.displayName, 'Firma adı');
     if (await this.prisma.company.findUnique({ where: { ownerId } })) {
@@ -52,11 +54,14 @@ export class CompaniesService {
       throw new ConflictException('Bu vergi numarasıyla kayıtlı bir firma var');
     }
     const { serviceCityCodes, ...fields } = dto;
+    // Kayıt sihirbazının ilk adımı hizmet illerini göndermez (yalnızca merkez il); bölge sonraki adımda seçilir.
+    // Hizmet illerini birlikte gönderen eski form ve mobil uygulamada bölge adımı tamam sayılır.
     const company = await this.prisma.company.create({
       data: {
         ...fields,
         ownerId,
-        serviceCities: { create: unique(serviceCityCodes).map((cityCode) => ({ cityCode })) },
+        serviceAreaSetAt: serviceCityCodes ? new Date() : null,
+        serviceCities: { create: unique(serviceCityCodes ?? [dto.cityCode]).map((cityCode) => ({ cityCode })) },
       },
       include: WITH_CITIES,
     });
@@ -110,6 +115,7 @@ export class CompaniesService {
         ...fields,
         ...(displayName !== undefined && !reviewName && { displayName: displayName.trim() }),
         ...(serviceCityCodes && {
+          serviceAreaSetAt: new Date(),
           serviceCities: {
             deleteMany: {},
             create: unique(serviceCityCodes).map((cityCode) => ({ cityCode })),
@@ -140,6 +146,50 @@ export class CompaniesService {
     if (complete !== company.showcaseComplete) {
       await this.prisma.company.update({ where: { id: companyId }, data: { showcaseComplete: complete } });
     }
+  }
+
+  /** Kayıt sihirbazının durumu; firma bilgisi girilmemiş hesapta da çalışır */
+  async setup(ownerId: string) {
+    const company = await this.prisma.company.findUnique({
+      where: { ownerId },
+      select: { ...SETUP_COMPANY_SELECT, deletedAt: true },
+    });
+    return companySetup(company && !company.deletedAt ? company : null);
+  }
+
+  /**
+   * "Onaya gönder": zorunlu adımlar (firma, bölge, belgeler, araç) tamamsa firma incelemeye alınır.
+   * Reddedilmiş firma düzeltip yeniden gönderebilir (yeniden onay bekler). Kararı yine yönetim verir.
+   */
+  async submitForReview(ownerId: string) {
+    const company = await this.requireCompany(ownerId);
+    const current = await this.setup(ownerId);
+    if (!current.canSubmit) {
+      if (current.status === 'IN_REVIEW' || current.status === 'VERIFIED') return current;
+      throw new BadRequestException('Onaya göndermeden önce eksik adımları tamamla');
+    }
+    await this.prisma.$transaction([
+      this.prisma.company.update({
+        where: { id: company.id },
+        data: {
+          reviewRequestedAt: new Date(),
+          ...(company.verificationStatus === VerificationStatus.REJECTED && {
+            verificationStatus: VerificationStatus.PENDING,
+            verificationNote: null,
+          }),
+        },
+      }),
+      this.prisma.auditLog.create({
+        data: {
+          actorId: ownerId,
+          action: 'company.review_requested',
+          entityType: 'Company',
+          entityId: company.id,
+          details: { previousStatus: company.verificationStatus },
+        },
+      }),
+    ]);
+    return this.setup(ownerId);
   }
 
   async requireCompany(ownerId: string): Promise<CompanyWithCities> {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Field, FormError, Input, inputClass } from "@/components/forms/fields";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
@@ -9,8 +10,12 @@ import type { CompanyShowcase } from "@/lib/api";
 import { DESCRIPTION_MAX, SERVICES } from "@/lib/showcase";
 
 /** Tanıtım yazısı, hizmetler, kuruluş yılı, araç ve ekip sayısı */
-export function ShowcaseForm({ showcase }: { showcase: CompanyShowcase }) {
+export function ShowcaseForm({ showcase, nextHref }: { showcase: CompanyShowcase; /** Kayıt sihirbazında kaydedince sonraki adım */ nextHref?: string }) {
   const { state, pending, formProps } = useFormAction(saveShowcase, {});
+  const router = useRouter();
+  useEffect(() => {
+    if (state.saved && nextHref) router.push(nextHref);
+  }, [state, nextHref, router]);
   const [length, setLength] = useState(showcase.description?.trim().length ?? 0);
   const { minDescription } = showcase.indexing;
   const year = new Date().getFullYear();
@@ -63,14 +68,20 @@ export function ShowcaseForm({ showcase }: { showcase: CompanyShowcase }) {
       </div>
 
       <FormError message={state.error} />
-      {state.saved && !pending && (
+      {state.saved && !pending && !nextHref && (
         <p role="status" className="text-sm font-medium text-green-700">
           Kaydedildi, sayfanda yayında.
         </p>
       )}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Kaydediliyor…" : "Kaydet"}
-      </Button>
+      {nextHref ? (
+        <Button type="submit" variant="accent" size="lg" disabled={pending} className="w-full sm:w-auto">
+          {pending ? "Kaydediliyor…" : "Kaydet ve devam et"}
+        </Button>
+      ) : (
+        <Button type="submit" disabled={pending}>
+          {pending ? "Kaydediliyor…" : "Kaydet"}
+        </Button>
+      )}
     </form>
   );
 }

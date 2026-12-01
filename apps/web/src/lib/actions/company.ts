@@ -35,8 +35,8 @@ export async function saveCompanyProfile(
     return failure(err, "Firma bilgileri kaydedilemedi.");
   }
   revalidatePath("/firma-paneli", "layout");
-  // Yeni firma doğrulama için belgelerini yüklesin
-  if (isNew) redirect("/firma-paneli/belgeler");
+  // Yeni firma kayıt sihirbazında kaldığı adımdan devam etsin
+  if (isNew) redirect("/firma-paneli/kayit");
   return { saved: true };
 }
 

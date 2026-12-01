@@ -361,7 +361,7 @@ export const templates = {
           'Yüklediğin ve incelemede olan belgeler için bir şey yapmana gerek yok.',
           'Takıldığın bir yer olursa bu e-postayı yanıtlaman ya da destek@evdenevenakliyat.app adresine yazman yeterli.',
         ],
-        path: docsMissing ? '/firma-paneli/belgeler' : '/firma-paneli/araclar',
+        path: docsMissing ? '/firma-paneli/kayit/belgeler' : '/firma-paneli/kayit/arac',
         actionLabel: docsMissing ? 'Belgelerimi yükle' : 'Aracımı ekle',
       };
     }

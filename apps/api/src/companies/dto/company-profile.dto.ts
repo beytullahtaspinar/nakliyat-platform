@@ -41,12 +41,16 @@ export class CreateCompanyProfileDto {
   @Matches(/^\d{2}$/)
   cityCode: string;
 
-  @ApiProperty({ example: ['34', '41', '16'], description: 'Hizmet verilen iller (plaka kodu)' })
+  @ApiPropertyOptional({
+    example: ['34', '41', '16'],
+    description: 'Hizmet verilen iller (plaka kodu). Gönderilmezse yalnızca merkez il; bölge kayıt sihirbazında sonra seçilir.',
+  })
+  @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(81)
   @Matches(/^\d{2}$/, { each: true })
-  serviceCityCodes: string[];
+  serviceCityCodes?: string[];
 }
 
 /**

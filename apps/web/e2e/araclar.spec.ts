@@ -59,7 +59,10 @@ test("firma aracını ekler; yönetici ruhsatı ve fotoğrafları yan yana incel
   // Firma: Araçlar sayfası, doğrulama uyarısı Araçlar'a yönlendirir
   await login(page, phone);
   await expect(page).toHaveURL(/\/firma-paneli/);
-  await expect(page.getByRole("status").filter({ hasText: "doğrulama bekliyor" }).getByRole("link", { name: "Araçlar" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Kaydını tamamla" }).getByRole("link", { name: "Devam et" })).toHaveAttribute(
+    "href",
+    "/firma-paneli/kayit/belgeler",
+  );
   await page.getByRole("navigation", { name: "Firma paneli" }).getByRole("link", { name: "Araçlar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Araçlar" })).toBeVisible();
   await expect(page.getByText("Henüz onaylı aracın yok.")).toBeVisible();

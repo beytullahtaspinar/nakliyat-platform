@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PanelSection } from "@/components/panel/panel-bits";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { ExternalIcon } from "@/components/ui/icons";
-import { apiFetch, type CompanyOverview, type CompanyProfile, type UnreadMessages } from "@/lib/api";
+import { apiFetch, type CompanyOverview, type CompanySetup, type UnreadMessages } from "@/lib/api";
 import { cityOptions, getCompanyContext } from "@/lib/company";
 import type { CompanyCreditSummary } from "@/lib/credits";
 import { itunesMeta } from "@/lib/mobile-apps";
@@ -12,9 +11,10 @@ import { isImpersonating } from "@/lib/session";
 import { AppPrompt } from "@/components/pwa/app-prompt";
 import { VerifyNotice } from "@/components/verify-notice";
 import { ImpersonationBanner } from "./impersonation-banner";
-import { OnboardingSteps, companyOnboardingSteps } from "./onboarding-steps";
 import { PanelNav } from "./panel-nav";
-import { ProfileForm } from "./profile-form";
+import { NameStepForm } from "./kayit/step-forms";
+import { WizardFrame } from "./kayit/wizard-frame";
+import { SetupStrip } from "./setup-strip";
 
 export const metadata: Metadata = {
   title: { default: "Firma paneli", template: "%s | Firma paneli" },
@@ -34,30 +34,33 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
   );
 
   if (!profile) {
+    // Firma adı bile girilmemiş: panel yerine doğrudan kayıt sihirbazının 1. adımı
+    const setup = await apiFetch<CompanySetup>("/company/setup", { token }).catch(() => EMPTY_SETUP);
     return (
       <PanelShell home="/firma-paneli" title="Firma paneli" subtitle={user.fullName} footer>
-        <div className="mx-auto max-w-2xl">
-          {banner}
-          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Firma bilgilerini gir</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Hoş geldin {user.fullName}. Taleplere teklif verebilmek için önce firmanı tanıt. Ekibimiz vergi
-            numaranı, belgelerini (K3 yetki belgesi, vergi levhası, ticaret sicil) ve aracının ruhsatını kontrol
-            ettikten sonra firman doğrulanır. Belgeleri ve aracını bir sonraki adımda yükleyeceksin.
-          </p>
-          <OnboardingSteps steps={companyOnboardingSteps(null, null)} />
-          <PanelSection id="firma-bilgileri" title="Firma bilgileri" className="mt-6">
-            <ProfileForm cities={cityOptions} />
-          </PanelSection>
-        </div>
+        {banner}
+        <WizardFrame
+          setup={setup}
+          step="firma"
+          description={
+            <>
+              Hoş geldin {user.fullName.split(" ")[0]}. Firmanı {setup.total} kısa adımda kaydet, onaydan sonra taleplere
+              teklif ver. Kaldığın yerden istediğin zaman devam edebilirsin.
+            </>
+          }
+        >
+          <NameStepForm cities={cityOptions} />
+        </WizardFrame>
       </PanelShell>
     );
   }
 
   // Sayaçlar yüklenemezse panel yine açılsın
-  const [unread, overview, credits] = await Promise.all([
+  const [unread, overview, credits, setup] = await Promise.all([
     apiFetch<UnreadMessages>("/messages/unread", { token }).catch(() => null),
     apiFetch<CompanyOverview>("/company/overview", { token }).catch(() => null),
     apiFetch<CompanyCreditSummary>("/company/credits", { token }).catch(() => null),
+    apiFetch<CompanySetup>("/company/setup", { token }).catch(() => null),
   ]);
   const verified = profile.verificationStatus === "VERIFIED";
 
@@ -100,8 +103,8 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
       {/* Uyarıların kendi üst boşluğu ilkinde sıfırlanır; hiçbiri yoksa kap yer kaplamaz */}
       <div className="mb-6 empty:hidden [&>*:first-child]:mt-0">
         <VerifyNotice user={user} returnTo="/firma-paneli" />
-        {!verified && <OnboardingSteps steps={companyOnboardingSteps(profile, overview)} />}
-        <VerificationBanner profile={profile} vehicles={overview?.vehicles} />
+        {setup && <SetupStrip setup={setup} />}
+        {verified && <VehicleReminder vehicles={overview?.vehicles} />}
         {!impersonating && <AppPrompt settingsPath="/firma-paneli/bildirimler" />}
       </div>
       {children}
@@ -109,62 +112,36 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
   );
 }
 
-function VerificationBanner({ profile, vehicles }: { profile: CompanyProfile; vehicles?: CompanyOverview["vehicles"] }) {
-  if (profile.verificationStatus === "VERIFIED") {
-    // Araç şartından önce onaylanmış firmalar onaylı kalır; aracını eklemesi hatırlatılır
-    if (!vehicles || vehicles.verified > 0) return null;
-    return (
-      <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <strong>{vehicles.pending > 0 ? "Aracın inceleniyor." : "Aracını ekle."}</strong>{" "}
-        {vehicles.pending > 0
-          ? "Ruhsat ve fotoğrafları kontrol edildikten sonra bu uyarı kalkar."
-          : "Firmaların yetki belgesine kayıtlı en az bir aracı olmalı. Ruhsatı ve plakası görünen önden, yandan, arkadan fotoğraflarını "}
-        {vehicles.pending === 0 && (
-          <>
-            <Link href="/firma-paneli/araclar" className="font-semibold underline">
-              Araçlar
-            </Link>{" "}
-            sayfasından yükle.
-          </>
-        )}
-      </div>
-    );
-  }
-  const rejected = profile.verificationStatus === "REJECTED";
+/** Araç şartından (PR #91) önce onaylanmış firmalar onaylı kalır; onaylı aracı yoksa eklemesi hatırlatılır */
+function VehicleReminder({ vehicles }: { vehicles?: CompanyOverview["vehicles"] }) {
+  if (!vehicles || vehicles.verified > 0) return null;
   return (
-    <div
-      role="status"
-      className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
-        rejected ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"
-      }`}
-    >
-      {rejected ? (
+    <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <strong>{vehicles.pending > 0 ? "Aracın inceleniyor." : "Aracını ekle."}</strong>{" "}
+      {vehicles.pending > 0
+        ? "Ruhsat ve fotoğrafları kontrol edildikten sonra bu uyarı kalkar."
+        : "Firmaların yetki belgesine kayıtlı en az bir aracı olmalı. Ruhsatı ve plakası görünen önden, yandan, arkadan fotoğraflarını "}
+      {vehicles.pending === 0 && (
         <>
-          <strong>Firma doğrulaması reddedildi.</strong>{" "}
-          {profile.verificationNote ? `Gerekçe: ${profile.verificationNote}. ` : ""}
-          Bilgilerini firma profilinden düzeltip kaydettiğinde ya da{" "}
-          <Link href="/firma-paneli/belgeler" className="font-semibold underline">
-            yeni belge
-          </Link>{" "}
-          ya da{" "}
-          <Link href="/firma-paneli/araclar" className="font-semibold underline">
-            araç
-          </Link>{" "}
-          eklediğinde yeniden incelenir.
-        </>
-      ) : (
-        <>
-          <strong>Firman doğrulama bekliyor.</strong> K3 yetki belgesi, vergi levhası ve ticaret sicil belgeni{" "}
-          <Link href="/firma-paneli/belgeler" className="font-semibold underline">
-            Belgeler
-          </Link>
-          , yetki belgene kayıtlı aracının ruhsatını ve fotoğraflarını{" "}
           <Link href="/firma-paneli/araclar" className="font-semibold underline">
             Araçlar
           </Link>{" "}
-          sayfasından yükle. Bölgendeki talepleri şimdiden görebilirsin; doğrulama tamamlanınca teklif verebileceksin.
+          sayfasından yükle.
         </>
       )}
     </div>
   );
 }
+
+/** API'ye ulaşılamazsa ilk adım yine gösterilsin */
+const EMPTY_SETUP: CompanySetup = {
+  status: "NO_PROFILE",
+  steps: (["firma", "bolge", "tanitim", "belgeler", "arac", "onay"] as const).map((key) => ({ key, done: false, optional: key === "tanitim" })),
+  doneCount: 0,
+  total: 6,
+  current: "firma",
+  canSubmit: false,
+  missingDocuments: [],
+  verificationNote: null,
+  reviewRequestedAt: null,
+};

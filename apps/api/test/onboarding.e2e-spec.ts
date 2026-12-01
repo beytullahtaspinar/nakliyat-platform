@@ -151,7 +151,7 @@ describe('Kaydı yarım firmalar (e2e)', () => {
     expect(mails(emails.idle).map((m) => m.title)).toEqual(['Firma kaydın yarım kaldı']);
     expect(mails(emails.done)).toEqual([]);
     const [partial] = mails(emails.partial);
-    expect(partial).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/belgeler', actionLabel: 'Belgelerimi yükle' });
+    expect(partial).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/kayit/belgeler', actionLabel: 'Belgelerimi yükle' });
     expect(partial.details).toContain('Eksik: K3 yetki belgesi');
     expect(partial.details).not.toContain('Eksik: Vergi levhası');
 
@@ -207,7 +207,7 @@ describe('Kaydı yarım firmalar (e2e)', () => {
     await reminders.sendDue(noon);
     await events.drain();
     const [again] = mails(emails.partial);
-    expect(again).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/araclar', actionLabel: 'Aracımı ekle' });
+    expect(again).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/kayit/arac', actionLabel: 'Aracımı ekle' });
     expect(again.details?.[0]).toBe('Eksik: Araç (ruhsat ve plakalı fotoğraflar)');
 
     // Araç da yüklendi (incelemede): firmanın yapacağı bir şey kalmadı
