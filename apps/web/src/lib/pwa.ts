@@ -1,5 +1,5 @@
 /**
- * Tarayıcı tarafı PWA yardımcıları: servis işçisi, ana ekrana kurulum ve anlık bildirim aboneliği.
+ * Tarayıcı tarafı PWA yardımcıları: servis işçisi ve anlık bildirim aboneliği.
  * Yalnızca istemci bileşenlerinden çağrılır.
  */
 
@@ -70,51 +70,28 @@ export function subscriptionPayload(subscription: PushSubscription) {
   return { endpoint: json.endpoint ?? subscription.endpoint, keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" } };
 }
 
-// ─── Ana ekrana kurulum isteği (Chrome/Android, Edge, Samsung Internet) ───
-
-export type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-let deferredPrompt: InstallPromptEvent | null = null;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
+// ─── Ana ekrana kurulum (PWA) önerilmez ───
+// Mağazada firma ve müşteri uygulamaları var (lib/mobile-apps.ts). Chrome/Edge'in kendi "Uygulamayı yükle"
+// çubuğu bastırılır; kişiyi site kurulumuna değil mağaza uygulamasına yönlendiriyoruz. Manifest ve servis
+// işçisi tarayıcı bildirimleri (ve önceden ana ekrana ekleyenler) için kalır.
 if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (event) => {
-    // Tarayıcının kendi küçük çubuğu yerine panelde "Telefona kur" düğmesi gösterilir
-    event.preventDefault();
-    deferredPrompt = event as InstallPromptEvent;
-    emit();
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredPrompt = null;
-    emit();
-  });
+  window.addEventListener("beforeinstallprompt", (event) => event.preventDefault());
 }
 
-export const installPromptStore = {
-  subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
-  get: () => deferredPrompt,
-  getServer: () => null,
-  async prompt() {
-    const event = deferredPrompt;
-    if (!event) return false;
-    await event.prompt();
-    const { outcome } = await event.userChoice;
-    deferredPrompt = null;
-    emit();
-    return outcome === "accepted";
-  },
-};
+/**
+ * Sayfa mobil uygulamanın içinde mi (WebView) açıldı? Uygulamalar şu an siteyi kendi içinde göstermiyor,
+ * bağlantıları tarayıcıda açıyor; ileride WebView eklenirse "uygulamayı indir" önerileri orada çıkmasın.
+ */
+export function inMobileApp() {
+  if (typeof window === "undefined") return false;
+  if ("ReactNativeWebView" in window) return true;
+  const ua = navigator.userAgent;
+  return /EvdenEveNakliyat/i.test(ua) || /; wv\)/.test(ua);
+}
 
 export type PushState = "unsupported" | "ios-install" | "denied" | "off" | "on";
 
-/** Bu cihazın kurulum ve anlık bildirim durumu (ayarlar ekranı ve panel hatırlatması için) */
+/** Bu cihazın anlık bildirim durumu (ayarlar ekranı ve panel hatırlatması için) */
 export async function detectDevice() {
   const standalone = isStandalone();
   const ios = isIos();

@@ -22,11 +22,12 @@ export default async function AccountNotificationsPage() {
       <PanelSection
         id="uygulama"
         title="Uygulama ve anlık bildirimler"
-        description="Siteyi telefonuna kur; yeni teklif geldiğinde anında haber verelim."
+        description="Yeni teklif geldiğinde telefonunda ya da tarayıcında anında haber verelim."
       >
         <AppAndPush
           publicKey={preferences.push?.publicKey ?? null}
           devices={preferences.push?.devices ?? 0}
+          mobileDevices={preferences.push?.mobileDevices ?? 0}
           impersonating={await isImpersonating()}
           viewer="CUSTOMER"
         />

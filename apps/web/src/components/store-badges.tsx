@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- küçük, sabit rozet dosyaları (public/magaza/), optimize edilecek bir şey yok */
+import { HideInApp } from "@/components/pwa/hide-in-app";
 import { MOBILE_APPS, type MobileAppKind } from "@/lib/mobile-apps";
 
 /**
@@ -58,15 +59,17 @@ const BADGE_H = 40;
 const GOOGLE_W = 135;
 const APPLE_W = 151;
 
-/** Panellerde (hesabım, firma paneli) uygulama indirme kartı */
+/** Panellerde (hesabım, firma paneli) uygulama indirme kartı; uygulamanın içinde açılınca gösterilmez */
 export function AppDownloadCard({ app, title, text }: { app: MobileAppKind; title: string; text: string }) {
   return (
-    <section aria-labelledby={`uygulama-${app}`} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 id={`uygulama-${app}`} className="text-base font-semibold text-slate-900">
-        {title}
-      </h2>
-      <p className="mt-1 text-sm text-slate-600">{text}</p>
-      <StoreBadges app={app} size="sm" className="mt-4" />
-    </section>
+    <HideInApp>
+      <section aria-labelledby={`uygulama-${app}`} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 id={`uygulama-${app}`} className="text-base font-semibold text-slate-900">
+          {title}
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">{text}</p>
+        <StoreBadges app={app} size="sm" className="mt-4" />
+      </section>
+    </HideInApp>
   );
 }

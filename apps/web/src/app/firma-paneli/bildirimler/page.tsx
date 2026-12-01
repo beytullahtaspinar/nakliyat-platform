@@ -22,11 +22,12 @@ export default async function CompanyNotificationsPage() {
       <Card className="p-6">
         <h2 className="text-lg font-semibold">Uygulama ve anlık bildirimler</h2>
         <p className="mt-1 mb-5 text-sm text-zinc-600">
-          Yeni talebi ilk gören firma ilk teklifi verir. Siteyi telefonuna kur ve bildirimleri aç.
+          Yeni talebi ilk gören firma ilk teklifi verir. Firma uygulamasını indir, bildirimler telefonuna gelsin.
         </p>
         <AppAndPush
           publicKey={preferences.push?.publicKey ?? null}
           devices={preferences.push?.devices ?? 0}
+          mobileDevices={preferences.push?.mobileDevices ?? 0}
           impersonating={await isImpersonating()}
         />
       </Card>
