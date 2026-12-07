@@ -24,6 +24,9 @@ async function indexNowReceived(request: APIRequestContext, url: string) {
   return all.find((r) => r.urlList.includes(url));
 }
 
+/** Platformun ortak tanıtım görseli (components/local/promo-image.tsx) */
+const PROMO = /evden eve nakliyat için teklif almak/;
+
 const uniqueDigits = (n: number) => `${Date.now()}${Math.floor(Math.random() * 1e6)}`.slice(-n);
 
 async function expectAccessible(page: Page) {
@@ -110,6 +113,8 @@ test("yönetici il sayfasının metnini ve görselini değiştirir, sonra varsay
   await expect(visitor.getByText(`${city.name} içi taşınma kaç saat sürer?`)).toBeVisible();
   // Fiyat tablosu otomatik kalır
   await expect(visitor.getByRole("row", { name: /2\+1 .* TL/ })).toBeVisible();
+  // Kendi kapağı olan, dizine açık il sayfasında tanıtım görseli gösterilmez: kapak tek görsel kalır
+  await expect(visitor.getByRole("img", { name: PROMO })).toHaveCount(0);
   await expectAccessible(visitor);
 
   // Kaydı karşılamayan süreç de yeni içeriği gösterir
@@ -120,6 +125,10 @@ test("yönetici il sayfasının metnini ve görselini değiştirir, sonra varsay
   // Kendi kapağı olmayan ilçe sayfası ilin kapak görselini gösterir
   await visitor.goto(districtUrl);
   await expect(visitor.getByRole("img", { name: `${city.name} taşıma görseli` })).toBeVisible();
+  // Dizine kapalı ilçe sayfası tanıtım görselini de gösterir; yapısal veriye girmez
+  await expect(visitor.getByRole("img", { name: PROMO })).toBeVisible();
+  const districtJsonLd = await visitor.locator('script[type="application/ld+json"]').allTextContents();
+  expect(districtJsonLd.join("\n")).not.toContain("/tanitim/");
 
   // Varsayılana dön
   await page.goto(`/yonetim/sayfalar/${city.slug}-evden-eve-nakliyat`);
@@ -128,6 +137,8 @@ test("yönetici il sayfasının metnini ve görselini değiştirir, sonra varsay
   await visitor.goto(url);
   await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(`${city.name} Evden Eve Nakliyat`);
   await expect(visitor.getByRole("img", { name: `${city.name} taşıma görseli` })).toHaveCount(0);
+  // Kapağı kalkan il sayfası tanıtım görselini gösterir (il adıyla alt metin)
+  await expect(visitor.getByRole("img", { name: `${city.name} evden eve nakliyat için teklif almak: talep et, firmalardan teklif al, karşılaştırıp seçimini yap` })).toBeVisible();
   await visitor.goto(districtUrl);
   await expect(visitor.getByRole("img", { name: `${city.name} taşıma görseli` })).toHaveCount(0);
   await otherVisitor.goto(url);
