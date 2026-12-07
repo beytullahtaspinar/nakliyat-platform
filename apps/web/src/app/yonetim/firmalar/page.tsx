@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
+import { PencilIcon } from "@/components/ui/icons";
 import { getAdminContext, oneParam, pageParam } from "@/lib/admin";
 import { apiFetch, type AdminCompany, type Paginated, type VerificationStatus } from "@/lib/api";
 import { formatDate, formatPhone } from "@/lib/format";
@@ -64,10 +65,13 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
             <th scope="col" className={th}>Yetkili</th>
             <th scope="col" className={th}>Durum</th>
             <th scope="col" className={th}>Başvuru</th>
+            <th scope="col" className={th}>
+              <span className="sr-only">İşlem</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {items.length === 0 && <EmptyRow colSpan={7}>Bu süzgece uyan firma yok.</EmptyRow>}
+          {items.length === 0 && <EmptyRow colSpan={8}>Bu süzgece uyan firma yok.</EmptyRow>}
           {items.map((c) => (
             <tr key={c.id} className="hover:bg-slate-50">
               <td className={td}>
@@ -88,6 +92,17 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
                 {c.verifiedVehicles === 0 && <div className="mt-1 text-xs text-amber-800">Onaylı araç yok</div>}
               </td>
               <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(c.createdAt)}</td>
+              <td className={`${td} text-right`}>
+                <ButtonLink
+                  href={`/yonetim/firmalar/${c.id}/duzenle`}
+                  variant="secondary"
+                  size="sm"
+                  aria-label={`${c.displayName} bilgilerini düzenle`}
+                >
+                  <PencilIcon className="h-4 w-4" />
+                  Düzenle
+                </ButtonLink>
+              </td>
             </tr>
           ))}
         </tbody>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { impersonateCompany } from "@/lib/actions/admin";
 
 /** Firma panelini firmanın gözünden açar (şifre gerekmez, geçiş kayda yazılır). */
-export function ImpersonateButton({ companyId }: { companyId: string }) {
+export function ImpersonateButton({ companyId, variant }: { companyId: string; variant?: "primary" | "secondary" }) {
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   return (
@@ -14,6 +14,7 @@ export function ImpersonateButton({ companyId }: { companyId: string }) {
       <Button
         type="button"
         size="sm"
+        variant={variant}
         disabled={pending}
         onClick={() =>
           startTransition(async () => {

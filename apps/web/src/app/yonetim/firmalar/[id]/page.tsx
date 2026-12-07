@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
+import { PencilIcon } from "@/components/ui/icons";
 import { getAdminContext } from "@/lib/admin";
 import { ApiError, apiFetch, type AdminCompanyDetail } from "@/lib/api";
 import { CREDIT_TYPE_LABELS, formatCredits, signedCredits, type AdminCompanyCredits } from "@/lib/credits";
@@ -84,6 +86,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
   const missing = c.requirements.filter((r) => r.state !== "VERIFIED").map((r) => DOCUMENT_LABELS[r.type]);
   if (c.verifiedCount === 0) missing.push(VEHICLE_REQUIREMENT);
   const pendingName = c.nameChanges.find((n) => n.status === "PENDING");
+  const editHref = `/yonetim/firmalar/${c.id}/duzenle`;
 
   return (
     <>
@@ -92,9 +95,14 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
         title={c.displayName}
         description={c.legalName}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <VerificationBadge status={c.verificationStatus} />
-            <ImpersonateButton companyId={c.id} />
+            {/* Unvan, vergi no, K3 vb. buradan düzenlenir; sayfanın en görünür eylemi */}
+            <ButtonLink href={editHref} size="sm">
+              <PencilIcon className="h-4 w-4" />
+              Firma bilgilerini düzenle
+            </ButtonLink>
+            <ImpersonateButton companyId={c.id} variant="secondary" />
           </div>
         }
       />
@@ -120,11 +128,12 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
             </Card>
           )}
           <Card className="p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">Kimlik ve belge bilgileri</h2>
-              <Link href={`/yonetim/firmalar/${c.id}/duzenle`} className="text-sm font-semibold text-brand-700 hover:underline">
+              <ButtonLink href={editHref} variant="secondary" size="sm">
+                <PencilIcon className="h-4 w-4" />
                 Bilgileri düzenle
-              </Link>
+              </ButtonLink>
             </div>
             <dl className="mt-3 space-y-2 text-sm">
               <Row label="Ticari unvan" value={c.legalName} />
