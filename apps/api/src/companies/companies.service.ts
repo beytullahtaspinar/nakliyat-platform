@@ -158,7 +158,8 @@ export class CompaniesService {
   }
 
   /**
-   * "Onaya gönder": zorunlu adımlar (firma, bölge, belgeler, araç) tamamsa firma incelemeye alınır.
+   * "Onaya gönder": firma bilgisi ve hizmet bölgesi tamamsa firma incelemeye alınır. Belge ve araç eksik
+   * olabilir (kullanıcı kararı 2026-12-07); eksikler denetim kaydına yazılır, yönetim onay ekranında görür.
    * Reddedilmiş firma düzeltip yeniden gönderebilir (yeniden onay bekler). Kararı yine yönetim verir.
    */
   async submitForReview(ownerId: string) {
@@ -166,7 +167,7 @@ export class CompaniesService {
     const current = await this.setup(ownerId);
     if (!current.canSubmit) {
       if (current.status === 'IN_REVIEW' || current.status === 'VERIFIED') return current;
-      throw new BadRequestException('Onaya göndermeden önce eksik adımları tamamla');
+      throw new BadRequestException('Onaya göndermeden önce firma bilgilerini ve hizmet bölgeni tamamla');
     }
     await this.prisma.$transaction([
       this.prisma.company.update({
@@ -185,7 +186,7 @@ export class CompaniesService {
           action: 'company.review_requested',
           entityType: 'Company',
           entityId: company.id,
-          details: { previousStatus: company.verificationStatus },
+          details: { previousStatus: company.verificationStatus, missing: current.missingForApproval },
         },
       }),
     ]);

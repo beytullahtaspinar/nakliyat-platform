@@ -106,6 +106,12 @@ export const SETUP_STEPS = ['firma', 'bolge', 'tanitim', 'belgeler', 'arac', 'on
 export type SetupStepKey = (typeof SETUP_STEPS)[number];
 /** Atlanabilen adımlar */
 export const OPTIONAL_SETUP_STEPS: readonly SetupStepKey[] = ['tanitim'];
+/**
+ * Onaya göndermek için yeterli adımlar (kullanıcı kararı 2026-12-07: firmalar belgeleri toplamakta zorlanıyor,
+ * eksik belge/araçla da gönderebilsin). Belge ve araç yine zorunlu adımdır: yönetim onayı için gerekir
+ * (eksikse yönetim yalnızca gerekçeyle onaylar) ve firma gönderdikten sonra da yükleyebilir.
+ */
+export const SUBMIT_REQUIRED_STEPS: readonly SetupStepKey[] = ['firma', 'bolge'];
 
 /**
  * Sihirbazın gösterdiği durum:
@@ -135,9 +141,17 @@ export function companySetup(company: SetupCompany) {
     onay: false,
   };
   const requiredDone = SETUP_STEPS.every((key) => key === 'onay' || OPTIONAL_SETUP_STEPS.includes(key) || done[key]);
+  const submittable = SUBMIT_REQUIRED_STEPS.every((key) => done[key]);
   const verified = company?.verificationStatus === VerificationStatus.VERIFIED;
   done.onay =
-    verified || (company?.verificationStatus === VerificationStatus.PENDING && !!company.reviewRequestedAt && requiredDone);
+    verified || (company?.verificationStatus === VerificationStatus.PENDING && !!company.reviewRequestedAt && submittable);
+  /** Onay için eksik kalanlar (yüklenmemiş ya da reddedilmiş belge/araç); gönderilmiş başvuruda da gösterilir */
+  const missingForApproval = company && !verified
+    ? [
+        ...missingDocs.map((type) => DOCUMENT_LABELS[type]),
+        ...(hasLiveVehicle(company.vehicles) ? [] : [MISSING_VEHICLE_LABEL]),
+      ]
+    : [];
 
   let status: SetupStatus;
   if (!company) status = 'NO_PROFILE';
@@ -154,9 +168,13 @@ export function companySetup(company: SetupCompany) {
     total: steps.length,
     /** Sıradaki adım: tamamlanmamış ilk zorunlu adım; zorunlular bittiyse onay */
     current: (steps.find((s) => !s.done && !s.optional)?.key ?? 'onay') as SetupStepKey,
-    /** Onaya gönder düğmesi açık mı (reddedilen firma düzeltip yeniden gönderebilir) */
-    canSubmit: requiredDone && (status === 'READY' || status === 'REJECTED'),
+    /**
+     * Onaya gönder düğmesi açık mı: firma bilgisi ve bölge yeterli, belge/araç eksik olabilir
+     * (reddedilen firma düzeltip yeniden gönderebilir)
+     */
+    canSubmit: submittable && (status === 'READY' || status === 'INCOMPLETE' || status === 'REJECTED'),
     missingDocuments: missingDocs.map((type) => ({ type, label: DOCUMENT_LABELS[type] })),
+    missingForApproval,
     verificationNote: company?.verificationStatus === VerificationStatus.REJECTED ? company.verificationNote : null,
     reviewRequestedAt: company?.reviewRequestedAt ?? null,
   };

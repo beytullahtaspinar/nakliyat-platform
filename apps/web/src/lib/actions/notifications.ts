@@ -18,7 +18,8 @@ export async function saveNotificationPreferences(
   const token = await getAccessToken();
   if (!token) return { error: "Oturumun sona ermiş, lütfen tekrar giriş yap." };
 
-  const email = String(formData.get("email") ?? "").trim();
+  // Doğrulanmış adres formda yok (kodla değişir): alan gönderilmezse e-posta değişmez
+  const email = formData.has("email") ? String(formData.get("email") ?? "").trim() : undefined;
   const items = formData.getAll("pref").map(String).map((key) => {
     const [type, channel] = key.split(":");
     return { type, channel, enabled: formData.get(`pref:${key}`) === "on" };
@@ -28,7 +29,7 @@ export async function saveNotificationPreferences(
     await apiFetch<NotificationPreferences>("/notifications/preferences", {
       method: "PATCH",
       token,
-      body: { email: email || null, items },
+      body: { ...(email !== undefined && { email: email || null }), items },
     });
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Bildirim ayarları kaydedilemedi." };

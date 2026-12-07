@@ -245,15 +245,31 @@ function ReviewStep({ setup }: { setup: CompanySetup }) {
     );
   }
   if (setup.status === "IN_REVIEW") {
+    const pendingSteps = setup.steps.filter((s) => !s.done && !s.optional && s.key !== "onay");
     return (
       <WizardFrame {...frame} description="Başvurun ekibimize ulaştı.">
         <div role="status" className="rounded-xl border border-brand-200 bg-brand-50 p-4 text-brand-950">
           <p className="text-lg font-semibold">Başvurun inceleniyor</p>
           <p className="mt-1 text-sm">
             {setup.reviewRequestedAt && <>{formatDate(setup.reviewRequestedAt)} tarihinde gönderdin. </>}
-            Ekibimiz belgelerini ve aracını kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz.
+            {setup.missingForApproval.length
+              ? "Ekibimiz bilgilerini kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz."
+              : "Ekibimiz belgelerini ve aracını kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz."}
           </p>
         </div>
+        {setup.missingForApproval.length > 0 && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-semibold">Onay için eksiklerin var: {setup.missingForApproval.join(", ")}.</p>
+            <p className="mt-1">Hazır olduğunda yükle; yükledikçe ekibimiz inceler. Eksikler tamamlanmadan firman onaylanmaz.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {pendingSteps.map((s) => (
+                <ButtonLink key={s.key} href={setupHref(s.key)} variant="secondary" className="min-h-11">
+                  {s.key === "belgeler" ? "Belgeleri yükle" : s.key === "arac" ? "Araç ekle" : SETUP_STEP_META[s.key].title}
+                </ButtonLink>
+              ))}
+            </div>
+          </div>
+        )}
         <p className="mt-4 text-sm text-slate-700">Bu sırada bölgendeki talepleri görebilirsin; onaydan sonra teklif verirsin.</p>
         <ButtonLink href="/firma-paneli/talepler" variant="secondary" size="lg" className="mt-3 w-full sm:w-auto">
           Bölgendeki talepler
@@ -305,7 +321,13 @@ function ReviewStep({ setup }: { setup: CompanySetup }) {
       </ul>
       {setup.canSubmit ? (
         <div className="mt-5">
-          <SubmitReviewForm label={rejected ? "Düzelttim, yeniden gönder" : "Onaya gönder"} />
+          {missing.length > 0 && (
+            <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <strong>Eksiklerin olsa da gönderebilirsin.</strong> Ekibimiz başvurunu görür; {missing.map((s) => SETUP_STEP_META[s.key].short.toLocaleLowerCase("tr")).join(" ve ")}{" "}
+              hazır olduğunda yüklersin. Eksikler tamamlanmadan firman onaylanmaz ve teklif veremezsin.
+            </p>
+          )}
+          <SubmitReviewForm label={rejected ? "Düzelttim, yeniden gönder" : missing.length ? "Eksiklerle onaya gönder" : "Onaya gönder"} />
         </div>
       ) : (
         <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

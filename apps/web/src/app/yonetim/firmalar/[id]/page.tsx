@@ -24,7 +24,7 @@ import { DocumentReview } from "./document-review";
 import { ImpersonateButton } from "./impersonate-button";
 import { MediaModeration } from "./media-moderation";
 import { companyPath } from "@/lib/reviews";
-import { VEHICLE_REQUIREMENT, formatPlate } from "@/lib/vehicles";
+import { VEHICLE_REQUIREMENT, VEHICLE_STATES, formatPlate } from "@/lib/vehicles";
 import { VehicleInspection } from "../../vehicle-inspection";
 
 export const metadata: Metadata = { title: "Firma inceleme" };
@@ -115,6 +115,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-4">
+          {c.verificationStatus !== "VERIFIED" && <ApprovalChecklist c={c} />}
           {pendingName && (
             <Card className="p-5 ring-2 ring-accent-300">
               <h2 className="font-semibold">Ad değişikliği onay bekliyor</h2>
@@ -371,6 +372,54 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Onay için gerekenlerin tek bakışta özeti. Firma belge/araç eksikken de onaya gönderebildiği için
+ * (2026-12-07) yönetici hangisinin hiç yüklenmediğini, hangisinin kendi onayını beklediğini burada görür.
+ */
+function ApprovalChecklist({ c }: { c: AdminCompanyDetail }) {
+  const docs = c.requirements.map((r) => ({
+    key: r.type,
+    label: DOCUMENT_LABELS[r.type],
+    state: REQUIREMENT_STATES[r.state],
+    missing: r.state === "MISSING" || r.state === "REJECTED" || r.state === "EXPIRED",
+  }));
+  const vehicleState = c.verifiedCount > 0 ? "VERIFIED" : c.vehicles.some((v) => v.status === "PENDING") ? "PENDING" : c.vehicles.length ? "REJECTED" : null;
+  const rows = [
+    ...docs,
+    {
+      key: "vehicle",
+      label: VEHICLE_REQUIREMENT,
+      state: vehicleState ? VEHICLE_STATES[vehicleState] : REQUIREMENT_STATES.MISSING,
+      missing: vehicleState === null || vehicleState === "REJECTED",
+    },
+  ];
+  const missing = rows.filter((r) => r.missing);
+  return (
+    <Card className={`p-5 ${missing.length ? "ring-2 ring-amber-300" : ""}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-semibold">Onay için gerekenler</h2>
+        <span className="text-sm text-zinc-600">
+          {c.reviewRequestedAt ? `Onaya gönderdi: ${formatDate(c.reviewRequestedAt)}` : "Henüz onaya göndermedi"}
+        </span>
+      </div>
+      {missing.length > 0 && (
+        <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <strong>Firmanın yüklemesi gereken {missing.length} eksik var:</strong> {missing.map((r) => r.label).join(", ")}.
+          {c.reviewRequestedAt && " Firma eksikle onaya gönderdi; yükledikçe burada görünür."}
+        </p>
+      )}
+      <ul className="mt-3 divide-y divide-zinc-100 text-sm">
+        {rows.map((r) => (
+          <li key={r.key} className="flex items-center justify-between gap-3 py-2">
+            <span className={r.missing ? "font-medium text-zinc-900" : "text-zinc-700"}>{r.label}</span>
+            <Badge tone={r.missing && r.state.tone === "neutral" ? "warning" : r.state.tone}>{r.state.label}</Badge>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

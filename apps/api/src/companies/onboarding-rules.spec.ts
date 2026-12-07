@@ -149,6 +149,21 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     expect(setup.missingDocuments.map((d) => d.type)).toEqual(['K3_LICENSE']);
     expect(setup.current).toBe('belgeler');
     expect(setup.status).toBe('INCOMPLETE');
+    expect(setup.missingForApproval).toEqual(['K3 yetki belgesi', 'Araç (ruhsat ve plakalı fotoğraflar)']);
+  });
+
+  it('firma bilgisi ve bölge yeterli: belge/araç eksikken de onaya gönderilebilir', () => {
+    expect(companySetup(company()).canSubmit).toBe(false);
+    const setup = companySetup(company({ serviceAreaSetAt: now }));
+    expect(setup.status).toBe('INCOMPLETE');
+    expect(setup.canSubmit).toBe(true);
+    expect(setup.current).toBe('belgeler');
+
+    const sent = companySetup(company({ serviceAreaSetAt: now, reviewRequestedAt: now }));
+    expect(sent.status).toBe('IN_REVIEW');
+    expect(sent.canSubmit).toBe(false);
+    expect(sent.missingForApproval).toHaveLength(4);
+    expect(doneKeys(sent)).toEqual(['firma', 'bolge', 'onay']);
   });
 
   it('zorunlular bitince onaya gönderilebilir; gönderince incelemede', () => {
@@ -162,13 +177,14 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     const sent = companySetup(company({ serviceAreaSetAt: now, documents: allDocs, vehicles: [{ status: 'PENDING' }], reviewRequestedAt: now }));
     expect(sent.status).toBe('IN_REVIEW');
     expect(sent.canSubmit).toBe(false);
+    expect(sent.missingForApproval).toEqual([]);
     expect(doneKeys(sent)).toContain('onay');
   });
 
-  it('gönderdikten sonra belge silinirse yeniden eksik', () => {
+  it('gönderdikten sonra belge silinirse başvuru incelemede kalır, eksik listesinde görünür', () => {
     const setup = companySetup(company({ serviceAreaSetAt: now, documents: allDocs.slice(1), vehicles: [{ status: 'PENDING' }], reviewRequestedAt: now }));
-    expect(setup.status).toBe('INCOMPLETE');
-    expect(setup.canSubmit).toBe(false);
+    expect(setup.status).toBe('IN_REVIEW');
+    expect(setup.missingForApproval).toEqual(['K3 yetki belgesi']);
   });
 
   it('onaylı firma tamam; reddedilen firma gerekçeyi görür ve yeniden gönderebilir', () => {

@@ -25,6 +25,23 @@ Kod: `apps/api/src/verification`. Ekran: `apps/web/src/app/(site)/dogrulama`.
 "Doğrulanmış" = e-posta doğrulandı **ve** telefon sağlayıcısı bağlıysa telefon da doğrulandı.
 Telefon sağlayıcısı bağlı değilken telefon doğrulaması istenmez.
 
+## E-posta ve telefon değişikliği
+
+Hesap bilgileri (`/hesabim/hesap#iletisim`) ve Firma profili (`/firma-paneli/profil#iletisim`) sayfalarında e-posta ve
+telefon görünür ve değiştirilir (bileşen `apps/web/src/components/contact-settings.tsx`).
+
+- **E-posta**: `POST /auth/verification/email/send { email }` kodu YENİ adrese gönderir; `email/confirm` ile adres
+  hesaba yazılır. Kod onaylanana kadar eski adres geçerlidir (giriş, bildirimler, teklif yetkisi). Değişiklik
+  `user.email_changed` denetim kaydına yazılır. Doğrulanmış adres bildirim ayarlarından (`PATCH /notifications/preferences`)
+  değiştirilemez (400); orada yalnızca gösterilir.
+- **Telefon**: `POST /auth/verification/phone/change/send { phone }` kodu YENİ numaraya gönderir (kanal `PHONE_CHANGE`),
+  `phone/change/confirm` ile numara ve `phoneVerifiedAt` yazılır, `user.phone_changed` denetim kaydı düşer. Onaya kadar
+  eski numara geçerlidir. Gönderici `CodeSender` arayüzüdür; sağlayıcıdan bağımsızdır.
+- **SMS sağlayıcısı yokken (bugünkü durum)**: yeni numara doğrulanamayacağı için telefon değişikliği kapalıdır
+  (`phoneChangeAvailable: false`, uç 503 döner). Ekranda destek adresi gösterilir; numarayı yönetim
+  `PATCH /admin/users/:id` ile değiştirir. `PHONE_OTP_PROVIDER` bağlanınca başka değişiklik gerekmeden açılır.
+- Yönetici görünümündeyken (hesaba geçiş) e-posta ve telefon değiştirilemez (403).
+
 ## Telefon sağlayıcısı (sonradan bağlanacak)
 
 Sağlayıcı `PHONE_OTP_PROVIDER` ortam değişkeniyle seçilir. Tanımlı değilse telefon adımı ekranda

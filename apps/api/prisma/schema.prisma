@@ -107,6 +107,8 @@ enum VerificationChannel {
   PHONE
   /// "Şifremi unuttum" kodu: e-postaya gider, doğrulama kodlarından ayrı sayılır
   PASSWORD_RESET
+  /// Telefon numarası değişikliği: kod YENİ numaraya gider; onaylanınca numara hesaba yazılır
+  PHONE_CHANGE
 }
 
 /// E-posta veya telefon doğrulaması için gönderilen 6 haneli kodlar. Kodun kendisi saklanmaz,

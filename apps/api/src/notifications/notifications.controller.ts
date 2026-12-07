@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -72,7 +73,7 @@ export class NotificationsController {
   @Get('preferences')
   async preferences(@CurrentUser() user: AuthUser) {
     const [account, saved, devices, mobileDevices] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true, emailVerifiedAt: true } }),
       this.prisma.notificationPreference.findMany({ where: { userId: user.id } }),
       this.prisma.pushSubscription.count({ where: { userId: user.id } }),
       this.prisma.mobilePushToken.count({ where: { userId: user.id } }),
@@ -84,6 +85,8 @@ export class NotificationsController {
     const channels = OPTIONAL_CHANNELS.filter((c) => c !== NotificationChannel.PUSH || publicKey || mobileDevices > 0);
     return {
       email: account.email,
+      /** Doğrulanmış adres burada değiştirilemez: yeni adrese kod gider (POST /auth/verification/email/send) */
+      emailVerified: account.emailVerifiedAt !== null,
       channels,
       /** Tarayıcının abone olurken kullanacağı açık anahtar, bildirim açılmış tarayıcı ve telefon (mobil uygulama) sayısı */
       push: { publicKey, devices, mobileDevices },
@@ -107,8 +110,14 @@ export class NotificationsController {
         const taken = await this.prisma.user.findFirst({ where: { email, id: { not: user.id } }, select: { id: true } });
         if (taken) throw new ConflictException('Bu e-posta adresi başka bir hesapta kayıtlı');
       }
-      const current = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true } });
-      // Adres değişirse yeniden doğrulanmalı (bkz. verification modülü)
+      const current = await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { email: true, emailVerifiedAt: true } });
+      // Doğrulanmış adres doğrudan değişmez: yeni adres kodla onaylanana kadar eski adres geçerli kalır
+      if (email !== current.email && current.email && current.emailVerifiedAt) {
+        throw new BadRequestException(
+          'Doğrulanmış e-posta adresini değiştirmek için yeni adrese gönderilen kodu onayla (Hesap bilgileri ya da Firma profili).',
+        );
+      }
+      // Doğrulanmamış adres değişirse yeni adres doğrulanmalı (bkz. verification modülü)
       if (email !== current.email) {
         await this.prisma.user.update({ where: { id: user.id }, data: { email, emailVerifiedAt: null } });
       }

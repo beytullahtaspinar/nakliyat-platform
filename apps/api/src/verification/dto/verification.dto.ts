@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, Matches, MaxLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class SendEmailCodeDto {
   @ApiPropertyOptional({
@@ -12,6 +12,13 @@ export class SendEmailCodeDto {
   @IsEmail({}, { message: 'Geçerli bir e-posta adresi gir' })
   @MaxLength(191)
   email?: string;
+}
+
+export class SendPhoneChangeCodeDto {
+  @ApiProperty({ example: '0532 123 45 67', description: 'Yeni cep telefonu. Numara, kod onaylanınca hesaba yazılır.' })
+  @IsString()
+  @MaxLength(20)
+  phone: string;
 }
 
 export class ConfirmCodeDto {
@@ -37,6 +44,12 @@ export class VerificationStatusDto {
   phoneChannel: 'sms' | 'whatsapp' | null;
   @ApiProperty() phoneCodeSent: boolean;
   @ApiPropertyOptional({ type: String, nullable: true }) phoneResendAt: string | null;
+
+  @ApiProperty({ description: 'Telefon numarası kullanıcı tarafından değiştirilebilir mi (SMS/WhatsApp sağlayıcısı bağlıysa)' })
+  phoneChangeAvailable: boolean;
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Değişiklik kodunun gönderildiği yeni numara (onay bekliyor)' })
+  phoneChangeTo: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true }) phoneChangeResendAt: string | null;
 
   @ApiProperty({ description: 'Talep yayını, teklif verme ve teklif kabulü için gereken doğrulamalar tamam' })
   complete: boolean;

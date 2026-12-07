@@ -20,6 +20,8 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import { toProfile, WITH_CITIES } from '../companies/companies.service.js';
 import { AdminUpdateCompanyDto } from '../companies/dto/company-profile.dto.js';
 import { assertCityCodes } from '../common/utils/locations.js';
+import { missingDocumentTypes } from '../companies/onboarding-rules.js';
+import { DOCUMENT_LABELS } from '../media/company-document-rules.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DomainEvents } from '../events/domain-events.js';
 import { UserRole, UserStatus, VerificationStatus } from '../generated/prisma/enums.js';
@@ -159,13 +161,20 @@ export class AdminCompaniesController {
           ...WITH_CITIES,
           owner: { select: { fullName: true, phone: true, email: true } },
           _count: { select: { vehicles: { where: { status: VerificationStatus.VERIFIED } } } },
+          documents: { select: { type: true, status: true } },
         },
       }),
       this.prisma.company.count({ where }),
     ]);
     return {
       // verifiedVehicles: araç şartından önce onaylanmış firmalar listede "araç yok" diye işaretlenir
-      items: items.map(({ owner, _count, ...c }) => ({ ...toProfile(c), owner, verifiedVehicles: _count.vehicles })),
+      // missingDocuments: yüklenmemiş (ya da yalnızca reddedilmiş) zorunlu belgeler; firma eksikle onaya gönderebilir
+      items: items.map(({ owner, _count, documents, ...c }) => ({
+        ...toProfile(c),
+        owner,
+        verifiedVehicles: _count.vehicles,
+        missingDocuments: missingDocumentTypes(documents).map((type) => DOCUMENT_LABELS[type]),
+      })),
       total,
       page,
       limit,

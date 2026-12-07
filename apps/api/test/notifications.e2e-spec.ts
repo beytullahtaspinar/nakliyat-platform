@@ -198,7 +198,12 @@ describe('Bildirimler (e2e)', () => {
   });
 
   it('e-posta adresi olmayan kullanıcı için gönderim SKIPPED kaydedilir', async () => {
-    await http().patch('/v1/notifications/preferences').set(auth('company')).send({ email: null }).expect(200);
+    // Doğrulanmış adres bu uçtan silinemez / değiştirilemez (yeni adres kodla onaylanır)
+    await http().patch('/v1/notifications/preferences').set(auth('company')).send({ email: null }).expect(400);
+    await http().patch('/v1/notifications/preferences').set(auth('company')).send({ email: 'baska-firma@test.local' }).expect(400);
+    const pref = await http().get('/v1/notifications/preferences').set(auth('company')).expect(200);
+    expect(pref.body).toMatchObject({ email: emails.company, emailVerified: true });
+    await prisma.user.update({ where: { phone: phones.company }, data: { email: null, emailVerifiedAt: null } });
     await http().post(`/v1/admin/companies/${companyId}/verify`).set(auth('admin')).expect(200);
     await events.drain();
     const row = await prisma.notification.findFirstOrThrow({

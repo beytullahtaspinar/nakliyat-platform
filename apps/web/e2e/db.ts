@@ -104,3 +104,11 @@ export function seedQuotesForRequest(requestId: string, count: number, phonePref
     { REQUEST_ID: requestId, COUNT: String(count), PREFIX: phonePrefix },
   );
 }
+
+/** Hesabın doğrulama kodlarını 2 dakika eskitir: 60 saniyelik "yeni kod" beklemesi testte beklenmez */
+export function ageVerificationCodes(phone: string) {
+  runWithPrisma(
+    `await prisma.verificationCode.updateMany({ where: { user: { phone: process.env.PHONE } }, data: { createdAt: new Date(Date.now() - 120000) } });`,
+    { PHONE: phone },
+  );
+}

@@ -18,10 +18,13 @@ export function SetupStrip({ setup }: { setup: CompanySetup }) {
     return (
       <div role="status" className="mt-4 flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-950 sm:flex-row sm:items-center">
         <p className="min-w-0 flex-1">
-          <strong>Başvurun inceleniyor.</strong> Bölgendeki talepleri şimdiden görebilirsin; onaydan sonra teklif verebileceksin.
+          <strong>Başvurun inceleniyor.</strong>{" "}
+          {setup.missingForApproval.length
+            ? `Onay için eksiklerin var: ${setup.missingForApproval.join(", ")}. Hazır olduğunda yükle.`
+            : "Bölgendeki talepleri şimdiden görebilirsin; onaydan sonra teklif verebileceksin."}
         </p>
-        <Link href={setupHref("onay")} className="font-semibold text-brand-800 underline">
-          Durumu gör
+        <Link href={setupHref(setup.missingForApproval.length ? setup.current : "onay")} className="font-semibold text-brand-800 underline">
+          {setup.missingForApproval.length ? "Eksikleri yükle" : "Durumu gör"}
         </Link>
       </div>
     );
@@ -66,6 +69,16 @@ export function SetupStrip({ setup }: { setup: CompanySetup }) {
             : setup.current === "bolge"
               ? "Sıradaki adım: Hizmet bölgen. Hizmet verdiğin illeri seç; o illerdeki talepleri gör ve teklif ver."
               : `Sıradaki adım: ${SETUP_STEP_META[setup.current].title}. Kayıt bitmeden teklif veremezsin.`}
+          {!ready && setup.canSubmit && (
+            <>
+              {" "}
+              Belgelerin hazır değilse{" "}
+              <Link href={setupHref("onay")} className="font-semibold text-slate-900 underline">
+                eksiklerle onaya gönder
+              </Link>
+              .
+            </>
+          )}
         </p>
       </div>
       <ButtonLink href={setupHref(setup.current)} variant="accent" className="mt-3 min-h-12 w-full sm:mt-0 sm:w-auto">

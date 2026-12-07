@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, PanelSection } from "@/components/panel/panel-bits";
-import { Badge } from "@/components/ui/card";
-import { formatPhone } from "@/lib/format";
+import { ContactSettings } from "@/components/contact-settings";
+import { apiFetch, type ContactVerification } from "@/lib/api";
 import { COMPANY } from "@/lib/legal";
-import { getCurrentUser, homeFor, isImpersonating, verificationPath } from "@/lib/session";
+import { getAccessToken, getCurrentUser, homeFor, isImpersonating, verificationPath } from "@/lib/session";
 import { NameForm, PasswordForm } from "./account-forms";
 
 export const metadata: Metadata = { title: "Hesap bilgileri" };
@@ -17,10 +17,7 @@ export default async function AccountDetailsPage({ searchParams }: PageProps<"/h
   // Yönetici görünümünde ad ve şifre değiştirilemez (API de reddeder)
   const impersonating = await isImpersonating();
   const { sifre } = await searchParams;
-
-  // Hesap e-postayla doğrulanmış olabilir; doğrulanmamış telefon ayrıca uyarılmaz
-  const verified = (ok: boolean) =>
-    ok ? <Badge tone="success">Doğrulandı</Badge> : <Badge tone="warning">Doğrulanmadı</Badge>;
+  const contact = await apiFetch<ContactVerification>("/auth/verification", { token: (await getAccessToken())! });
 
   return (
     <div className="space-y-6">
@@ -34,39 +31,20 @@ export default async function AccountDetailsPage({ searchParams }: PageProps<"/h
         ) : (
           <NameForm fullName={user.fullName} />
         )}
-        <dl className="mt-5 divide-y divide-slate-100 border-t border-slate-100 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <dt className="text-slate-500">Cep telefonu</dt>
-            <dd className="flex items-center gap-2 font-medium text-slate-900">
-              {formatPhone(user.phone)} {user.phoneVerified && verified(true)}
-            </dd>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <dt className="text-slate-500">E-posta</dt>
-            <dd className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
-              <span className="truncate">{user.email ?? "Eklenmedi"}</span> {user.email && verified(user.emailVerified)}
-            </dd>
-          </div>
-        </dl>
-        <p className="mt-2 text-xs text-slate-500">
-          E-posta adresini{" "}
-          <Link href="/hesabim/bildirimler" className="font-medium text-brand-700 underline">
-            Bildirimler
-          </Link>{" "}
-          sayfasından değiştirebilirsin; yeni adresi doğrulaman gerekir. Telefon numaranı değiştirmek için{" "}
-          <a href={`mailto:${COMPANY.supportEmail}`} className="font-medium text-brand-700 underline">
-            {COMPANY.supportEmail}
-          </a>{" "}
-          adresine yaz.
-          {!user.verified && (
-            <>
-              {" "}
-              <Link href={verificationPath("/hesabim/hesap")} className="font-semibold text-amber-900 underline">
-                Hesabını şimdi doğrula
-              </Link>
-            </>
-          )}
-        </p>
+      </PanelSection>
+
+      <PanelSection
+        id="iletisim"
+        title="İletişim bilgileri"
+        description="Girişte ve bildirimlerde kullanılır. Değiştirirsen yeni bilgiyi kodla doğrularsın, o zamana kadar eskisi geçerli kalır."
+      >
+        <ContactSettings
+          status={contact}
+          path="/hesabim/hesap"
+          impersonating={impersonating}
+          supportEmail={COMPANY.supportEmail}
+          verifyHref={verificationPath("/hesabim/hesap")}
+        />
       </PanelSection>
 
       <PanelSection

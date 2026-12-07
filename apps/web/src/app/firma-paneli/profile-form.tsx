@@ -6,7 +6,7 @@ import { Field, FormError, Input, SubmitButton, inputClass } from "@/components/
 import { useFormAction } from "@/components/forms/use-form-action";
 import { saveCompanyProfile, type CompanyFormState } from "@/lib/actions/company";
 import type { CompanyProfile } from "@/lib/api";
-import { formatDate, formatPhone } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { COMPANY } from "@/lib/legal";
 import { ServiceCityPicker } from "./service-city-picker";
 
@@ -83,12 +83,6 @@ export function ProfileForm({ cities, profile, action, children }: Props) {
         <Field label="K3 yetki belgesi no" hint="Evden eve taşımacılık için gerekli.">
           <Input name="k3LicenseNumber" defaultValue={profile?.k3LicenseNumber ?? ""} maxLength={50} placeholder="K3.34.123456" />
         </Field>
-        {/* Telefon sahibin hesabındaki numara: yalnızca gösterilir, değişikliği yönetim yapar */}
-        {!action && profile?.contactPhone && (
-          <ReadOnlyValue label="Telefon" value={formatPhone(profile.contactPhone)}>
-            Girişte ve müşteriyle iletişimde kullanılan numara. Değiştirmek için {support} adresinden destek ile iletişime geç.
-          </ReadOnlyValue>
-        )}
         <Field label="Merkez il">
           <select
             name="cityCode"
