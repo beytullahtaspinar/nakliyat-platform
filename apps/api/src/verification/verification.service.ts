@@ -14,6 +14,7 @@ import { ConfigService } from '@nestjs/config';
 import { DomainEvents } from '../events/domain-events.js';
 import { Prisma, type User, type VerificationCode as VerificationCodeRow } from '../generated/prisma/client.js';
 import { RequestStatus, UserStatus, VerificationChannel } from '../generated/prisma/enums.js';
+import { normalizeTrMobile } from '../common/utils/phone.js';
 import { ErrorReporterService } from '../observability/error-reporter.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { VerificationStatusDto } from './dto/verification.dto.js';
@@ -82,9 +83,10 @@ export class VerificationService {
 
   async status(userId: string): Promise<VerificationStatusDto> {
     const user = await this.findUser(userId);
-    const [email, phone] = await Promise.all([
+    const [email, phone, phoneChange] = await Promise.all([
       this.latestCode(userId, VerificationChannel.EMAIL),
       this.latestCode(userId, VerificationChannel.PHONE),
+      this.latestCode(userId, VerificationChannel.PHONE_CHANGE),
     ]);
     const now = Date.now();
     const usable = (c: typeof email) => c && !c.consumedAt && c.expiresAt.getTime() > now && c.attempts < MAX_ATTEMPTS;
@@ -103,6 +105,9 @@ export class VerificationService {
       phoneChannel: !this.phoneSender ? null : this.phoneSender.provider === 'whatsapp' ? 'whatsapp' : 'sms',
       phoneCodeSent: Boolean(usable(phone) && phone!.target === user.phone),
       phoneResendAt: resendAt(phone),
+      phoneChangeAvailable: this.phoneSender !== null,
+      phoneChangeTo: usable(phoneChange) && phoneChange!.target !== user.phone ? phoneChange!.target : null,
+      phoneChangeResendAt: resendAt(phoneChange),
       complete: this.isComplete(user),
     };
   }
@@ -117,6 +122,47 @@ export class VerificationService {
     }
     if (target !== user.email) await this.assertEmailFree(userId, target);
     await this.issue(user, VerificationChannel.EMAIL, target, this.emailSender);
+    return this.status(userId);
+  }
+
+  /**
+   * Telefon numarası değişikliği: kod YENİ numaraya gider, numara kod onaylanınca hesaba yazılır; o ana
+   * kadar eski numara geçerlidir (giriş ve iletişim). Telefon sağlayıcısı (SMS/WhatsApp) yokken yeni numara
+   * doğrulanamayacağı için değişiklik kapalıdır (503); numarayı yönetim değiştirir (PATCH /admin/users/:id).
+   * Sağlayıcı bağlanınca (PHONE_OTP_PROVIDER) ek kod gerekmeden açılır.
+   */
+  async sendPhoneChangeCode(userId: string, input: string): Promise<VerificationStatusDto> {
+    const user = await this.findUser(userId);
+    if (!this.phoneSender) {
+      throw new ServiceUnavailableException('Telefon numarası değişikliği SMS doğrulaması açılınca kullanılabilecek. Şimdilik destek ekibimize yaz.');
+    }
+    const phone = normalizeTrMobile(input);
+    if (!phone) throw new BadRequestException('Geçerli bir cep telefonu numarası gir');
+    if (phone === user.phone) throw new ConflictException('Bu numara zaten hesabında kayıtlı');
+    await this.assertPhoneFree(userId, phone);
+    await this.issue(user, VerificationChannel.PHONE_CHANGE, phone, this.phoneSender);
+    return this.status(userId);
+  }
+
+  async confirmPhoneChange(userId: string, code: string): Promise<VerificationStatusDto> {
+    const user = await this.findUser(userId);
+    const latest = await this.latestCode(userId, VerificationChannel.PHONE_CHANGE);
+    const now = await this.consume(latest, code);
+    const phone = latest!.target;
+    await this.assertPhoneFree(userId, phone);
+    try {
+      await this.prisma.$transaction([
+        this.prisma.user.update({ where: { id: userId }, data: { phone, phoneVerifiedAt: now } }),
+        this.prisma.auditLog.create({
+          data: { actorId: userId, action: 'user.phone_changed', entityType: 'User', entityId: userId, details: { from: user.phone, to: phone } },
+        }),
+      ]);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('Bu telefon numarası başka bir hesapta kayıtlı');
+      }
+      throw e;
+    }
     return this.status(userId);
   }
 
@@ -137,6 +183,7 @@ export class VerificationService {
     }
     const now = await this.consume(latest, code);
 
+    const emailChanged = channel === VerificationChannel.EMAIL && latest!.target !== user.email;
     try {
       await this.prisma.user.update({
         where: { id: userId },
@@ -145,6 +192,17 @@ export class VerificationService {
             ? { email: latest!.target, emailVerifiedAt: now }
             : { phoneVerifiedAt: now },
       });
+      if (emailChanged) {
+        await this.prisma.auditLog.create({
+          data: {
+            actorId: userId,
+            action: 'user.email_changed',
+            entityType: 'User',
+            entityId: userId,
+            details: { from: user.email, to: latest!.target },
+          },
+        });
+      }
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
         throw new ConflictException('Bu e-posta adresi başka bir hesapta kayıtlı');
@@ -307,6 +365,11 @@ export class VerificationService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) throw new ForbiddenException();
     return user;
+  }
+
+  private async assertPhoneFree(userId: string, phone: string) {
+    const taken = await this.prisma.user.findFirst({ where: { phone, id: { not: userId } }, select: { id: true } });
+    if (taken) throw new ConflictException('Bu telefon numarası başka bir hesapta kayıtlı');
   }
 
   private async assertEmailFree(userId: string, email: string) {

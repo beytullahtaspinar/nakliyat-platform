@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Checkbox, Field, FormError, Input, SubmitButton } from "@/components/forms/fields";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { saveNotificationPreferences } from "@/lib/actions/notifications";
@@ -10,6 +11,10 @@ const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   SMS: "SMS",
   PUSH: "Anlık bildirim",
 };
+
+/** Doğrulanmış e-posta, kodla değiştirildiği sayfada değişir */
+const contactHref = (settingsPath: string) =>
+  settingsPath.startsWith("/firma-paneli") ? "/firma-paneli/profil#iletisim" : "/hesabim/hesap#iletisim";
 
 export function NotificationSettings({
   preferences,
@@ -23,6 +28,19 @@ export function NotificationSettings({
 
   return (
     <form {...formProps} className="space-y-6">
+      {preferences.emailVerified && preferences.email ? (
+        <div>
+          <p className="text-sm font-medium text-zinc-800">Bildirim e-postası</p>
+          <p className="mt-1 break-all text-zinc-900">{preferences.email}</p>
+          <p className="mt-1 text-sm text-zinc-600">
+            Bildirimler bu adrese gider.{" "}
+            <Link href={contactHref(settingsPath)} className="font-medium text-brand-700 underline">
+              Adresi değiştir
+            </Link>{" "}
+            (yeni adresi kodla doğrularsın; o zamana kadar bu adres geçerli kalır).
+          </p>
+        </div>
+      ) : (
       <Field
         label="Bildirim e-postası"
         hint="Bildirimler bu adrese gider. Adresi değiştirirsen yeni adresi doğrulaman gerekir."
@@ -36,6 +54,7 @@ export function NotificationSettings({
           maxLength={191}
         />
       </Field>
+      )}
 
       <fieldset>
         <legend className="text-sm font-medium text-zinc-800">Hangi durumlarda haber verelim?</legend>

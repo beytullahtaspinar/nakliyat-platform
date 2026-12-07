@@ -15,7 +15,7 @@ describe('E-posta ve telefon doğrulaması (e2e)', () => {
   let events: DomainEvents;
   let token: string;
   let requestId: string;
-  const phones = ['+905320000701', '+905320000702'];
+  const phones = ['+905320000701', '+905320000702', '+905320000703'];
   const emails = ['dogrulama@test.local', 'baskasi@test.local', 'yeni@test.local'];
 
   /** Gönderilen kodları yakalayan sahte sağlayıcı */
@@ -40,6 +40,7 @@ describe('E-posta ve telefon doğrulaması (e2e)', () => {
   const cleanup = async () => {
     const users = { phone: { in: phones } };
     await prisma.movingRequest.deleteMany({ where: { customer: users } });
+    await prisma.auditLog.deleteMany({ where: { actor: users } });
     await prisma.user.deleteMany({ where: users });
   };
 
@@ -177,5 +178,29 @@ describe('E-posta ve telefon doğrulaması (e2e)', () => {
 
   it('geçersiz biçimdeki kod reddedilir', async () => {
     await http().post('/v1/auth/verification/email/confirm').set(auth()).send({ code: '12ab56' }).expect(400);
+  });
+
+  it('telefon değişikliği: kod yeni numaraya gider, numara onaydan sonra değişir', async () => {
+    await http().post('/v1/auth/verification/phone/change/send').set(auth()).send({ phone: '0532 000 07 02' }).expect(409);
+    await http().post('/v1/auth/verification/phone/change/send').set(auth()).send({ phone: '0532 000 07 01' }).expect(409);
+    await http().post('/v1/auth/verification/phone/change/send').set(auth()).send({ phone: '12345' }).expect(400);
+
+    const sent = await http().post('/v1/auth/verification/phone/change/send').set(auth()).send({ phone: '0532 000 07 03' }).expect(200);
+    expect(sms.last().to).toBe(phones[2]);
+    expect(sent.body).toMatchObject({ phone: phones[0], phoneVerified: true, phoneChangeAvailable: true, phoneChangeTo: phones[2] });
+    expect(sent.body.phoneChangeResendAt).not.toBeNull();
+    // Onaya kadar eski numara geçerli
+    await http().post('/v1/auth/login').send({ login: '05320000701', password: 'GucluSifre123' }).expect(200);
+
+    const wrong = sms.last().code === '000000' ? '111111' : '000000';
+    await http().post('/v1/auth/verification/phone/change/confirm').set(auth()).send({ code: wrong }).expect(400);
+    const ok = await http().post('/v1/auth/verification/phone/change/confirm').set(auth()).send({ code: sms.last().code }).expect(200);
+    expect(ok.body).toMatchObject({ phone: phones[2], phoneVerified: true, phoneChangeTo: null, complete: true });
+    await http().post('/v1/auth/login').send({ login: '05320000703', password: 'GucluSifre123' }).expect(200);
+    await http().post('/v1/auth/login').send({ login: '05320000701', password: 'GucluSifre123' }).expect(401);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'user.phone_changed', details: { path: '$.to', equals: phones[2] } } });
+    expect(log.details).toEqual({ from: phones[0], to: phones[2] });
+    // Kod tek kullanımlık
+    await http().post('/v1/auth/verification/phone/change/confirm').set(auth()).send({ code: sms.last().code }).expect(400);
   });
 });

@@ -97,6 +97,11 @@ export type ContactVerification = {
   phoneChannel: "sms" | "whatsapp" | null;
   phoneCodeSent: boolean;
   phoneResendAt: string | null;
+  /** Kullanıcı numarasını kendisi değiştirebilir mi (SMS/WhatsApp sağlayıcısı bağlıysa) */
+  phoneChangeAvailable: boolean;
+  /** Değişiklik kodunun gönderildiği yeni numara; onaylanana kadar eski numara geçerli */
+  phoneChangeTo: string | null;
+  phoneChangeResendAt: string | null;
   complete: boolean;
 };
 
@@ -375,7 +380,9 @@ export type CompanyProfile = {
   verificationStatus: VerificationStatus;
   verificationNote: string | null;
   serviceCityCodes: string[];
-  /** Giriş ve iletişim telefonu: panelde yalnızca gösterilir, firma kendi değiştiremez */
+  /** Firmanın "Onaya gönder" dediği an (yoksa henüz göndermedi) */
+  reviewRequestedAt?: string | null;
+  /** Giriş ve iletişim telefonu (hesap sahibinin numarası) */
   contactPhone?: string | null;
   /** Yalnızca firmanın kendi profilinde: görünen ad değişikliği onayı ve yıllık hak */
   nameChange?: NameChangeState;
@@ -557,6 +564,8 @@ export type CompanySetup = {
   current: SetupStepKey;
   canSubmit: boolean;
   missingDocuments: { type: string; label: string }[];
+  /** Onay için eksik kalan belgeler ve araç (eksikle onaya gönderilebilir; yönetim onayı için gerekir) */
+  missingForApproval: string[];
   verificationNote: string | null;
   reviewRequestedAt: string | null;
 };
@@ -706,6 +715,8 @@ export type AdminCompany = CompanyProfile & {
   owner: CompanyOwner;
   /** Yalnızca listede: onaylı araç sayısı */
   verifiedVehicles?: number;
+  /** Yalnızca listede: yüklenmemiş (ya da reddedilmiş) zorunlu belgeler */
+  missingDocuments?: string[];
 };
 
 export type CompanyDocument = {
@@ -866,6 +877,8 @@ export type NotificationChannel = "EMAIL" | "SMS" | "PUSH";
 
 export type NotificationPreferences = {
   email: string | null;
+  /** Doğrulanmış adres bildirim ayarlarından değişmez; yeni adrese kod gönderilir */
+  emailVerified?: boolean;
   channels: NotificationChannel[];
   /** Anlık bildirim: publicKey null ise sunucuda kapalı; devices = bildirimi açık cihaz sayısı */
   /** devices: bildirimi açık tarayıcılar (Web Push), mobileDevices: giriş yapılı mobil uygulamalar */

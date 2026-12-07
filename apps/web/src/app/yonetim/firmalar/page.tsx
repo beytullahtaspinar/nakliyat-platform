@@ -85,6 +85,12 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
               </td>
               <td className={td}>
                 <VerificationBadge status={c.verificationStatus} />
+                {c.verificationStatus === "PENDING" && c.reviewRequestedAt && (
+                  <div className="mt-1 text-xs font-medium text-brand-800">Onaya gönderdi</div>
+                )}
+                {c.verificationStatus !== "VERIFIED" && !!c.missingDocuments?.length && (
+                  <div className="mt-1 text-xs text-amber-800">Eksik belge: {c.missingDocuments.join(", ")}</div>
+                )}
                 {c.verifiedVehicles === 0 && <div className="mt-1 text-xs text-amber-800">Onaylı araç yok</div>}
               </td>
               <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(c.createdAt)}</td>

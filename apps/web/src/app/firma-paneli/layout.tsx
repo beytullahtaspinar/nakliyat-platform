@@ -142,6 +142,7 @@ const EMPTY_SETUP: CompanySetup = {
   current: "firma",
   canSubmit: false,
   missingDocuments: [],
+  missingForApproval: [],
   verificationNote: null,
   reviewRequestedAt: null,
 };

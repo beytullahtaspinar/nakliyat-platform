@@ -42,16 +42,18 @@ test("müşteri talep oluşturur ve hesabında görür", async ({ page }) => {
   await expect(page.getByText(/Kadıköy/).first()).toBeVisible();
   await expect(page.getByText(/Çankaya/).first()).toBeVisible();
 
-  // Bildirim ayarları: e-posta eklenir, bir bildirim kapatılır, kayıt kalıcıdır
+  // Bildirim ayarları: doğrulanmış e-posta burada değişmez (Hesap bilgilerinde kodla değişir), bir bildirim kapatılır, kayıt kalıcıdır
   await page.getByRole("navigation", { name: "Hesabım" }).getByRole("link", { name: "Bildirimler" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bildirim ayarları");
-  await page.getByLabel("Bildirim e-postası").fill(`musteri${phone}@test.local`);
+  await expect(page.getByLabel("Bildirim e-postası")).toHaveCount(0);
+  await expect(page.getByText(`musteri${phone}@test.local`)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Adresi değiştir" })).toHaveAttribute("href", "/hesabim/hesap#iletisim");
   const accepted = page.getByRole("listitem").filter({ hasText: "Teklif kabulü" });
   await accepted.getByRole("checkbox", { name: "E-posta" }).uncheck();
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByRole("status")).toHaveText("Bildirim ayarların kaydedildi.");
   await page.reload();
-  await expect(page.getByLabel("Bildirim e-postası")).toHaveValue(`musteri${phone}@test.local`);
+  await expect(page.getByText(`musteri${phone}@test.local`)).toBeVisible();
   await expect(accepted.getByRole("checkbox", { name: "E-posta" })).not.toBeChecked();
   await expect(accepted.getByRole("checkbox", { name: "Anlık bildirim" })).toBeChecked();
   await expect(page.getByRole("listitem").filter({ hasText: "Talebime yeni teklif" }).getByRole("checkbox", { name: "E-posta" })).toBeChecked();

@@ -74,13 +74,17 @@ describe('Firma kayıt sihirbazı (e2e)', () => {
     expect(body.status).toBe('INCOMPLETE');
     expect(doneKeys(body)).toEqual(['firma']);
     expect(body.current).toBe('bolge');
+    // Bölge seçilmeden onaya gönderilemez
+    await http().post('/v1/company/setup/submit').set(auth('company')).expect(400);
 
     await http().patch('/v1/company/profile').set(auth('company')).send({ cityCode: '35', serviceCityCodes: ['35', '45'] }).expect(200);
     expect(doneKeys(await setup())).toEqual(['firma', 'bolge']);
   });
 
-  it('eksik varken onaya gönderilemez; tanıtım yazısı isteğe bağlı', async () => {
-    await http().post('/v1/company/setup/submit').set(auth('company')).expect(400);
+  it('belge ve araç eksikken onaya gönderilebilir gösterilir; eksikler listelenir; tanıtım yazısı isteğe bağlı', async () => {
+    const incomplete = await setup();
+    expect(incomplete).toMatchObject({ status: 'INCOMPLETE', current: 'belgeler', canSubmit: true });
+    expect(incomplete.missingForApproval).toHaveLength(4);
     await addApprovedDocuments(prisma, [companyId]);
     const ready = await setup();
     expect(ready).toMatchObject({ status: 'READY', current: 'onay', canSubmit: true });
@@ -115,5 +119,19 @@ describe('Firma kayıt sihirbazı (e2e)', () => {
       .send({ displayName: 'Eski Form', legalName: 'Eski Form Ltd.', taxNumber: `8${String(Date.now()).slice(-9)}`, cityCode: '06', serviceCityCodes: ['06'] })
       .expect(201);
     expect(doneKeys(await setup('legacy'))).toEqual(['firma', 'bolge']);
+  });
+
+  it('belgesiz ve araçsız firma onaya gönderir; eksikler kayda yazılır, yönetim gerekçesiz onaylayamaz', async () => {
+    const sent = await http().post('/v1/company/setup/submit').set(auth('legacy')).expect(200);
+    expect(sent.body).toMatchObject({ status: 'IN_REVIEW', canSubmit: false });
+    expect(sent.body.missingForApproval).toEqual(expect.arrayContaining(['K3 yetki belgesi', 'Araç (ruhsat ve plakalı fotoğraflar)']));
+
+    const company = await prisma.company.findFirstOrThrow({ where: { owner: { phone: phones.legacy } } });
+    expect(company.reviewRequestedAt).not.toBeNull();
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'company.review_requested', entityId: company.id } });
+    expect((log.details as { missing: string[] }).missing).toHaveLength(4);
+
+    // Mevcut onay kuralı değişmedi: eksik varken gerekçesiz onay 409
+    await http().post(`/v1/admin/companies/${company.id}/verify`).set(auth('admin')).send({}).expect(409);
   });
 });
