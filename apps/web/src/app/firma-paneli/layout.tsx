@@ -14,6 +14,7 @@ import { ImpersonationBanner } from "./impersonation-banner";
 import { PanelNav } from "./panel-nav";
 import { NameStepForm } from "./kayit/step-forms";
 import { WizardFrame } from "./kayit/wizard-frame";
+import { ServiceAreaNotice } from "./service-area-notice";
 import { SetupStrip } from "./setup-strip";
 
 export const metadata: Metadata = {
@@ -63,6 +64,9 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
     apiFetch<CompanySetup>("/company/setup", { token }).catch(() => null),
   ]);
   const verified = profile.verificationStatus === "VERIFIED";
+  // Hizmet illerini seçmemiş firma: sihirbaz şeridi zaten "Sıradaki adım: Hizmet bölgen" diyorsa ikinci uyarı yok
+  const stripAsksRegion = !!setup && (setup.status === "INCOMPLETE" || setup.status === "READY") && setup.current === "bolge";
+  const askRegion = !profile.serviceAreaSetAt && !stripAsksRegion;
 
   return (
     <PanelShell
@@ -104,6 +108,7 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
       <div className="mb-6 empty:hidden [&>*:first-child]:mt-0">
         <VerifyNotice user={user} returnTo="/firma-paneli" />
         {setup && <SetupStrip setup={setup} />}
+        {askRegion && <ServiceAreaNotice cityName={profile.cityName} verified={verified} />}
         {verified && <VehicleReminder vehicles={overview?.vehicles} />}
         {!impersonating && <AppPrompt settingsPath="/firma-paneli/bildirimler" />}
       </div>

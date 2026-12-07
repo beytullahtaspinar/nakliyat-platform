@@ -66,7 +66,9 @@ export function SetupStrip({ setup }: { setup: CompanySetup }) {
         <p className="mt-2 text-sm text-slate-700">
           {ready
             ? "Her şey hazır. Onaya gönder, ekibimiz kontrol edip firmanı onaylasın."
-            : `Sıradaki adım: ${SETUP_STEP_META[setup.current].title}. Kayıt bitmeden teklif veremezsin.`}
+            : setup.current === "bolge"
+              ? "Sıradaki adım: Hizmet bölgen. Hizmet verdiğin illeri seç; o illerdeki talepleri gör ve teklif ver."
+              : `Sıradaki adım: ${SETUP_STEP_META[setup.current].title}. Kayıt bitmeden teklif veremezsin.`}
           {!ready && setup.canSubmit && (
             <>
               {" "}

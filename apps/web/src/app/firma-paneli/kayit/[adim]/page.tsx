@@ -13,8 +13,9 @@ import {
 } from "@/lib/api";
 import { cityOptions, getCompanyContext } from "@/lib/company";
 import { DOCUMENT_TYPES, REQUIREMENT_STATES } from "@/lib/company-documents";
-import { SETUP_STEP_META, isSetupStep, nextStep, setupHref } from "@/lib/company-setup";
+import { SETUP_STEP_META, isSetupStep, nextStep, safePanelPath, setupHref } from "@/lib/company-setup";
 import { formatDate, formatPhone } from "@/lib/format";
+import { oneParam } from "@/lib/params";
 import { MAX_VEHICLES, VEHICLE_STATES, formatPlate } from "@/lib/vehicles";
 import { VehicleForm } from "../../araclar/vehicle-form";
 import { DocumentUpload } from "../../belgeler/document-upload";
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: PageProps<"/firma-paneli/kayi
 }
 
 /** Kayıt sihirbazının tek adımı (firma bilgisi yokken panel düzeni 1. adımı kendisi gösterir) */
-export default async function CompanySetupStepPage({ params }: PageProps<"/firma-paneli/kayit/[adim]">) {
+export default async function CompanySetupStepPage({ params, searchParams }: PageProps<"/firma-paneli/kayit/[adim]">) {
   const { adim } = await params;
+  const returnTo = safePanelPath(oneParam((await searchParams).donus));
   if (!isSetupStep(adim)) notFound();
   const { profile, token } = await getCompanyContext();
   if (!profile) return null;
@@ -50,8 +52,22 @@ export default async function CompanySetupStepPage({ params }: PageProps<"/firma
       );
     case "bolge":
       return (
-        <WizardFrame {...frame} description="Seçtiğin illerden çıkan ve bu illere giden taşıma taleplerini görürsün. Sonra değiştirebilirsin.">
-          <RegionStepForm cities={cityOptions} cityCode={profile.cityCode} serviceCityCodes={profile.serviceCityCodes} />
+        <WizardFrame
+          {...frame}
+          description={
+            <>
+              <strong className="font-semibold text-slate-900">Talepler sana hizmet illerine göre gelir.</strong> Seçtiğin
+              illerden çıkan ve bu illere giden taşıma taleplerini Gelen talepler sayfasında görür, teklif verirsin. Ne
+              kadar çok il seçersen o kadar çok talep görürsün; sonra değiştirebilirsin.
+            </>
+          }
+        >
+          <RegionStepForm
+            cities={cityOptions}
+            cityCode={profile.cityCode}
+            serviceCityCodes={profile.serviceCityCodes}
+            returnTo={returnTo}
+          />
         </WizardFrame>
       );
     case "tanitim": {

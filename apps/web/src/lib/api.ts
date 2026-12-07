@@ -108,6 +108,14 @@ export type ContactVerification = {
 export type AuthTokens = { accessToken: string; refreshToken: string };
 export type AuthResponse = AuthTokens & { user: AuthUser };
 
+/** Hesap türü değiştirilebilir mi (GET /auth/me/company-conversion, GET /admin/users/:id/role-change) */
+export type RoleChangeCheck = {
+  allowed: boolean;
+  blockers: { code: "ACTIVE_REQUESTS" | "PAST_MOVES" | "REVIEWS" | "COMPANY_PROFILE"; message: string }[];
+  /** Çevrilince iptal edilecek, yayınlanmamış talep sayısı */
+  draftRequests: number;
+};
+
 export type RequestStatus = "DRAFT" | "OPEN" | "BOOKED" | "COMPLETED" | "CANCELLED" | "EXPIRED";
 
 export type MovingRequest = {
@@ -382,6 +390,8 @@ export type CompanyProfile = {
   serviceCityCodes: string[];
   /** Firmanın "Onaya gönder" dediği an (yoksa henüz göndermedi) */
   reviewRequestedAt?: string | null;
+  /** Firma hizmet illerini en son ne zaman kaydetti; boşsa seçmedi (yalnızca merkez ilin taleplerini görür) */
+  serviceAreaSetAt?: string | null;
   /** Giriş ve iletişim telefonu (hesap sahibinin numarası) */
   contactPhone?: string | null;
   /** Yalnızca firmanın kendi profilinde: görünen ad değişikliği onayı ve yıllık hak */

@@ -76,11 +76,24 @@ test("yönetici bekleyen firmayı inceler ve onaylar", async ({ page, request })
   await page.getByRole("search").getByRole("searchbox").fill(companyName);
   await page.getByRole("search").getByRole("button", { name: "Ara", exact: true }).click();
   await expectAccessible(page);
-  await page.getByRole("link", { name: companyName }).click();
+  // Her satırda görünür "Düzenle" düğmesi doğrudan düzenleme sayfasını açar
+  await expect(page.getByRole("link", { name: `${companyName} bilgilerini düzenle`, exact: true })).toHaveAttribute(
+    "href",
+    /\/yonetim\/firmalar\/[\w-]+\/duzenle$/,
+  );
+  await page.getByRole("link", { name: companyName, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(companyName);
   await expect(page.getByText("K3.34.123456")).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);
+
+  // Bilgileri düzenle: başlıkta belirgin düğme, kimlik kartında da düğme
+  await expect(page.getByRole("link", { name: "Bilgileri düzenle", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Firma bilgilerini düzenle", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Firma bilgilerini düzenle" })).toBeVisible();
+  await expect(page.getByLabel("Ticari unvan")).toHaveValue(`${companyName} Ltd. Şti.`);
+  await page.getByRole("link", { name: `← ${companyName}` }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(companyName);
 
   // Zorunlu belgeler ve araç onaylanmadan firma onaylanamaz
   await expect(page.getByRole("button", { name: "Firmayı onayla" })).toHaveCount(0);
@@ -112,6 +125,8 @@ test("yönetici bekleyen firmayı inceler ve onaylar", async ({ page, request })
   await expect(banner).toContainText(`Yönetici olarak ${companyName} firmasının panelini görüntülüyorsun`);
   await expect(page.getByRole("complementary").getByText(companyName)).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Pano" })).toBeVisible();
+  // Firma panelindeyken de kimlik bilgilerini düzenlemeye tek tıkla gidilir
+  await expect(banner.getByRole("link", { name: "Firma bilgilerini düzenle" })).toHaveAttribute("href", `${new URL(companyUrl).pathname}/duzenle`);
   await expectAccessible(page);
   await page.goto("/yonetim");
   await expect(page.getByRole("heading", { level: 1, name: "Pano" })).toBeVisible();
