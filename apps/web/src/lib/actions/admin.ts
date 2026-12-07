@@ -319,6 +319,22 @@ export async function sendOnboardingReminder(userId: string): Promise<AdminActio
   return { notice: "Hatırlatma gönderildi (e-posta, anlık bildirim ve hesabındaki bildirimler)." };
 }
 
+/** Yanlış türde açılmış hesabı düzeltir (müşteri ↔ firma). Kullanıcının oturumları kapanır. */
+export async function changeUserRole(userId: string, role: "CUSTOMER" | "COMPANY"): Promise<AdminActionState> {
+  try {
+    await apiFetch(`/admin/users/${encodeURIComponent(userId)}/role`, { method: "POST", token: await adminToken(), body: { role } });
+  } catch (err) {
+    return failure(err, "Hesap türü değiştirilemedi.");
+  }
+  revalidatePath("/yonetim", "layout");
+  return {
+    notice:
+      role === "COMPANY"
+        ? "Hesap firma hesabına çevrildi. Kullanıcı aynı bilgilerle tekrar giriş yapınca firma kayıt adımları açılır."
+        : "Hesap müşteri hesabına çevrildi. Kullanıcı aynı bilgilerle tekrar giriş yapar.",
+  };
+}
+
 export async function deleteUser(userId: string): Promise<AdminActionState> {
   try {
     await apiFetch(`/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE", token: await adminToken() });

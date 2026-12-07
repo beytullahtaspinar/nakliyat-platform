@@ -7,10 +7,12 @@ import { createOAuthProviders } from './oauth/index.js';
 import { OAuthController } from './oauth/oauth.controller.js';
 import { OAuthService } from './oauth/oauth.service.js';
 import { OAUTH_PROVIDERS } from './oauth/provider.js';
+import { AccountModule } from '../account/account.module.js';
 import { VerificationModule } from '../verification/verification.module.js';
 
 @Module({
   imports: [
+    AccountModule,
     VerificationModule,
     JwtModule.registerAsync({
       global: true,

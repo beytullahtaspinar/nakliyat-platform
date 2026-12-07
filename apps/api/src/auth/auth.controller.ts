@@ -3,6 +3,8 @@ import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
+import { AccountRoleService } from '../account/account-role.service.js';
+import { UserRole } from '../generated/prisma/enums.js';
 import { AuthService } from './auth.service.js';
 import { AuthResponseDto, AuthTokensDto, AuthUserDto } from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -18,7 +20,10 @@ const AUTH_THROTTLE = { default: { limit: Number(process.env.AUTH_RATE_LIMIT) ||
 @ApiTags('Kimlik doğrulama')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly roles: AccountRoleService,
+  ) {}
 
   @Public()
   @Throttle(AUTH_THROTTLE)
@@ -99,5 +104,29 @@ export class AuthController {
   updateMe(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto) {
     if (user.impersonatorId) throw new ForbiddenException('Yönetici görünümündeyken ad değiştirilemez');
     return this.auth.updateMe(user.id, dto);
+  }
+
+  /** Müşteri hesabı firma hesabına çevrilebilir mi; çevrilemiyorsa nedenleri (yanlış türde kaydolan firma için) */
+  @ApiBearerAuth()
+  @Get('me/company-conversion')
+  companyConversion(@CurrentUser() user: AuthUser) {
+    if (user.role !== UserRole.CUSTOMER) throw new ForbiddenException('Yalnızca taşınma (müşteri) hesapları firmaya çevrilebilir');
+    return this.roles.check(user.id, UserRole.COMPANY);
+  }
+
+  /**
+   * "Taşınacağım" diye kaydolan nakliyat firması aynı hesabı (telefon, e-posta, şifre korunur) firma hesabına çevirir.
+   * Sahiplik giriş yapılmış oturumla zaten kanıtlıdır; yönetici görünümünde yapılamaz. Yeni rolle anahtar döner.
+   */
+  @ApiBearerAuth()
+  @Throttle(AUTH_THROTTLE)
+  @Post('me/company-conversion')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AuthResponseDto })
+  async convertToCompany(@CurrentUser() user: AuthUser) {
+    if (user.impersonatorId) throw new ForbiddenException('Yönetici görünümündeyken hesap türü değiştirilemez');
+    if (user.role !== UserRole.CUSTOMER) throw new ForbiddenException('Yalnızca taşınma (müşteri) hesapları firmaya çevrilebilir');
+    const updated = await this.roles.change(user.id, UserRole.COMPANY, user.id, 'self');
+    return this.auth.signIn(updated);
   }
 }

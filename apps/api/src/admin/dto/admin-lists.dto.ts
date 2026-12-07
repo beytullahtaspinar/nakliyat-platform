@@ -76,6 +76,12 @@ export class AdminUpdateUserDto {
   status?: UserStatus;
 }
 
+export class AdminChangeRoleDto {
+  @ApiProperty({ enum: [UserRole.CUSTOMER, UserRole.COMPANY], description: 'Yeni hesap türü' })
+  @IsIn([UserRole.CUSTOMER, UserRole.COMPANY], { message: 'Hesap türü müşteri ya da firma olmalı' })
+  role: 'CUSTOMER' | 'COMPANY';
+}
+
 export class AdminSetPasswordDto {
   @ApiProperty({ minLength: 8 })
   @IsString()

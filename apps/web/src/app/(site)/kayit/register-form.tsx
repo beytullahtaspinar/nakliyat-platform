@@ -40,6 +40,13 @@ export function RegisterForm({ role, next, loginHref }: { role: "CUSTOMER" | "CO
             şifreni yenile
           </Link>
           .
+          {isCompany && (
+            <>
+              {" "}
+              Daha önce yanlışlıkla “Taşınacağım” seçerek kaydolduysan aynı numarayla giriş yap; hesabını firma hesabına
+              çevirebilirsin.
+            </>
+          )}
         </p>
       )}
       <SubmitButton pending={pending}>{isCompany ? "Firma hesabı oluştur" : "Kayıt ol"}</SubmitButton>

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { getAdminContext } from "@/lib/admin";
-import { ApiError, apiFetch, type AdminUserDetail } from "@/lib/api";
+import { ApiError, apiFetch, type AdminUserDetail, type RoleChangeCheck } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { PageHeader, ROLE_LABELS, VerificationBadge } from "../../admin-bits";
 import { ImpersonateCustomerButton } from "./impersonate-button";
 import { OnboardingCard } from "./onboarding-card";
+import { RoleChangeCard } from "./role-change-card";
 import { DeleteUserForm, PasswordForm, UserForm } from "./user-forms";
 
 export const metadata: Metadata = { title: "Kullanıcı" };
@@ -20,6 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
   "user.impersonate": "Müşteri hesabına geçildi",
   "user.impersonate.action": "Müşteri hesabında değişiklik",
   "user.onboarding_reminder": "Kayıt hatırlatması gönderildi",
+  "user.role_change": "Hesap türü değişti",
 };
 const FIELD_LABELS: Record<string, string> = {
   fullName: "ad soyad",
@@ -48,6 +50,14 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
     if (err instanceof ApiError && err.status === 404) notFound();
     throw err;
   });
+  // Yanlış türde açılmış hesabı düzeltme: müşteri → firma, firma → müşteri (yönetici hesaplarında yok)
+  const roleTarget = u.role === "CUSTOMER" ? "COMPANY" : u.role === "COMPANY" ? "CUSTOMER" : null;
+  const roleCheck =
+    roleTarget && u.status === "ACTIVE"
+      ? await apiFetch<RoleChangeCheck>(`/admin/users/${encodeURIComponent(id)}/role-change?role=${roleTarget}`, { token }).catch(
+          () => null,
+        )
+      : null;
 
   return (
     <>
@@ -106,6 +116,7 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
               <PasswordForm userId={u.id} />
             </div>
           </Card>
+          {roleTarget && roleCheck && <RoleChangeCard userId={u.id} to={roleTarget} check={roleCheck} />}
           {u.role !== "ADMIN" && (
             <Card className="border-red-200 p-5">
               <h2 className="font-semibold">Hesabı sil</h2>
@@ -125,14 +136,15 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
               <h2 className="font-semibold">Yönetim geçmişi</h2>
               <ol className="mt-2 space-y-2 text-sm">
                 {u.history.map((h, i) => {
-                  const details = h.details as { fields?: string[]; path?: string } | null;
+                  const details = h.details as { fields?: string[]; path?: string; from?: string; to?: string } | null;
                   const fields = details?.fields;
                   const area = accountArea(details?.path);
                   return (
                     <li key={i}>
                       <span className="font-medium">{ACTION_LABELS[h.action] ?? h.action}</span>
                       {fields?.length ? ` (${fields.map((f) => FIELD_LABELS[f] ?? f).join(", ")})` : ""}
-                      {area ? ` (${area})` : ""}{" "}
+                      {area ? ` (${area})` : ""}
+                      {details?.from && details.to ? ` (${ROLE_LABELS[details.from as keyof typeof ROLE_LABELS] ?? details.from} → ${ROLE_LABELS[details.to as keyof typeof ROLE_LABELS] ?? details.to})` : ""}{" "}
                       <span className="text-zinc-500">
                         · {h.actor.fullName} ·{" "}
                         {h.action.startsWith("user.impersonate") || h.action === "user.onboarding_reminder" ? formatDateTime(h.createdAt) : formatDate(h.createdAt)}

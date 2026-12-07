@@ -94,6 +94,20 @@ export default async function AccountDetailsPage({ searchParams }: PageProps<"/h
       </PanelSection>
 
       <PanelSection
+        id="firma-hesabi"
+        title="Nakliyat firmasıyım"
+        description="Yanlışlıkla taşınma hesabı açtıysan bu hesabı firma hesabına çevirip firma kaydına devam edebilirsin."
+        actions={
+          <Link
+            href="/hesabim/firma-hesabina-gec"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Firma hesabına çevir
+          </Link>
+        }
+      />
+
+      <PanelSection
         id="hesap-silme"
         title="Hesabı sil"
         description="Hesabın ve kişisel verilerin kalıcı olarak silinir. Planlanmış bir taşıman varsa iş bitince silebilirsin."
