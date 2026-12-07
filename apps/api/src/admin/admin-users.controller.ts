@@ -24,6 +24,7 @@ import { normalizeTrMobile } from '../common/utils/phone.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { UserRole, UserStatus } from '../generated/prisma/enums.js';
 import { AccountDeletionService } from '../account/account-deletion.service.js';
+import { AccountRoleService } from '../account/account-role.service.js';
 import {
   canRemindManually,
   ONBOARDING_COMPANY_SELECT,
@@ -36,6 +37,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { IMPERSONATION_TTL_SECONDS } from './admin-companies.controller.js';
 import { newAccountData } from './new-account.js';
 import {
+  AdminChangeRoleDto,
   AdminCreateUserDto,
   AdminListUsersDto,
   AdminSetPasswordDto,
@@ -77,6 +79,7 @@ export class AdminUsersController {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly deletion: AccountDeletionService,
+    private readonly roles: AccountRoleService,
     private readonly events: DomainEvents,
   ) {}
 
@@ -251,6 +254,25 @@ export class AdminUsersController {
         },
       }),
     ]);
+    return this.detail(id);
+  }
+
+  /** Hesap türü değiştirilebilir mi (müşteri ↔ firma); değiştirilemiyorsa nedenleri */
+  @Get(':id/role-change')
+  async roleChangeCheck(@Param('id') id: string, @Query() dto: AdminChangeRoleDto) {
+    return this.roles.check(id, dto.role as UserRole);
+  }
+
+  /**
+   * Yanlış türde açılmış hesabı düzeltir (ör. "Taşınacağım" diye kaydolan firma). Kurallar AccountRoleService'te;
+   * denetim kaydına yazılır, kullanıcının açık oturumları kapanır ve yeni türüyle tekrar giriş yapar.
+   */
+  @Post(':id/role')
+  @HttpCode(HttpStatus.OK)
+  async changeRole(@CurrentUser() admin: AuthUser, @Param('id') id: string, @Body() dto: AdminChangeRoleDto) {
+    if (id === admin.id) throw new BadRequestException('Kendi hesabının türünü değiştiremezsin');
+    await this.roles.change(id, dto.role as UserRole, admin.id, 'admin');
+    await this.revokeSessions(id);
     return this.detail(id);
   }
 

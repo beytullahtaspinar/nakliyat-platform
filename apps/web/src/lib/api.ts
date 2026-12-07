@@ -103,6 +103,14 @@ export type ContactVerification = {
 export type AuthTokens = { accessToken: string; refreshToken: string };
 export type AuthResponse = AuthTokens & { user: AuthUser };
 
+/** Hesap türü değiştirilebilir mi (GET /auth/me/company-conversion, GET /admin/users/:id/role-change) */
+export type RoleChangeCheck = {
+  allowed: boolean;
+  blockers: { code: "ACTIVE_REQUESTS" | "PAST_MOVES" | "REVIEWS" | "COMPANY_PROFILE"; message: string }[];
+  /** Çevrilince iptal edilecek, yayınlanmamış talep sayısı */
+  draftRequests: number;
+};
+
 export type RequestStatus = "DRAFT" | "OPEN" | "BOOKED" | "COMPLETED" | "CANCELLED" | "EXPIRED";
 
 export type MovingRequest = {

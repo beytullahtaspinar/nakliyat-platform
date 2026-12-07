@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ApiError, apiFetch, type AuthTokens } from "@/lib/api";
+import { ApiError, apiFetch, type AuthResponse, type AuthTokens } from "@/lib/api";
 import { clearSession, getAccessToken, getCurrentUser, saveSession } from "@/lib/session";
 
 export type DeleteAccountState = { error?: string };
@@ -58,4 +58,26 @@ export async function changePassword(_prev: AccountFormState, formData: FormData
   }
   // Çerezler yenilendiği için sayfa yeniden çizilir; sonuç adresten okunur
   redirect("/hesabim/hesap?sifre=degisti#sifre");
+}
+
+export type ConvertState = { error?: string };
+
+/**
+ * "Taşınacağım" diye kaydolan nakliyat firması aynı hesabı firma hesabına çevirir. Oturum yeni rolle
+ * yenilenir ve firma kayıt sihirbazı açılır. Kurallar API'de (AccountRoleService).
+ */
+export async function convertToCompany(_prev: ConvertState, formData: FormData): Promise<ConvertState> {
+  if (formData.get("onay") !== "on") return { error: "Devam etmek için kutuyu işaretle." };
+  const token = await getAccessToken();
+  if (!token) return { error: "Oturumun sona ermiş, lütfen tekrar giriş yap." };
+  let result: AuthResponse;
+  try {
+    result = await apiFetch<AuthResponse>("/auth/me/company-conversion", { method: "POST", token });
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : "Hesabın çevrilemedi, tekrar dene." };
+  }
+  await saveSession(result, result.user.role);
+  revalidatePath("/", "layout");
+  // Firma bilgisi henüz yok: firma paneli doğrudan kayıt sihirbazının 1. adımını açar
+  redirect("/firma-paneli");
 }

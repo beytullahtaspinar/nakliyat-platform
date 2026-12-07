@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { COMPANY } from "@/lib/legal";
 
 /**
@@ -18,8 +19,14 @@ export function RoleMismatchNotice({ role, show }: { role: "CUSTOMER" | "COMPANY
           <p className="font-semibold text-zinc-900">Bu hesap bir taşınma (müşteri) hesabı</p>
           <p className="mt-1">
             Giriş yaptığın numara taşınacaklar için açılmış, bu yüzden Hesabım sayfasına geldin. Nakliyat firmasıysan ve
-            yanlışlıkla bu hesap türüyle kaydolduysan {mail} adresine yaz, birlikte düzeltelim.
+            yanlışlıkla bu hesap türüyle kaydolduysan yeni hesap açmana gerek yok: bu hesabı firma hesabına çevirebilirsin.
           </p>
+          <Link
+            href="/hesabim/firma-hesabina-gec"
+            className="mt-3 inline-flex items-center rounded-lg bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800"
+          >
+            Firma hesabına çevir
+          </Link>
         </>
       ) : (
         <>
