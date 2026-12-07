@@ -64,7 +64,7 @@ if [ "$MODE" != "--from-file" ]; then
   NODE_BIN="$(command -v node || echo "$HOME/nodevenv/$API_DIR/$NODE_MAJOR/bin/node")"
 fi
 
-gh_api() { curl -fsSL --retry 3 -H "Authorization: Bearer $TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
+gh_api() { curl -fsSL --retry 3 --connect-timeout 30 --max-time 1800 -H "Authorization: Bearer $TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
 
 # JSON'u sunucudaki Node ile ayrıştırır (jq kurulu olmayabilir).
 # Not: CloudLinux CageFS'te /dev/fd yok, bu yüzden süreç ikamesi (<(...)) kullanılmıyor.
