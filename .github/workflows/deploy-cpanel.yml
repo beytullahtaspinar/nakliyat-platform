@@ -24,7 +24,8 @@ jobs:
       # Sunucu OpenSSL 1.1.1k: yalnızca bu motor gerekli (paket ~46 MB küçülür, disk kotası için)
       PRISMA_CLI_BINARY_TARGETS: rhel-openssl-1.1.x
       GH_TOKEN: ${{ github.token }}
-      KEEP_RELEASES: 3
+      # Sunucu birkaç sürüm geride kalsa da otomatik geri alma kurulu sürümün paketini bulabilsin
+      KEEP_RELEASES: 8
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
