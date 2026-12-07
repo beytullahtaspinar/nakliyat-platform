@@ -27,10 +27,10 @@ describe('Değerlendirmeler (e2e)', () => {
   let events: DomainEvents;
   const email = new FakeEmail();
   const phones = {
-    customer: '+905320000901',
-    company: '+905320000902',
-    other: '+905320000903',
-    otherCompany: '+905320000904',
+    customer: '+905320007105',
+    company: '+905320007106',
+    other: '+905320007107',
+    otherCompany: '+905320007108',
     admin: '+905320000905',
   };
   const emails = { customer: 'musteri-yorum@test.local', company: 'firma-yorum@test.local' };

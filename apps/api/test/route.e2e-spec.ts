@@ -15,7 +15,7 @@ describe('Harita işaretleri ve yol mesafesi (e2e)', () => {
   let prisma: PrismaService;
   let ors: Server;
   let token: string;
-  const phone = '+905320000301';
+  const phone = '+905320007113';
   const calls: { auth?: string; body: unknown }[] = [];
   let orsDown = false;
 

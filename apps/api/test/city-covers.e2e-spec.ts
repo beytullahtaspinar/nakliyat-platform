@@ -17,7 +17,7 @@ describe('Hazır il ve ilçe kapakları (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let dir: string;
-  const phones = { admin: '+905320001901', customer: '+905320001902' };
+  const phones = { admin: '+905320001911', customer: '+905320001912' };
   const tokens: Record<keyof typeof phones, string> = {} as never;
   const MANUAL = 'kilis-evden-eve-nakliyat';
   const TEXT_ONLY = 'bartin-evden-eve-nakliyat';
