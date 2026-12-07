@@ -11,7 +11,7 @@ import { retryOnConflict } from './helpers.js';
 describe('Bölge sayfaları (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  const phones = { admin: '+905320001801', customer: '+905320001802' };
+  const phones = { admin: '+905320007111', customer: '+905320007112' };
   const tokens: Record<keyof typeof phones, string> = {} as never;
   const SLUG = 'yozgat-evden-eve-nakliyat';
   const coverKey = `blog/${'e2e10ca1'.repeat(4)}.webp`;

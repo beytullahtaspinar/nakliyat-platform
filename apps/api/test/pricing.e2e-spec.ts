@@ -13,7 +13,7 @@ import { retryOnConflict } from './helpers.js';
 describe('Fiyat hesaplayıcı (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  const phones = { customer: '+905320001201', admin: '+905320001202' };
+  const phones = { customer: '+905320007109', admin: '+905320007110' };
   const tokens: Record<string, string> = {};
 
   const http = () => request(app.getHttpServer());

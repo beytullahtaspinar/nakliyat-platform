@@ -18,10 +18,10 @@ describe('Kredi (e2e)', () => {
   let prisma: PrismaService;
   let credits: CreditsService;
   const phones = {
-    customer: '+905320001301',
-    companyA: '+905320001302',
-    companyB: '+905320001303',
-    admin: '+905320001304',
+    customer: '+905320007101',
+    companyA: '+905320007102',
+    companyB: '+905320007103',
+    admin: '+905320007104',
   };
   const tokens: Record<string, string> = {};
   const companyIds: Record<string, string> = {};
