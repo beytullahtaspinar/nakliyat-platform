@@ -9,6 +9,7 @@ import { CoverImage, imageObjectJsonLd } from "@/components/local/cover-image";
 import { Faq } from "@/components/local/faq";
 import { LinkGrid } from "@/components/local/link-grid";
 import { LocalCompanies } from "@/components/local/local-companies";
+import { PromoImage, showPromoImage } from "@/components/local/promo-image";
 import { LatestReviews } from "@/components/reviews/latest-reviews";
 import { Stars } from "@/components/reviews/stars";
 import { ButtonLink } from "@/components/ui/button";
@@ -172,6 +173,9 @@ export default async function LocalLandingPage({ params }: Props) {
   const introParagraphs = custom?.intro ? custom.intro.split(/\n\s*\n/) : [intro(page)];
   const faqItems = custom?.faq.length ? custom.faq : faq(page);
   // İlçe sayfasında da il geneli: firmalar il bazında hizmet verir
+  const promo = showPromoImage({ indexable: isIndexable(page), hasOwnCover: Boolean(custom?.cover) });
+  const place =
+    page.kind === "route" ? `${page.from.name} - ${page.to.name}` : page.kind === "district" ? page.district.name : page.city.name;
   const region = page.kind === "route" ? `${page.from.name} - ${page.to.name} arasında` : `${page.city.name} ilinde`;
 
   return (
@@ -303,6 +307,7 @@ export default async function LocalLandingPage({ params }: Props) {
 
       <section className="mt-12">
         <h2 className="text-2xl font-semibold">Nasıl çalışır?</h2>
+        {promo && <PromoImage place={place} />}
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-zinc-700 dark:text-zinc-300">
           <li>Nereden, nereye, ev tipi, kat ve tarih bilgilerini girin.</li>
           <li>Bölgede hizmet veren doğrulanmış firmalar size teklif göndersin.</li>
