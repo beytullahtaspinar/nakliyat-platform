@@ -271,3 +271,11 @@ export const SlidersIcon = (p: P) => (
     <circle cx="17" cy="18" r="2" />
   </Icon>
 );
+
+/** Düzenle: kalem */
+export const PencilIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M16.86 4.49a2.1 2.1 0 0 1 2.97 2.97L8.5 18.79 4.5 19.5l.71-4 11.65-11.01Z" />
+    <path d="M14.5 6.75l2.75 2.75" />
+  </Icon>
+);
