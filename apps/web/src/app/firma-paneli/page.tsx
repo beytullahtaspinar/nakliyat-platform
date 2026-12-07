@@ -17,6 +17,7 @@ import {
 import { CreditTable } from "@/components/credits/credit-table";
 import { BADGE_KEYS, BADGE_ORDER } from "@/lib/badges";
 import { getCompanyContext } from "@/lib/company";
+import { regionHref } from "@/lib/company-setup";
 import { formatDate, formatMoney, formatPhone, place } from "@/lib/format";
 import { formatCredits, type CompanyCreditSummary, type CreditTransaction } from "@/lib/credits";
 import { homeTypeLabel } from "@/lib/request-options";
@@ -145,7 +146,7 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
             empty={
               <>
                 Teklif bekleyen talep yok.{" "}
-                <Link href="/firma-paneli/profil" className="font-medium text-brand-700 hover:underline">
+                <Link href={regionHref("/firma-paneli")} className="font-medium text-brand-700 hover:underline">
                   Hizmet illerini genişlet
                 </Link>
               </>
@@ -166,7 +167,7 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
               {fresh.items.length === 0 && (
                 <EmptyRow colSpan={5}>
                   Teklif bekleyen talep yok.{" "}
-                  <Link href="/firma-paneli/profil" className="font-medium text-brand-700 hover:underline">
+                  <Link href={regionHref("/firma-paneli")} className="font-medium text-brand-700 hover:underline">
                     Hizmet illerini genişlet
                   </Link>
                 </EmptyRow>

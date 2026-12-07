@@ -57,15 +57,27 @@ export function NameStepForm({ cities }: { cities: City[] }) {
 }
 
 /** 2. adım: merkez il ve hizmet verilen iller */
-export function RegionStepForm({ cities, cityCode: initialCity, serviceCityCodes }: { cities: City[]; cityCode: string; serviceCityCodes: string[] }) {
+export function RegionStepForm({
+  cities,
+  cityCode: initialCity,
+  serviceCityCodes,
+  returnTo,
+}: {
+  cities: City[];
+  cityCode: string;
+  serviceCityCodes: string[];
+  /** Panel uyarısından gelindiyse kaydedince dönülecek sayfa */
+  returnTo?: string;
+}) {
   const { state, pending, invalid, formProps } = useFormAction(saveCompanyRegion, {});
   const [cityCode, setCityCode] = useState(initialCity);
   return (
     <form {...formProps} aria-label="Hizmet bölgesi" className="space-y-5">
+      {returnTo && <input type="hidden" name="donus" value={returnTo} />}
       <CitySelect cities={cities} value={cityCode} onChange={setCityCode} />
       <ServiceCityPicker cities={cities} cityCode={cityCode} initial={serviceCityCodes} legend="İş aldığın diğer iller" />
       <FormError message={state.error ?? invalid} />
-      <Submit pending={pending}>Kaydet ve devam et</Submit>
+      <Submit pending={pending}>{returnTo ? "Kaydet" : "Kaydet ve devam et"}</Submit>
     </form>
   );
 }
