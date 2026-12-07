@@ -375,6 +375,8 @@ export type CompanyProfile = {
   verificationStatus: VerificationStatus;
   verificationNote: string | null;
   serviceCityCodes: string[];
+  /** Firma hizmet illerini en son ne zaman kaydetti; boşsa seçmedi (yalnızca merkez ilin taleplerini görür) */
+  serviceAreaSetAt?: string | null;
   /** Giriş ve iletişim telefonu: panelde yalnızca gösterilir, firma kendi değiştiremez */
   contactPhone?: string | null;
   /** Yalnızca firmanın kendi profilinde: görünen ad değişikliği onayı ve yıllık hak */

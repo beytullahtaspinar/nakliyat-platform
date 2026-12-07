@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiError, apiFetch } from "@/lib/api";
-import { setupHref } from "@/lib/company-setup";
+import { safePanelPath, setupHref } from "@/lib/company-setup";
 import { getAccessToken, getCurrentUser } from "@/lib/session";
 
 export type SetupFormState = { error?: string; saved?: boolean };
@@ -52,7 +52,8 @@ export async function saveCompanyRegion(_prev: SetupFormState, formData: FormDat
     return failure(err, "Hizmet bölgen kaydedilemedi.");
   }
   revalidatePath("/firma-paneli", "layout");
-  redirect(setupHref("tanitim"));
+  // Panel uyarısından gelen firma (çoğu zaman onaylı) sihirbaza devam etmez, geldiği sayfaya döner
+  redirect(safePanelPath(formData.get("donus")) ?? setupHref("tanitim"));
 }
 
 /** Son adım: onaya gönder (reddedilen firma düzeltip yeniden gönderir) */

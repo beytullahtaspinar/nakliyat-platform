@@ -3,7 +3,7 @@ import type { CompanySetup, SetupStepKey } from "@/lib/api";
 /** Kayıt sihirbazı adımlarının ekrandaki adları; sıra ve "tamam" bilgisi API'den (GET /company/setup) gelir */
 export const SETUP_STEP_META: Record<SetupStepKey, { title: string; short: string; hint: string }> = {
   firma: { title: "Firma adın", short: "Firma adı", hint: "Görünen ad, unvan, vergi no, merkez il" },
-  bolge: { title: "Hizmet bölgen", short: "Bölge", hint: "Hangi illerden iş alırsın" },
+  bolge: { title: "Hizmet bölgen", short: "Bölge", hint: "Seçtiğin illerin taleplerini görür, teklif verirsin" },
   tanitim: { title: "Firmanı tanıt", short: "Tanıtım", hint: "Kısa tanıtım yazısı, ekip ve araç sayısı" },
   belgeler: { title: "Belgelerin", short: "Belgeler", hint: "K3, vergi levhası, ticaret sicil" },
   arac: { title: "Aracın", short: "Araç", hint: "Ruhsat + plakası görünen 3 fotoğraf" },
@@ -29,3 +29,11 @@ export function previousStep(setup: CompanySetup, key: SetupStepKey): SetupStepK
 
 /** Sihirbaz bitti mi: onaya gönderildi ya da onaylandı (panelde "Kaydını tamamla" şeridi yerine durum gösterilir) */
 export const setupSubmitted = (setup: CompanySetup) => setup.status === "IN_REVIEW" || setup.status === "VERIFIED";
+
+/** Hizmet ili seçimi: panel uyarılarından gelen firma kaydettikten sonra geldiği sayfaya döner */
+export const regionHref = (returnTo?: string) =>
+  returnTo ? `${setupHref("bolge")}?donus=${encodeURIComponent(returnTo)}` : setupHref("bolge");
+
+/** Yalnızca panel içi dönüş adresi kabul edilir (açık yönlendirme olmasın) */
+export const safePanelPath = (value: unknown): string | undefined =>
+  typeof value === "string" && /^\/firma-paneli(\/[a-z0-9-]*)*$/.test(value) ? value : undefined;

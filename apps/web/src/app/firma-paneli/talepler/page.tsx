@@ -4,6 +4,7 @@ import { DataTable, EmptyRow, PageHeader, Pager, query, td, th } from "@/compone
 import { ButtonLink } from "@/components/ui/button";
 import { apiFetch, type CompanyRequest, type Paginated } from "@/lib/api";
 import { cityOptions, getCompanyContext } from "@/lib/company";
+import { regionHref } from "@/lib/company-setup";
 import { formatDate } from "@/lib/format";
 import { routeText } from "@/lib/geo";
 import { oneParam, pageParam } from "@/lib/params";
@@ -59,11 +60,12 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
       </>
     ) : filter.value !== "teklif-verdiklerim" && !city ? (
       <>
-        Hizmet verdiğin illerde şu an teklif bekleyen talep yok. Daha fazla talep görmek için{" "}
-        <Link href="/firma-paneli/profil" className="font-medium text-brand-700 hover:underline">
-          hizmet illerini
-        </Link>{" "}
-        genişletebilirsin.
+        {cities.length > 1 ? "Hizmet verdiğin illerde" : `Şu an yalnızca ${profile.cityName ?? "merkez ilinin"} taleplerini görüyorsun ve`}{" "}
+        teklif bekleyen talep yok. Daha fazla talep görmek ve teklif vermek için{" "}
+        <Link href={regionHref("/firma-paneli/talepler")} className="font-medium text-brand-700 hover:underline">
+          hizmet verdiğin illeri seç
+        </Link>
+        .
       </>
     ) : (
       "Bu süzgece uyan talep yok."
@@ -73,7 +75,15 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
     <>
       <PageHeader
         title="Gelen talepler"
-        description="Hizmet bölgendeki açık talepler, taşınma tarihi yakın olan önce. Müşterinin adı ve açık adresi teklifin kabul edilince açılır."
+        description="Hizmet verdiğin illerden çıkan ve bu illere giden açık talepler, taşınma tarihi yakın olan önce. Müşterinin adı ve açık adresi teklifin kabul edilince açılır."
+        actions={
+          <Link
+            href={regionHref("/firma-paneli/talepler")}
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-brand-700 hover:bg-slate-50"
+          >
+            Hizmet illerin ({cities.length})
+          </Link>
+        }
       />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <nav aria-label="Teklif durumu" className="w-full lg:w-auto">
