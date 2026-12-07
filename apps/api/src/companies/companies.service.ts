@@ -56,15 +56,19 @@ export class CompaniesService {
     const { serviceCityCodes, ...fields } = dto;
     // Kayıt sihirbazının ilk adımı hizmet illerini göndermez (yalnızca merkez il); bölge sonraki adımda seçilir.
     // Hizmet illerini birlikte gönderen eski form ve mobil uygulamada bölge adımı tamam sayılır.
-    const company = await this.prisma.company.create({
-      data: {
-        ...fields,
-        ownerId,
-        serviceAreaSetAt: serviceCityCodes ? new Date() : null,
-        serviceCities: { create: unique(serviceCityCodes ?? [dto.cityCode]).map((cityCode) => ({ cityCode })) },
-      },
-      include: WITH_CITIES,
-    });
+    // İç içe oluşturma (firma + hizmet illeri) örtük bir işlemdir; eşzamanlı kayıtlarda InnoDB P2034 verebilir.
+    // $transaction içinde çalışınca PrismaService çakışmada yeniden dener.
+    const company = await this.prisma.$transaction((tx) =>
+      tx.company.create({
+        data: {
+          ...fields,
+          ownerId,
+          serviceAreaSetAt: serviceCityCodes ? new Date() : null,
+          serviceCities: { create: unique(serviceCityCodes ?? [dto.cityCode]).map((cityCode) => ({ cityCode })) },
+        },
+        include: WITH_CITIES,
+      }),
+    );
     return this.ownProfile(company);
   }
 
