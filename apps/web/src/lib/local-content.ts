@@ -124,23 +124,27 @@ export function faq(page: LocalPage): FaqItem[] {
   return items;
 }
 
-type Link = { href: string; label: string };
+/** noindex: hedef sayfa dizine kapalı (bağlantı nofollow ve ön yüklemesiz verilir) */
+type Link = { href: string; label: string; noindex?: boolean };
 
 export function relatedLinks(page: LocalPage): { title: string; links: Link[] }[] {
   const only = (links: (Link & { page: LocalPage })[]) =>
     links.filter((l) => isIndexable(l.page)).map(({ href, label }) => ({ href, label }));
 
   const city = page.kind === "route" ? page.from : page.city;
-  const districtLinks = only(
-    city.districts.map((district) => {
+  // İlçe bağlantıları her ilde gösterilir: lansman dışı illerin ilçe sayfaları ziyaretçiye açık ama dizine kapalı,
+  // bu yüzden o bağlantılar nofollow ve ön yüklemesiz verilir (tarama bütçesi dizine açık sayfalara kalır).
+  const districtLinks: Link[] = city.districts
+    .map((district) => {
       const slug = districtSlug(city, district);
+      const target: LocalPage = { kind: "district", slug, city, district };
       return {
         href: `/${slug}`,
         label: `${district.name} evden eve nakliyat`,
-        page: { kind: "district" as const, slug, city, district },
+        ...(!isIndexable(target) && { noindex: true }),
       };
-    }),
-  ).filter((l) => l.href !== `/${page.slug}`);
+    })
+    .filter((l) => l.href !== `/${page.slug}`);
 
   const nearest = getNearestCities(city, 6);
   const nearbyCityLinks = nearest.map(({ city: c }) => ({
