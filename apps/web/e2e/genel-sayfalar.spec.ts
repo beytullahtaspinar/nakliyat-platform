@@ -91,6 +91,26 @@ test("llms.txt il ve şehirler arası sayfaları listeler", async ({ request }) 
   expect(text).toContain("](https://evdenevenakliyat.app/istanbul-ankara-sehirler-arasi-nakliyat)");
 });
 
+test("il sayfası ilçelerini listeler; lansman dışı ilin ilçe bağlantıları nofollow", async ({ page }) => {
+  await page.goto("/istanbul-evden-eve-nakliyat");
+  const istanbul = page.getByRole("link", { name: "Kadıköy evden eve nakliyat", exact: true });
+  await expect(istanbul).toHaveAttribute("href", "/istanbul-kadikoy-evden-eve-nakliyat");
+  await expect(istanbul).not.toHaveAttribute("rel", /nofollow/);
+
+  // Lansman dışı il: ilçe sayfaları dizine kapalı ama ziyaretçi için listelenir
+  await page.goto("/usak-evden-eve-nakliyat");
+  await expect(page.getByRole("heading", { name: "Uşak ilçelerinde evden eve nakliyat" })).toBeVisible();
+  const banaz = page.getByRole("link", { name: "Banaz evden eve nakliyat", exact: true });
+  await expect(banaz).toHaveAttribute("href", "/usak-banaz-evden-eve-nakliyat");
+  await expect(banaz).toHaveAttribute("rel", "nofollow");
+
+  // İlçe sayfası da ildeki diğer ilçeleri listeler ve dizine kapalı kalır
+  await banaz.click();
+  await expect(page).toHaveURL(/\/usak-banaz-evden-eve-nakliyat$/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.getByRole("link", { name: "Eşme evden eve nakliyat", exact: true })).toBeVisible();
+});
+
 test("robots.txt giriş ve kayıt sayfalarını engellemez (noindex etiketi okunabilsin)", async ({ request, page }) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /yonetim");
