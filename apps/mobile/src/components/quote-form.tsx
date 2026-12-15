@@ -131,7 +131,7 @@ export function QuoteSheet({
                 placeholder="0"
                 placeholderTextColor={colors.zinc300}
                 accessibilityLabel="Toplam fiyat, Türk lirası"
-                style={{ flex: 1, fontSize: 32, fontWeight: '700', color: colors.zinc900, paddingVertical: 10 }}
+                style={{ flex: 1, minWidth: 0, fontSize: 32, fontWeight: '700', color: colors.zinc900, paddingVertical: 10 }}
               />
               <AppText weight="bold" style={{ fontSize: 24, color: colors.zinc500 }}>
                 TL
@@ -167,7 +167,9 @@ export function QuoteSheet({
               <Chip label="Sigorta" selected={insurance} role="checkbox" onPress={() => setInsurance(!insurance)} />
             </View>
             {request.needsPacking || request.needsAssembly ? (
-              <AppText style={{ color: colors.zinc500, fontSize: 13, lineHeight: 18 }}>● Müşterinin istediği hizmetler önceden seçili.</AppText>
+              <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
+                <AppText style={{ color: colors.accent700, fontSize: 12 }}>●</AppText> Müşterinin istediği hizmetler önceden seçili.
+              </AppText>
             ) : null}
           </View>
 
