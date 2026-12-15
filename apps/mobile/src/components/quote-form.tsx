@@ -7,11 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, Notice } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { formatCredits, homeTypeLabel, route, VEHICLE_LABELS } from '@/lib/requests';
+import { floorLabel, formatCredits, homeTypeLabel, place } from '@/lib/requests';
 import { CAN_LINK_TO_TOPUP, openTopupPage } from '@/lib/topup';
 import { colors, radius } from '@/theme';
-
-const VEHICLES = Object.keys(VEHICLE_LABELS) as VehicleType[];
 
 /** Eşya hacmine göre önerilen araç: firma tek dokunuşla değiştirebilir */
 export function suggestedVehicle(volumeM3: number | null): VehicleType {
@@ -26,8 +24,9 @@ export function suggestedVehicle(volumeM3: number | null): VehicleType {
 const groupDigits = (digits: string) => (digits ? Number(digits).toLocaleString('tr-TR') : '');
 
 /**
- * Tek ekranda teklif: fiyat (açılınca klavye hazır), araç, ekip, fiyata dahil olanlar ve isteğe bağlı not.
- * Araç, ekip ve dahil hizmetler talepten önceden seçili gelir; çoğu teklifte yalnızca fiyat yazılıp gönderilir.
+ * Tek ekranda teklif: çıkış/varış ve müşteri notu üstte, fiyat (açılınca klavye hazır), fiyata dahil olanlar
+ * ve isteğe bağlı not. Araç ve ekip ekranda sorulmaz (Beytullah, 2026-12-15): yeni teklifte eşya hacmine göre
+ * araç ve talepteki önerilen ekip, güncellemede teklifin mevcut değerleri gönderilir.
  * Sitedeki karşılığı: apps/web/src/app/firma-paneli/talepler/[id]/quote-form.tsx
  */
 export function QuoteSheet({
@@ -44,8 +43,8 @@ export function QuoteSheet({
   onSaved: (notice: string) => Promise<void>;
 }) {
   const [price, setPrice] = useState(quote ? String(Math.round(Number(quote.priceTry))) : '');
-  const [vehicle, setVehicle] = useState<VehicleType>(quote?.vehicleType ?? suggestedVehicle(request.estimatedVolumeM3));
-  const [crew, setCrew] = useState(quote?.crewSize ?? request.estimatedCrew ?? 2);
+  const vehicle: VehicleType = quote?.vehicleType ?? suggestedVehicle(request.estimatedVolumeM3);
+  const crew = quote?.crewSize ?? Math.min(20, Math.max(1, request.estimatedCrew ?? 2));
   const [packing, setPacking] = useState(quote?.includesPacking ?? request.needsPacking);
   const [assembly, setAssembly] = useState(quote?.includesAssembly ?? request.needsAssembly);
   const [insurance, setInsurance] = useState(quote?.includesInsurance ?? false);
@@ -94,20 +93,29 @@ export function QuoteSheet({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.zinc200 }}>
-          <View style={{ flex: 1 }}>
-            <AppText weight="bold" accessibilityRole="header" numberOfLines={1} style={{ fontSize: 17 }}>
-              {quote ? 'Teklifi güncelle' : 'Teklif ver'}: {route(request)}
-            </AppText>
-            <AppText numberOfLines={1} style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
-              {summary}
-            </AppText>
-          </View>
+          <AppText weight="bold" accessibilityRole="header" style={{ flex: 1, fontSize: 17 }}>
+            {quote ? 'Teklifi güncelle' : 'Teklif ver'}
+          </AppText>
           <Pressable accessibilityRole="button" accessibilityLabel="Kapat" hitSlop={8} onPress={onClose}>
             <Ionicons name="close" size={26} color={colors.zinc900} />
           </Pressable>
         </View>
 
         <KeyboardAwareScrollView bottomOffset={96} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 18 }}>
+          <View style={{ gap: 8, backgroundColor: colors.zinc50, borderRadius: radius.md, borderWidth: 1, borderColor: colors.zinc200, padding: 12 }}>
+            <End label="Çıkış" place={place(request.fromCityName, request.fromDistrictName)} floor={request.fromFloor} elevator={request.fromHasElevator} />
+            <End label="Varış" place={place(request.toCityName, request.toDistrictName)} floor={request.toFloor} elevator={request.toHasElevator} />
+            <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>{summary}</AppText>
+            {request.notes ? (
+              <View style={{ gap: 2, borderTopWidth: 1, borderTopColor: colors.zinc200, paddingTop: 8 }}>
+                <AppText weight="semibold" style={{ fontSize: 13, color: colors.zinc600 }}>
+                  Müşteri notu
+                </AppText>
+                <AppText style={{ fontSize: 15, lineHeight: 21 }}>{request.notes}</AppText>
+              </View>
+            ) : null}
+          </View>
+
           <View style={{ gap: 6 }}>
             <AppText weight="medium">Toplam fiyat (KDV dahil)</AppText>
             <View
@@ -136,26 +144,6 @@ export function QuoteSheet({
               <AppText weight="bold" style={{ fontSize: 24, color: colors.zinc500 }}>
                 TL
               </AppText>
-            </View>
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <AppText weight="medium">Araç</AppText>
-            <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6 }}>
-              {VEHICLES.map((v) => (
-                <Chip key={v} label={VEHICLE_LABELS[v]} selected={vehicle === v} role="radio" onPress={() => setVehicle(v)} />
-              ))}
-            </View>
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <AppText weight="medium">Ekip</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <StepButton icon="remove" label="Ekibi azalt" disabled={crew <= 1} onPress={() => setCrew((c) => Math.max(1, c - 1))} />
-              <AppText weight="bold" accessibilityLiveRegion="polite" style={{ fontSize: 18, minWidth: 72, textAlign: 'center' }}>
-                {crew} kişi
-              </AppText>
-              <StepButton icon="add" label="Ekibi artır" disabled={crew >= 20} onPress={() => setCrew((c) => Math.min(20, c + 1))} />
             </View>
           </View>
 
@@ -238,7 +226,22 @@ export function QuoteSheet({
   );
 }
 
-/** Seçilebilir kısa düğme: araç (tek seçim) ve dahil hizmetler (çoklu seçim) */
+/** Çıkış ya da varış: il, ilçe, kat ve asansör tek satırda */
+function End({ label, place: where, floor, elevator }: { label: string; place: string; floor: number; elevator: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <AppText weight="semibold" style={{ width: 44, fontSize: 13, lineHeight: 20, color: colors.zinc600 }}>
+        {label}
+      </AppText>
+      <AppText style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>
+        <AppText weight="semibold">{where}</AppText>
+        {` · ${floorLabel(floor)}, ${elevator ? 'asansör var' : 'asansör yok'}`}
+      </AppText>
+    </View>
+  );
+}
+
+/** Seçilebilir kısa düğme: fiyata dahil hizmetler */
 function Chip({
   label,
   selected,
@@ -278,31 +281,6 @@ function Chip({
         {label}
       </AppText>
       {hint ? <AppText style={{ color: selected ? colors.accent100 : colors.accent700, fontSize: 12 }}>●</AppText> : null}
-    </Pressable>
-  );
-}
-
-function StepButton({ icon, label, disabled, onPress }: { icon: 'add' | 'remove'; label: string; disabled: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: colors.zinc300,
-        backgroundColor: pressed ? colors.zinc100 : colors.white,
-        opacity: disabled ? 0.4 : 1,
-      })}
-    >
-      <Ionicons name={icon} size={22} color={colors.zinc900} />
     </Pressable>
   );
 }
