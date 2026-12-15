@@ -42,8 +42,9 @@ export class AuthController {
     return this.auth.login(dto);
   }
 
+  // Şifre girişi gibi sıkı sınır yok: anahtar tahmin edilemez (384 bit) ve mobil operatörlerde
+  // binlerce kullanıcı aynı IP'yi paylaşır; genel sınır (IP başına dakikada 120) geçerli.
   @Public()
-  @Throttle(AUTH_THROTTLE)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AuthTokensDto })

@@ -154,18 +154,56 @@ describe('API (e2e)', () => {
       return request(app.getHttpServer()).get('/v1/auth/me').expect(401);
     });
 
-    it('yenileme anahtarı tek kullanımlıktır', async () => {
-      const first = await request(app.getHttpServer())
-        .post('/v1/auth/refresh')
-        .send({ refreshToken })
-        .expect(200);
+    const refresh = (token: string) => request(app.getHttpServer()).post('/v1/auth/refresh').send({ refreshToken: token });
+    const freshLogin = async () =>
+      (await request(app.getHttpServer()).post('/v1/auth/login').send({ phone, password: 'GucluSifre123' }).expect(200)).body
+        .refreshToken as string;
 
-      // Eski anahtar tekrar kullanılırsa reddedilir ve tüm oturumlar kapanır
-      await request(app.getHttpServer()).post('/v1/auth/refresh').send({ refreshToken }).expect(401);
-      await request(app.getHttpServer())
-        .post('/v1/auth/refresh')
-        .send({ refreshToken: first.body.refreshToken })
-        .expect(401);
+    it('yenileme anahtarı tek kullanımlıktır; yedeği kullanılmışken eski anahtar gelirse tüm oturumlar kapanır', async () => {
+      const first = await refresh(refreshToken).expect(200);
+      const second = await refresh(first.body.refreshToken).expect(200);
+
+      // Eski anahtar, yerine verilen anahtar da kullanıldıktan sonra geldi: iki yerde, çalınmış olabilir
+      await refresh(refreshToken).expect(401);
+      await refresh(second.body.refreshToken).expect(401);
+    });
+
+    it('yanıtı kaybolan yenileme oturumu düşürmez (ağ koptu, uygulama kapandı)', async () => {
+      const r0 = await freshLogin();
+      const lost = await refresh(r0).expect(200);
+      // Yanıt telefona ulaşmadı; bir dakikadan uzun süre sonra aynı anahtarla tekrar denenir
+      await prisma.refreshToken.updateMany({
+        where: { replacedById: null, revokedAt: null, replacedAt: null, user: { phone: '+905320000001' } },
+        data: { createdAt: new Date(Date.now() - 5 * 60_000) },
+      });
+      const retried = await refresh(r0).expect(200);
+      await refresh(retried.body.refreshToken).expect(200);
+      // Hiçbir yere ulaşmamış eski yedek artık geçersiz
+      await refresh(lost.body.refreshToken).expect(401);
+    });
+
+    it('aynı anahtarla aynı anda gelen iki yenileme ikisini de açık bırakır', async () => {
+      const r0 = await freshLogin();
+      const [a, b] = await Promise.all([refresh(r0), refresh(r0)]);
+      expect([a.status, b.status]).toEqual([200, 200]);
+      await refresh(a.body.refreshToken).expect(200);
+      await refresh(b.body.refreshToken).expect(200);
+    });
+
+    it('çıkış yapılan anahtar bir daha kullanılamaz', async () => {
+      const r0 = await freshLogin();
+      await request(app.getHttpServer()).post('/v1/auth/logout').send({ refreshToken: r0 }).expect(204);
+      await refresh(r0).expect(401);
+    });
+
+    it('yenilenen anahtar bir yıl geçerlidir (kaydırmalı)', async () => {
+      const r0 = await freshLogin();
+      await refresh(r0).expect(200);
+      const latest = await prisma.refreshToken.findFirstOrThrow({
+        where: { user: { phone: '+905320000001' } },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(latest.expiresAt.getTime() - Date.now()).toBeGreaterThan(364 * 86_400_000);
     });
   });
 });
