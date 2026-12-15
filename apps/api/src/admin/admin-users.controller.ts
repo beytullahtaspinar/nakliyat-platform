@@ -185,7 +185,7 @@ export class AdminUsersController {
     });
     if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
     if (user.role !== UserRole.COMPANY || !onboardingMissing(user.company)) {
-      throw new BadRequestException('Hatırlatma yalnızca kaydı yarım (firma bilgisi, belge ya da aracı eksik) firma hesaplarına gönderilir');
+      throw new BadRequestException('Hatırlatma yalnızca kaydı yarım (firma bilgisi ya da zorunlu belgesi eksik) firma hesaplarına gönderilir');
     }
     if (user.status !== UserStatus.ACTIVE) throw new BadRequestException('Hesap askıya alınmış');
     const now = new Date();

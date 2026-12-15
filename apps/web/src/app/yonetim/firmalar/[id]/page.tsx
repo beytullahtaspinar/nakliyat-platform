@@ -24,7 +24,7 @@ import { DocumentReview } from "./document-review";
 import { ImpersonateButton } from "./impersonate-button";
 import { MediaModeration } from "./media-moderation";
 import { companyPath } from "@/lib/reviews";
-import { VEHICLE_REQUIREMENT, VEHICLE_STATES, formatPlate } from "@/lib/vehicles";
+import { VEHICLE_STATES, formatPlate } from "@/lib/vehicles";
 import { VehicleInspection } from "../../vehicle-inspection";
 
 export const metadata: Metadata = { title: "Firma inceleme" };
@@ -84,7 +84,6 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
     apiFetch<AdminCompanyCredits>(`/admin/companies/${encodeURIComponent(id)}/credits`, { token }),
   ]);
   const missing = c.requirements.filter((r) => r.state !== "VERIFIED").map((r) => DOCUMENT_LABELS[r.type]);
-  if (c.verifiedCount === 0) missing.push(VEHICLE_REQUIREMENT);
   const pendingName = c.nameChanges.find((n) => n.status === "PENDING");
   const editHref = `/yonetim/firmalar/${c.id}/duzenle`;
 
@@ -139,7 +138,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
             <dl className="mt-3 space-y-2 text-sm">
               <Row label="Ticari unvan" value={c.legalName} />
               <Row label="Vergi / TC kimlik no" value={c.taxNumber} mono />
-              <Row label="K3 yetki belgesi no" value={c.k3LicenseNumber ?? "Girilmemiş"} mono={!!c.k3LicenseNumber} />
+              <Row label="K3/L1 yetki belgesi no" value={c.k3LicenseNumber ?? "Girilmemiş"} mono={!!c.k3LicenseNumber} />
               <Row label="Merkez il" value={c.cityName ?? c.cityCode} />
               <Row label="Hizmet illeri" value={c.serviceCities.map((city) => city.name ?? city.code).join(", ")} />
               <Row label="Başvuru" value={formatDate(c.createdAt)} />
@@ -147,7 +146,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
             </dl>
             {c.description && <p className="mt-4 whitespace-pre-line text-sm text-zinc-700">{c.description}</p>}
             <p className="mt-4 text-sm text-zinc-600">
-              K3 belgesini e-Devlet&apos;teki Ulaştırma ve Altyapı Bakanlığı yetki belgesi sorgulamasından, vergi numarasını GİB kayıtlarından
+              K3/L1 belgesini e-Devlet&apos;teki Ulaştırma ve Altyapı Bakanlığı yetki belgesi sorgulamasından, vergi numarasını GİB kayıtlarından
               kontrol edip ticari unvanla karşılaştırın.
             </p>
           </Card>
@@ -155,7 +154,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
           <Card className="p-5">
             <h2 className="font-semibold">Belgeler</h2>
             <p className="mt-1 text-sm text-zinc-600">
-              Her belgeyi açıp resmî kayıtla karşılaştırın. Zorunlu üç belge onaylanmadan firma onaylanamaz.
+              Her belgeyi açıp resmî kayıtla karşılaştırın. Zorunlu belgeler (K3 veya L1 yetki belgesi, vergi levhası) onaylanmadan firma onaylanamaz.
             </p>
             <ul className="mt-3 space-y-3">
               {DOCUMENT_TYPES.map((spec) => {
@@ -213,14 +212,12 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
           <Card className="p-5" role="region" aria-labelledby="araclar-baslik">
             <h2 id="araclar-baslik" className="font-semibold">Araçlar</h2>
             <p className="mt-1 text-sm text-zinc-600">
-              Ruhsattaki plakayı önden, yandan ve arkadan fotoğraflardaki plakayla karşılaştırın. En az bir araç onaylanmadan
-              firma onaylanamaz.
+              Ruhsattaki plakayı önden, yandan ve arkadan fotoğraflardaki plakayla karşılaştırın. Araç isteğe bağlı; firma
+              araçsız da onaylanabilir, onaylı araç sayısı müşteriye teklifte gösterilir.
             </p>
             {c.vehicles.length === 0 ? (
               <p className="mt-3 text-sm text-zinc-500">
-                {c.verificationStatus === "VERIFIED"
-                  ? "Araç yok. Firma araç şartından önce onaylandı; panelinde araç ekleme uyarısı görüyor."
-                  : "Araç eklenmedi."}
+                Araç eklenmedi.
               </p>
             ) : (
               <ul className="mt-3 space-y-5">
@@ -376,7 +373,7 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
 }
 
 /**
- * Onay için gerekenlerin tek bakışta özeti. Firma belge/araç eksikken de onaya gönderebildiği için
+ * Onay için gerekenlerin tek bakışta özeti (araç bilgi için, zorunlu değil). Firma belge eksikken de onaya gönderebildiği için
  * (2026-12-07) yönetici hangisinin hiç yüklenmediğini, hangisinin kendi onayını beklediğini burada görür.
  */
 function ApprovalChecklist({ c }: { c: AdminCompanyDetail }) {
@@ -391,9 +388,10 @@ function ApprovalChecklist({ c }: { c: AdminCompanyDetail }) {
     ...docs,
     {
       key: "vehicle",
-      label: VEHICLE_REQUIREMENT,
+      label: "Araç (isteğe bağlı)",
       state: vehicleState ? VEHICLE_STATES[vehicleState] : REQUIREMENT_STATES.MISSING,
-      missing: vehicleState === null || vehicleState === "REJECTED",
+      // Araç 2026-12-15'ten beri onay için gerekmez: eksik sayılmaz
+      missing: false,
     },
   ];
   const missing = rows.filter((r) => r.missing);

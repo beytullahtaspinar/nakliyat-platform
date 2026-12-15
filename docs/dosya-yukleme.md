@@ -48,7 +48,7 @@ Geçişten önce diske yüklenmiş dosyalar R2 çalışınca otomatik taşınır
 Firmalar doğrulama için belge yükler (firma paneli → Belgeler). Aynı depo ve aynı yükleme akışı kullanılır,
 dosyalar `firmalar/<firmaId>/` altında durur ve toplam boyut sınırına (kota) talep dosyalarıyla birlikte sayılır.
 
-- Zorunlu: K3 yetki belgesi (geçerlilik bitiş tarihiyle), vergi levhası, ticaret sicil gazetesi / faaliyet belgesi.
+- Zorunlu: K3 veya L1 yetki belgesi (`K3_LICENSE`, geçerlilik bitiş tarihiyle), vergi levhası. Ticaret sicil gazetesi / faaliyet belgesi isteğe bağlı (2026-12-15'ten beri).
   İsteğe bağlı: sigorta poliçesi, en fazla 5 ek belge.
 - PDF, JPG, PNG ya da WebP; en fazla 10 MB. Belgeler küçültülmez.
 - Belgeleri yalnızca firma sahibi ve yönetici kısa süreli imzalı adresle görür.

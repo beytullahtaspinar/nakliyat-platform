@@ -127,7 +127,7 @@ describe('Firma rozetleri (e2e)', () => {
     const res = await http().get(`/v1/requests/${requestIds[0]}/quotes`).set(auth('customer')).expect(200);
     const fast = res.body.find((q: { company: { id: string } }) => q.company.id === fastId).company;
     const slow = res.body.find((q: { company: { id: string } }) => q.company.id === slowId).company;
-    const all = ['K3_LICENSE', 'TAX_CERTIFICATE', 'TRADE_REGISTRY'];
+    const all = ['K3_LICENSE', 'TAX_CERTIFICATE'];
     expect(fast).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 1, servesCityName: null });
     expect(slow).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 0 });
     expect(Number.isNaN(Date.parse(slow.memberSince))).toBe(false);
@@ -149,7 +149,7 @@ describe('Firma rozetleri (e2e)', () => {
     expect(res.body.badges).toEqual(['FAST_RESPONSE', 'TOP_RATED']);
     const quotes = await http().get(`/v1/requests/${requestIds[0]}/quotes`).set(auth('customer')).expect(200);
     const fast = quotes.body.find((q: { company: { id: string } }) => q.company.id === fastId).company;
-    expect(fast.verifiedDocuments).toEqual(['TAX_CERTIFICATE', 'TRADE_REGISTRY']);
+    expect(fast.verifiedDocuments).toEqual(['TAX_CERTIFICATE']);
   });
 
   it('firma paneli rozet ilerlemesini gösterir', async () => {

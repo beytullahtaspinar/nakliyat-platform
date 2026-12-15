@@ -73,7 +73,7 @@ const FAQ: FaqItem[] = [
   {
     question: "Teklif veren firmalar nasıl doğrulanıyor?",
     answer:
-      "Firmalar teklif verebilmek için K3 yetki belgesi, vergi levhası ve ticaret sicil kaydını yükler; bu belgeler incelenip onaylanmadan firma hesabı açılmaz. K3 belgesinin süresi dolan firma yeni teklif veremez.",
+      "Firmalar teklif verebilmek için K3 veya L1 yetki belgesi ile vergi levhasını yükler; bu belgeler incelenip onaylanmadan firma hesabı açılmaz. Yetki belgesinin süresi dolan firma yeni teklif veremez.",
   },
   {
     question: "Teklifler arasında nasıl karşılaştırma yapmalıyım?",
@@ -168,7 +168,7 @@ export default function HowItWorksPage() {
           <ul className="space-y-3 text-zinc-700 dark:text-zinc-300">
             {[
               "Firma hesabı açılır, hizmet verilen iller ve firma bilgileri girilir.",
-              "K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı yüklenir.",
+              "K3 veya L1 yetki belgesi ve vergi levhası yüklenir.",
               "Yetki belgesine kayıtlı en az bir aracın ruhsatı ve plakası görünen fotoğrafları eklenir.",
               "Belgeler ve araç tek tek incelenir; onaylanmadan firma teklif veremez.",
               "Onaylanan firma, hizmet bölgesindeki yeni talepleri görür ve teklif verir.",

@@ -52,7 +52,7 @@ const BENEFITS = [
   {
     icon: ShieldCheckIcon,
     title: "Belgeli firmalar arasında yarış",
-    text: "Platformda yalnızca K3 yetki belgesi ve şirket belgeleri onaylanmış firmalar teklif verir. Belgesiz, kayıt dışı rekabetle karşılaşmazsın.",
+    text: "Platformda yalnızca K3 veya L1 yetki belgesi ve vergi levhası onaylanmış firmalar teklif verir. Belgesiz, kayıt dışı rekabetle karşılaşmazsın.",
   },
   {
     icon: TruckIcon,
@@ -68,7 +68,7 @@ const JOIN_STEPS = [
   },
   {
     title: "Belgelerini ve aracını yükle",
-    text: "K3 yetki belgesi, vergi levhası, ticaret sicil belgen ve yetki belgene kayıtlı aracının ruhsatı ile plakası görünen önden, yandan, arkadan fotoğrafları.",
+    text: "K3 veya L1 yetki belgesi ve vergi levhası. İstersen yetki belgene kayıtlı aracının ruhsatı ile plakası görünen önden, yandan, arkadan fotoğrafları.",
   },
   {
     title: "Onayı bekle",
@@ -87,9 +87,9 @@ const FAQ: FaqItem[] = [
       "Şu an firma kaydı ve teklif vermek ücretsizdir. İleride ücretli bir firma hizmeti sunulursa, ücret ve koşullar önceden ayrıca bildirilir; onayın olmadan sana ücret yansıtılmaz.",
   },
   {
-    question: "K3 yetki belgem yoksa katılabilir miyim?",
+    question: "K3 veya L1 yetki belgem yoksa katılabilir miyim?",
     answer:
-      "Hayır. Evden eve eşya taşımacılığı için Ulaştırma ve Altyapı Bakanlığı'nın K3 yetki belgesi gerekir. Belgesi onaylanmayan firma teklif veremez; onaylı K3 belgesinin süresi dolduğunda da yeni teklif verilemez.",
+      "Hayır. Evden eve eşya taşımacılığı için Ulaştırma ve Altyapı Bakanlığı'nın K3 ya da L1 yetki belgesi gerekir. Belgesi onaylanmayan firma teklif veremez; onaylı yetki belgesinin süresi dolduğunda da yeni teklif verilemez.",
   },
   {
     question: "Müşterinin telefonunu ne zaman görürüm?",

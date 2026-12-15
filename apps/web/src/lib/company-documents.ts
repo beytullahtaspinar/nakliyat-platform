@@ -18,10 +18,10 @@ export const DOCUMENT_TYPES: {
 }[] = [
   {
     type: "K3_LICENSE",
-    label: "K3 yetki belgesi",
+    label: "K3 veya L1 yetki belgesi",
     required: true,
     dated: true,
-    hint: "Ulaştırma ve Altyapı Bakanlığı'ndan alınan K3 yetki belgesi. e-Devlet çıktısı da olur.",
+    hint: "Ulaştırma ve Altyapı Bakanlığı'ndan alınan K3 ya da L1 yetki belgesi; ikisinden biri yeterli. e-Devlet çıktısı da olur.",
   },
   {
     type: "TAX_CERTIFICATE",
@@ -32,8 +32,8 @@ export const DOCUMENT_TYPES: {
   {
     type: "TRADE_REGISTRY",
     label: "Ticaret sicil gazetesi / faaliyet belgesi",
-    required: true,
-    hint: "Şirketin kuruluş ilanı ya da odadan alınan güncel faaliyet belgesi.",
+    required: false,
+    hint: "Varsa şirketin kuruluş ilanı ya da odadan alınan güncel faaliyet belgesi.",
   },
   {
     type: "INSURANCE",

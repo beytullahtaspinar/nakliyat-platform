@@ -67,7 +67,7 @@ export default function AccountScreen() {
         <Row
           icon="car-outline"
           label="Araçlar"
-          hint={noVehicle ? (vehiclePending ? 'Aracın inceleniyor' : 'Onaylı araç yok, aracını ekle') : undefined}
+          hint={noVehicle ? (vehiclePending ? 'Aracın inceleniyor' : 'İsteğe bağlı') : undefined}
           to="/araclar"
         />
         <Row icon="wallet-outline" label="Kredi" value={credits ? formatCredits(credits.balance) : undefined} to="/kredi" />

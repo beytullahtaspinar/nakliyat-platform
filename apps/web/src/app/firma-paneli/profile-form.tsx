@@ -80,7 +80,7 @@ export function ProfileForm({ cities, profile, action, children }: Props) {
             required
           />
         </Field>
-        <Field label="K3 yetki belgesi no" hint="Evden eve taşımacılık için gerekli.">
+        <Field label="K3/L1 yetki belgesi no" hint="Evden eve taşımacılık için K3 ya da L1 yetki belgesi gerekli.">
           <Input name="k3LicenseNumber" defaultValue={profile?.k3LicenseNumber ?? ""} maxLength={50} placeholder="K3.34.123456" />
         </Field>
         <Field label="Merkez il">
@@ -130,7 +130,7 @@ export function ProfileForm({ cities, profile, action, children }: Props) {
 
       {profile && !action && (
         <p className="text-xs text-zinc-500">
-          Vergi numarası veya K3 belge numarası değişirse firman yeniden doğrulamaya alınır.
+          Vergi numarası veya K3/L1 belge numarası değişirse firman yeniden doğrulamaya alınır.
         </p>
       )}
       <FormError message={state.error} />

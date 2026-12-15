@@ -5,8 +5,8 @@ export const SETUP_STEP_META: Record<SetupStepKey, { title: string; short: strin
   firma: { title: "Firma adın", short: "Firma adı", hint: "Görünen ad, unvan, vergi no, merkez il" },
   bolge: { title: "Hizmet bölgen", short: "Bölge", hint: "Seçtiğin illerin taleplerini görür, teklif verirsin" },
   tanitim: { title: "Firmanı tanıt", short: "Tanıtım", hint: "Kısa tanıtım yazısı, ekip ve araç sayısı" },
-  belgeler: { title: "Belgelerin", short: "Belgeler", hint: "K3, vergi levhası, ticaret sicil" },
-  arac: { title: "Aracın", short: "Araç", hint: "Ruhsat + plakası görünen 3 fotoğraf" },
+  belgeler: { title: "Belgelerin", short: "Belgeler", hint: "K3 veya L1, vergi levhası" },
+  arac: { title: "Aracın", short: "Araç", hint: "İsteğe bağlı: ruhsat + plakası görünen 3 fotoğraf" },
   onay: { title: "Onaya gönder", short: "Onay", hint: "Ekibimiz kontrol edip onaylar" },
 };
 

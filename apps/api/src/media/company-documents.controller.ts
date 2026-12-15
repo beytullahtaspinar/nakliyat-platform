@@ -13,7 +13,7 @@ import { AttachDocumentDto, CreateDocumentUploadDto } from './dto/company-docume
 export class CompanyDocumentsController {
   constructor(private readonly documents: CompanyDocumentsService) {}
 
-  /** Yüklenen belgeler ve zorunlu belgelerin durumu (K3, vergi levhası, ticaret sicil) */
+  /** Yüklenen belgeler ve zorunlu belgelerin durumu (K3/L1 yetki belgesi, vergi levhası) */
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.documents.listOwn(user.id);

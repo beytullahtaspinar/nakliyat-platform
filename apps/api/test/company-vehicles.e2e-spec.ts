@@ -127,11 +127,12 @@ describe('Firma araçları (e2e)', () => {
     await rm(uploadDir, { recursive: true, force: true });
   });
 
-  it('araçsız firma onaylanamaz; müşteri araç uçlarını kullanamaz', async () => {
+  it('araç isteğe bağlı: araçsız firma onaylanabilir; müşteri araç uçlarını kullanamaz', async () => {
     const own = await http().get('/v1/company/vehicles').set(auth('company')).expect(200);
     expect(own.body).toEqual({ vehicles: [], verifiedCount: 0 });
-    const verify = await http().post(`/v1/admin/companies/${companyIds.company}/verify`).set(auth('admin')).expect(409);
-    expect(verify.body.message).toContain('Onaylı araç');
+    await http().post(`/v1/admin/companies/${companyIds.company}/verify`).set(auth('admin')).expect(200);
+    // Sonraki testler onay bekleyen firmayla devam eder
+    await prisma.company.update({ where: { id: companyIds.company }, data: { verificationStatus: 'PENDING', verifiedAt: null } });
     await http().get('/v1/company/vehicles').set(auth('customer')).expect(403);
     await http().get('/v1/company/vehicles').expect(401);
   });
@@ -238,15 +239,13 @@ describe('Firma araçları (e2e)', () => {
     await http().patch(`/v1/company/vehicles/${vehicle!.id}`).set(auth('other')).send({ type: 'TIR' }).expect(404);
   });
 
-  it('araç onaylanınca firma onaylanır; onaylı araç değiştirilemez, tek onaylı araç silinemez', async () => {
+  it('araç onaylanır; onaylı araç değiştirilemez', async () => {
     const [vehicle] = ((await http().get('/v1/company/vehicles').set(auth('company'))).body as Summary).vehicles;
     const approved = (await review(vehicle!.id, 'approve')).body as Summary;
     expect(approved.verifiedCount).toBe(1);
     await http().post(`/v1/admin/companies/${companyIds.company}/verify`).set(auth('admin')).expect(200);
 
     await http().patch(`/v1/company/vehicles/${vehicle!.id}`).set(auth('company')).send({ type: 'TIR' }).expect(409);
-    const del = await http().delete(`/v1/company/vehicles/${vehicle!.id}`).set(auth('company')).expect(409);
-    expect(del.body.message).toContain('Onaylı tek aracın');
     const overview = await http().get('/v1/company/overview').set(auth('company')).expect(200);
     expect(overview.body.vehicles).toEqual({ verified: 1, pending: 0, rejected: 0 });
 
@@ -280,6 +279,15 @@ describe('Firma araçları (e2e)', () => {
     await http().get(pathOf(first!.files[0]!.url)).expect(404);
     const own = (await http().get('/v1/company/vehicles').set(auth('company')).expect(200)).body as Summary;
     expect(own.vehicles.map((v) => v.plate)).toEqual([PLATE_2]);
+  });
+
+  it('araç isteğe bağlı: onaylı firma tek onaylı aracını da silebilir', async () => {
+    const [only] = ((await http().get('/v1/company/vehicles').set(auth('company'))).body as Summary).vehicles;
+    await http().delete(`/v1/company/vehicles/${only!.id}`).set(auth('company')).expect(204);
+    const own = (await http().get('/v1/company/vehicles').set(auth('company')).expect(200)).body as Summary;
+    expect(own).toEqual({ vehicles: [], verifiedCount: 0 });
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyIds.company } });
+    expect(company.verificationStatus).toBe('VERIFIED');
   });
 
   it('reddedilmiş firma araç ekleyince yeniden incelemeye girer', async () => {

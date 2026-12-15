@@ -9,7 +9,7 @@ import { DomainEvents } from './../src/events/domain-events.js';
 import { NOTIFICATION_CHANNELS, type ChannelProvider, type Recipient } from './../src/notifications/channels/channel.js';
 import type { NotificationContent } from './../src/notifications/templates.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
-import { addApprovedDocuments, addApprovedVehicles, retryOnConflict } from './helpers.js';
+import { addApprovedDocuments, retryOnConflict } from './helpers.js';
 
 class FakeEmail implements ChannelProvider {
   readonly channel = 'EMAIL' as const;
@@ -100,7 +100,7 @@ describe('Kaydı yarım firmalar (e2e)', () => {
     await events.drain();
     const [welcome] = mails(emails.idle);
     expect(welcome).toMatchObject({ type: 'COMPANY_ONBOARDING', title: 'Hoş geldin! Firma kaydını tamamla', path: '/firma-paneli' });
-    expect(welcome.details?.[1]).toContain('K3 yetki belgesi');
+    expect(welcome.details?.[1]).toContain('K3 veya L1 yetki belgesi');
   });
 
   it('yönetim listesinde ve panoda kaydı yarım firmalar eksikleriyle görünür', async () => {
@@ -125,11 +125,8 @@ describe('Kaydı yarım firmalar (e2e)', () => {
     const byId = Object.fromEntries(list.body.items.map((u: { id: string }) => [u.id, u]));
     expect(byId[ids.done]).toBeUndefined();
     expect(byId[ids.idle]).toMatchObject({ company: null, onboardingMissing: ['Firma bilgileri'], onboardingReminderStep: 0 });
-    expect(byId[ids.partial].onboardingMissing).toEqual([
-      'K3 yetki belgesi',
-      'Ticaret sicil gazetesi / faaliyet belgesi',
-      'Araç (ruhsat ve plakalı fotoğraflar)',
-    ]);
+    // Ticaret sicil ve araç isteğe bağlı
+    expect(byId[ids.partial].onboardingMissing).toEqual(['K3 veya L1 yetki belgesi']);
 
     const summary = await http().get('/v1/admin/summary').set(auth('admin')).expect(200);
     expect(summary.body.users.missingCompanyProfile).toBeGreaterThanOrEqual(1);
@@ -152,7 +149,7 @@ describe('Kaydı yarım firmalar (e2e)', () => {
     expect(mails(emails.done)).toEqual([]);
     const [partial] = mails(emails.partial);
     expect(partial).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/kayit/belgeler', actionLabel: 'Belgelerimi yükle' });
-    expect(partial.details).toContain('Eksik: K3 yetki belgesi');
+    expect(partial.details).toContain('Eksik: K3 veya L1 yetki belgesi');
     expect(partial.details).not.toContain('Eksik: Vergi levhası');
 
     // İki gün geçti: önceki hatırlatma artık yakın sayılmaz
@@ -187,10 +184,9 @@ describe('Kaydı yarım firmalar (e2e)', () => {
 
   it('firma yeni belge yükleyince hatırlatmalar o günden yeniden sayılır, eksik kalmayınca durur', async () => {
     const reminders = app.get(OnboardingRemindersService);
-    // Yarım firma 2 gün önce K3 ve ticaret sicilini yükledi (1. hatırlatma ondan önce gitmişti)
-    await prisma.user.update({ where: { id: ids.partial }, data: { onboardingRemindedAt: daysBeforeNoon(3) } });
-    for (const type of ['K3_LICENSE', 'TRADE_REGISTRY'] as const) {
-      await prisma.companyDocument.create({
+    // Yarım firma 2 gün önce isteğe bağlı ticaret sicilini yükledi (1. hatırlatma ondan önce gitmişti)
+    const upload = (type: 'K3_LICENSE' | 'TRADE_REGISTRY', createdAt: Date) =>
+      prisma.companyDocument.create({
         data: {
           companyId: companyIds.partial,
           type,
@@ -199,20 +195,20 @@ describe('Kaydı yarım firmalar (e2e)', () => {
           sizeBytes: 1000,
           fileName: `${type}.pdf`,
           validUntil: type === 'K3_LICENSE' ? new Date(Date.now() + 365 * 86_400_000) : null,
-          createdAt: daysBeforeNoon(2),
+          createdAt,
         },
       });
-    }
+    await prisma.user.update({ where: { id: ids.partial }, data: { onboardingRemindedAt: daysBeforeNoon(3) } });
+    await upload('TRADE_REGISTRY', daysBeforeNoon(2));
     email.sent.length = 0;
     await reminders.sendDue(noon);
     await events.drain();
     const [again] = mails(emails.partial);
-    expect(again).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/kayit/arac', actionLabel: 'Aracımı ekle' });
-    expect(again.details?.[0]).toBe('Eksik: Araç (ruhsat ve plakalı fotoğraflar)');
+    expect(again).toMatchObject({ title: 'Firma kaydında eksikler var', path: '/firma-paneli/kayit/belgeler', actionLabel: 'Belgelerimi yükle' });
+    expect(again.details?.[0]).toBe('Eksik: K3 veya L1 yetki belgesi');
 
-    // Araç da yüklendi (incelemede): firmanın yapacağı bir şey kalmadı
-    await addApprovedVehicles(prisma, [companyIds.partial]);
-    await prisma.vehicle.updateMany({ where: { companyId: companyIds.partial }, data: { status: 'PENDING', createdAt: daysBeforeNoon(4) } });
+    // K3/L1 de yüklendi (incelemede): araç isteğe bağlı, firmanın yapacağı bir şey kalmadı
+    await upload('K3_LICENSE', daysBeforeNoon(4));
     await prisma.user.update({ where: { id: ids.partial }, data: { onboardingRemindedAt: daysBeforeNoon(5) } });
     email.sent.length = 0;
     await reminders.sendDue(noon);
@@ -240,6 +236,6 @@ describe('Kaydı yarım firmalar (e2e)', () => {
 
   it('firma panelinde zorunlu belge sayısı adım rehberi için döner', async () => {
     const res = await http().get('/v1/company/overview').set(auth('done')).expect(200);
-    expect(res.body.documents).toEqual({ requiredUploaded: 3, requiredTotal: 3 });
+    expect(res.body.documents).toEqual({ requiredUploaded: 2, requiredTotal: 2 });
   });
 });

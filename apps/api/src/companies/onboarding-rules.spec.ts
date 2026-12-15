@@ -66,29 +66,22 @@ describe('kaydı yarım firmanın eksikleri', () => {
     expect(onboardingMissing(null)).toEqual(['Firma bilgileri']);
   });
 
-  it('yalnızca vergi levhası onaylıysa kalan belgeler ve araç eksik', () => {
-    expect(onboardingMissing(company([{ type: 'TAX_CERTIFICATE', status: 'VERIFIED' }]))).toEqual([
-      'K3 yetki belgesi',
-      'Ticaret sicil gazetesi / faaliyet belgesi',
-      'Araç (ruhsat ve plakalı fotoğraflar)',
-    ]);
+  it('yalnızca vergi levhası onaylıysa yalnızca K3/L1 yetki belgesi eksik (ticaret sicil ve araç isteğe bağlı)', () => {
+    expect(onboardingMissing(company([{ type: 'TAX_CERTIFICATE', status: 'VERIFIED' }]))).toEqual(['K3 veya L1 yetki belgesi']);
   });
 
   it('incelemedeki belge eksik sayılmaz, reddedilen sayılır', () => {
     const docs = [
       { type: 'K3_LICENSE' as const, status: 'PENDING' as const },
-      { type: 'TAX_CERTIFICATE' as const, status: 'VERIFIED' as const },
-      { type: 'TRADE_REGISTRY' as const, status: 'REJECTED' as const },
+      { type: 'TAX_CERTIFICATE' as const, status: 'REJECTED' as const },
     ];
-    expect(onboardingMissing(company(docs, ['PENDING']))).toEqual(['Ticaret sicil gazetesi / faaliyet belgesi']);
-    expect(onboardingMissing(company([...docs, { type: 'TRADE_REGISTRY', status: 'PENDING' }], ['REJECTED']))).toEqual([
-      'Araç (ruhsat ve plakalı fotoğraflar)',
-    ]);
+    expect(onboardingMissing(company(docs))).toEqual(['Vergi levhası']);
+    expect(onboardingMissing(company([...docs, { type: 'TAX_CERTIFICATE', status: 'PENDING' }], ['REJECTED']))).toBeNull();
   });
 
   it('her şey yüklüyse ya da firma onaylı/reddedilmişse firmanın yapacağı bir şey yok', () => {
-    const all = (['K3_LICENSE', 'TAX_CERTIFICATE', 'TRADE_REGISTRY'] as const).map((type) => ({ type, status: 'PENDING' as const }));
-    expect(onboardingMissing(company(all, ['PENDING']))).toBeNull();
+    const all = (['K3_LICENSE', 'TAX_CERTIFICATE'] as const).map((type) => ({ type, status: 'PENDING' as const }));
+    expect(onboardingMissing(company(all))).toBeNull();
     expect(onboardingMissing(company([], [], 'VERIFIED'))).toBeNull();
     expect(onboardingMissing(company([], [], 'REJECTED'))).toBeNull();
   });
@@ -105,7 +98,7 @@ describe('kaydı yarım firmanın eksikleri', () => {
 describe('firma kayıt sihirbazı adımları (companySetup)', () => {
   const doc = (type: 'K3_LICENSE' | 'TAX_CERTIFICATE' | 'TRADE_REGISTRY', status: 'PENDING' | 'VERIFIED' | 'REJECTED' = 'PENDING') =>
     ({ type, status }) as never;
-  const allDocs = [doc('K3_LICENSE'), doc('TAX_CERTIFICATE'), doc('TRADE_REGISTRY')];
+  const allDocs = [doc('K3_LICENSE'), doc('TAX_CERTIFICATE')];
   const company = (over: Record<string, unknown> = {}) =>
     ({
       verificationStatus: 'PENDING',
@@ -126,7 +119,7 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     expect(setup.total).toBe(6);
     expect(setup.current).toBe('firma');
     expect(setup.canSubmit).toBe(false);
-    expect(setup.missingDocuments).toHaveLength(3);
+    expect(setup.missingDocuments).toHaveLength(2);
   });
 
   it('adımlar sırayla tamamlanır; tanıtım isteğe bağlıdır ve sıradaki adım sayılmaz', () => {
@@ -134,11 +127,12 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     const setup = companySetup(company({ serviceAreaSetAt: now }));
     expect(setup.current).toBe('belgeler');
     expect(setup.steps.find((s) => s.key === 'tanitim')?.optional).toBe(true);
+    expect(setup.steps.find((s) => s.key === 'arac')?.optional).toBe(true);
     expect(doneKeys(companySetup(company({ serviceAreaSetAt: now, description: '  ' })))).toEqual(['firma', 'bolge']);
     expect(doneKeys(companySetup(company({ serviceAreaSetAt: now, description: 'Yazı' })))).toEqual(['firma', 'bolge', 'tanitim']);
   });
 
-  it('reddedilen belge ve araç eksik sayılır', () => {
+  it('reddedilen belge eksik sayılır; araç isteğe bağlı, eksik sayılmaz', () => {
     const setup = companySetup(
       company({
         serviceAreaSetAt: now,
@@ -149,7 +143,7 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     expect(setup.missingDocuments.map((d) => d.type)).toEqual(['K3_LICENSE']);
     expect(setup.current).toBe('belgeler');
     expect(setup.status).toBe('INCOMPLETE');
-    expect(setup.missingForApproval).toEqual(['K3 yetki belgesi', 'Araç (ruhsat ve plakalı fotoğraflar)']);
+    expect(setup.missingForApproval).toEqual(['K3 veya L1 yetki belgesi']);
   });
 
   it('firma bilgisi ve bölge yeterli: belge/araç eksikken de onaya gönderilebilir', () => {
@@ -162,11 +156,15 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
     const sent = companySetup(company({ serviceAreaSetAt: now, reviewRequestedAt: now }));
     expect(sent.status).toBe('IN_REVIEW');
     expect(sent.canSubmit).toBe(false);
-    expect(sent.missingForApproval).toHaveLength(4);
+    expect(sent.missingForApproval).toHaveLength(2);
     expect(doneKeys(sent)).toEqual(['firma', 'bolge', 'onay']);
   });
 
-  it('zorunlular bitince onaya gönderilebilir; gönderince incelemede', () => {
+  it('zorunlular bitince onaya gönderilebilir (araçsız da); gönderince incelemede', () => {
+    const noVehicle = companySetup(company({ serviceAreaSetAt: now, documents: allDocs }));
+    expect(noVehicle.status).toBe('READY');
+    expect(noVehicle.current).toBe('onay');
+    expect(noVehicle.missingForApproval).toEqual([]);
     const ready = company({ serviceAreaSetAt: now, documents: allDocs, vehicles: [{ status: 'PENDING' }] });
     const setup = companySetup(ready);
     expect(setup.status).toBe('READY');
@@ -184,7 +182,7 @@ describe('firma kayıt sihirbazı adımları (companySetup)', () => {
   it('gönderdikten sonra belge silinirse başvuru incelemede kalır, eksik listesinde görünür', () => {
     const setup = companySetup(company({ serviceAreaSetAt: now, documents: allDocs.slice(1), vehicles: [{ status: 'PENDING' }], reviewRequestedAt: now }));
     expect(setup.status).toBe('IN_REVIEW');
-    expect(setup.missingForApproval).toEqual(['K3 yetki belgesi']);
+    expect(setup.missingForApproval).toEqual(['K3 veya L1 yetki belgesi']);
   });
 
   it('onaylı firma tamam; reddedilen firma gerekçeyi görür ve yeniden gönderebilir', () => {

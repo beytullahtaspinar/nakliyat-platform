@@ -13,7 +13,7 @@ import { CreateVehicleDto, CreateVehicleUploadDto, UpdateVehicleDto } from './dt
 export class CompanyVehiclesController {
   constructor(private readonly vehicles: CompanyVehiclesService) {}
 
-  /** Araçlar ve onaylı araç sayısı. Firma onayı için en az bir onaylı araç gerekir. */
+  /** Araçlar ve onaylı araç sayısı. Araç isteğe bağlı; firma onayı için gerekmez. */
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.vehicles.listOwn(user.id);

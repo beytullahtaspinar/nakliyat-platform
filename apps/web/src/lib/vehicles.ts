@@ -44,9 +44,6 @@ export const VEHICLE_STATES: Record<
   REJECTED: { label: "Reddedildi", tone: "danger" },
 };
 
-/** Firma onayını engelleyen eksik (yönetim) */
-export const VEHICLE_REQUIREMENT = "Onaylı araç (ruhsat ve plakalı fotoğraflar)";
-
 /** Türkiye plakası: il kodu (01-81), 1-3 harf, 2-5 rakam */
 export const PLATE_PATTERN = /^(0[1-9]|[1-7]\d|8[01])[A-Z]{1,3}\d{2,5}$/;
 

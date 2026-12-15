@@ -217,7 +217,7 @@ export class CompaniesService {
       select: { validUntil: true },
     });
     if (k3.length && k3.every((d) => isExpired(d.validUntil))) {
-      throw new ForbiddenException('K3 yetki belgenizin süresi dolmuş. Güncel belgeyi Belgeler sayfasından yükleyin.');
+      throw new ForbiddenException('K3/L1 yetki belgenizin süresi dolmuş. Güncel belgeyi Belgeler sayfasından yükleyin.');
     }
     return company;
   }

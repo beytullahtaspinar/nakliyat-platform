@@ -34,11 +34,13 @@ test("firma zorunlu belgelerini yükler", async ({ page, request }) => {
 
   await page.getByRole("navigation", { name: "Firma paneli" }).getByRole("link", { name: "Belgeler" }).click();
   await expect(page.getByRole("heading", { name: "Doğrulama belgeleri" })).toBeVisible();
-  await expect(page.getByText("0/3 zorunlu belge onaylandı.")).toBeVisible();
+  await expect(page.getByText("0/2 zorunlu belge onaylandı.")).toBeVisible();
 
   const section = (name: string) => page.getByRole("region", { name, exact: true });
 
-  const k3 = section("K3 yetki belgesi");
+  const k3 = section("K3 veya L1 yetki belgesi");
+  // Ticaret sicil artık isteğe bağlı
+  await expect(section("Ticaret sicil gazetesi / faaliyet belgesi").getByText("İsteğe bağlı")).toBeVisible();
   await k3.getByLabel(/^Dosya/).setInputFiles(PDF_PATH);
   // Tarih girilmeden yüklenmez
   await k3.getByRole("button", { name: "Yükle" }).click();
@@ -48,7 +50,7 @@ test("firma zorunlu belgelerini yükler", async ({ page, request }) => {
   await expect(k3.getByRole("link", { name: "belge.pdf" })).toBeVisible();
   await expect(k3.getByText("İnceleniyor").first()).toBeVisible();
 
-  for (const name of ["Vergi levhası", "Ticaret sicil gazetesi / faaliyet belgesi"]) {
+  for (const name of ["Vergi levhası"]) {
     const s = section(name);
     await s.getByLabel(/^Dosya/).setInputFiles(PDF_PATH);
     await s.getByRole("button", { name: "Yükle" }).click();

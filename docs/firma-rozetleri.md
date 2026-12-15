@@ -5,7 +5,7 @@ saklanmaz; her istekte güncel veriden hesaplanır, koşul sağlanmazsa kendili�
 
 | Rozet | Koşul |
 | --- | --- |
-| Belgeleri onaylı | Firma doğrulanmış; K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı onaylı; K3 süresi geçerli. Yönetimin elle onayladığı firmada sisteme hiç yüklenmemiş belge onaylı sayılır; süresi dolmuş onaylı belge sayılmaz |
+| Belgeleri onaylı | Firma doğrulanmış; K3 veya L1 yetki belgesi ve vergi levhası onaylı; yetki belgesinin süresi geçerli. Yönetimin elle onayladığı firmada sisteme hiç yüklenmemiş belge onaylı sayılır; süresi dolmuş onaylı belge sayılmaz |
 | Hızlı yanıt | Son 90 günde en az 5 teklif; talebin yayına girmesinden teklife kadar geçen ortanca süre ≤ 3 saat |
 | Yüksek puanlı | Yayındaki en az 5 yorumda ortalama ≥ 4,5 |
 

@@ -374,9 +374,9 @@ export default async function CompanyPage({ params }: Props) {
           <section>
             <h2 className="text-2xl font-semibold">Neden doğrulanmış?</h2>
             <p className="mt-3 text-zinc-700">
-              Firmanın K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı ekibimiz tarafından kontrol edildi
+              Firmanın K3 veya L1 yetki belgesi ve vergi levhası ekibimiz tarafından kontrol edildi
               {company.verifiedAt && ` (${new Date(company.verifiedAt).toLocaleDateString("tr-TR", { month: "long", year: "numeric", timeZone: "Europe/Istanbul" })})`}
-              . K3 belgesinin süresi dolarsa firma yeni teklif veremez.
+              . Yetki belgesinin süresi dolarsa firma yeni teklif veremez.
             </p>
           </section>
 

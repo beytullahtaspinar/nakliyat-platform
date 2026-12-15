@@ -61,7 +61,7 @@ const BENEFITS = [
   {
     icon: ShieldCheckIcon,
     title: "Doğrulanmış firmalar",
-    text: "Teklif veren her firmanın K3 yetki belgesi ve firma bilgileri incelenir.",
+    text: "Teklif veren her firmanın K3 veya L1 yetki belgesi ve firma bilgileri incelenir.",
   },
   {
     icon: WalletIcon,
@@ -129,7 +129,7 @@ function homeFaq(year: number, twoPlusOne: { min: number; max: number }): FaqIte
     {
       question: "Platformdaki nakliyat firmaları nasıl doğrulanıyor?",
       answer:
-        "Her firmanın K3 yetki belgesi, vergi levhası, ticaret sicil kaydı ve taşımada kullandığı araçlar yayına alınmadan önce incelenir. K3 belgesinin süresi dolan firma teklif veremez.",
+        "Her firmanın K3 veya L1 yetki belgesi ve vergi levhası, eklediyse taşımada kullandığı araçlar yayına alınmadan önce incelenir. Yetki belgesinin süresi dolan firma teklif veremez.",
     },
     {
       question: "Teklifi kabul ettikten sonra ne oluyor?",

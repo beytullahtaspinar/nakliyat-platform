@@ -237,7 +237,7 @@ model CompanyDocument {
   sizeBytes  Int
   /// Firmanın yüklediği dosyanın adı (yalnızca gösterim için)
   fileName   String              @db.VarChar(200)
-  /// Belgenin geçerlilik bitişi (K3 için zorunlu)
+  /// Belgenin geçerlilik bitişi (K3_LICENSE için zorunlu; bu tür K3 ya da L1 yetki belgesini kapsar)
   validUntil DateTime?           @db.Date
   status     VerificationStatus  @default(PENDING)
   reviewNote String?             @db.VarChar(500)
@@ -305,7 +305,7 @@ enum VehicleFileKind {
   REAR
 }
 
-/// Firmanın aracı. Firma onayı için en az bir onaylı araç gerekir: yönetici ruhsattaki plakayı fotoğraflardaki
+/// Firmanın aracı (isteğe bağlı; firma onayı için gerekmez, onaylı araç sayısı müşteriye gösterilir): yönetici ruhsattaki plakayı fotoğraflardaki
 /// plakayla karşılaştırıp onaylar ya da gerekçeyle reddeder. Kurallar: media/vehicle-rules.ts
 model Vehicle {
   id            String               @id @default(cuid())

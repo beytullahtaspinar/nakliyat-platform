@@ -44,13 +44,14 @@ export async function uploadVehicle(request: APIRequestContext, token: string, p
 }
 
 /**
- * Firmanın zorunlu üç belgesini ve bir aracını API üzerinden yükler (yönetim testleri için).
+ * Firmanın zorunlu iki belgesini (K3/L1 yetki belgesi, vergi levhası) ve bir aracını API üzerinden yükler
+ * (yönetim testleri için; araç isteğe bağlı, teklif kartındaki onaylı araç sayısı için eklenir).
  * only: yalnızca bu belgeler yüklenir, araç eklenmez (kaydı yarım firma testleri)
  */
 export async function uploadRequiredDocuments(request: APIRequestContext, token: string, only?: string[]) {
   const pdf = readFileSync(PDF_PATH);
   const headers = { Authorization: `Bearer ${token}` };
-  for (const type of only ?? ["K3_LICENSE", "TAX_CERTIFICATE", "TRADE_REGISTRY"]) {
+  for (const type of only ?? ["K3_LICENSE", "TAX_CERTIFICATE"]) {
     const ticket = await request.post(`${API}/company/documents/uploads`, {
       headers,
       data: { mimeType: "application/pdf", sizeBytes: pdf.length },

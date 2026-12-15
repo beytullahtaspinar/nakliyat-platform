@@ -72,7 +72,7 @@ Başka bir müşterinin talebine erişim 404 döner (talep kimliği tahminiyle b
 |---|---|---|---|---|
 | ✅ | POST · GET | `/company/profile` | Firma | Firma profilini oluştur / görüntüle (vergi no benzersiz) |
 | ✅ | PATCH | `/company/profile` | Firma | Profili güncelle. Unvan, vergi no veya K3 no değişirse firma yeniden doğrulamaya düşer. |
-| ✅ | GET · POST · DELETE | `/company/documents`, `/company/documents/uploads` | Firma | Doğrulama belgeleri: K3 (geçerlilik tarihiyle), vergi levhası, ticaret sicil zorunlu; sigorta ve ek belge isteğe bağlı. PDF/JPG/PNG/WebP, en fazla 10 MB. Yükleme akışı talep medyasıyla aynı (docs/dosya-yukleme.md). Onaylı belge silinmez, yenisi onaylanınca yerini alır. |
+| ✅ | GET · POST · DELETE | `/company/documents`, `/company/documents/uploads` | Firma | Doğrulama belgeleri: K3 veya L1 yetki belgesi (`K3_LICENSE`, geçerlilik tarihiyle) ve vergi levhası zorunlu; ticaret sicil, sigorta ve ek belge isteğe bağlı. PDF/JPG/PNG/WebP, en fazla 10 MB. Yükleme akışı talep medyasıyla aynı (docs/dosya-yukleme.md). Onaylı belge silinmez, yenisi onaylanınca yerini alır. |
 | ✅ | GET · GET | `/company/requests`, `/company/requests/:id` | Firma | Hizmet bölgesindeki açık talepler. Müşteri adı ve açık adres gizli. Süzgeç: `quoted=yes\|no`, `city=34` |
 | ✅ | POST | `/company/requests/:id/quotes` | Doğrulanmış firma | Teklif ver (talep başına bir teklif, yalnızca hizmet bölgesindeki taleplere). Kredi sistemi açıksa teklif kredisi aynı işlemde düşer; bakiye yetmezse 409 ve teklif oluşmaz ([kredi.md](kredi.md)) |
 | ✅ | PATCH | `/company/quotes/:id` | Firma | Bekleyen teklifi güncelle. Her fiyat değişikliği geçmişe kaydedilir. |

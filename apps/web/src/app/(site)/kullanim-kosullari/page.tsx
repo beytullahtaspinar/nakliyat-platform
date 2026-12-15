@@ -84,7 +84,7 @@ export default function TermsPage() {
           Taşımanın yapılması, eşyanın korunması, hasar ve kayıplar, sigorta ve ödemeler firmanın sorumluluğundadır.
         </li>
         <li>
-          Platform, firmaların K3 yetki belgesini, vergi levhasını ve ticaret sicil kaydını kontrol eder. Bu kontrol,
+          Platform, firmaların K3 veya L1 yetki belgesini ve vergi levhasını kontrol eder. Bu kontrol,
           belgelerin yüklendiği tarihteki görünümüne dayanır; firmanın her taşımadaki hizmet kalitesinin garantisi
           değildir.
         </li>
@@ -131,11 +131,11 @@ export default function TermsPage() {
       <h3>Belgeler ve doğrulama</h3>
       <ul>
         <li>
-          Firma, geçerli bir K3 yetki belgesine, vergi levhasına ve ticaret sicil kaydına sahip olmalı; bunları ve
+          Firma, geçerli bir K3 veya L1 yetki belgesine ve vergi levhasına sahip olmalı; bunları ve
           değişikliklerini Platforma eksiksiz ve güncel olarak yüklemelidir.
         </li>
         <li>
-          Zorunlu belgeler onaylanmadan firma onaylanmaz ve teklif veremez. K3 belgesinin süresi dolduğunda yeni
+          Zorunlu belgeler onaylanmadan firma onaylanmaz ve teklif veremez. Yetki belgesinin süresi dolduğunda yeni
           belge onaylanana kadar teklif verme durdurulur.
         </li>
         <li>

@@ -353,7 +353,7 @@ export type CompanyVehicle = {
   files: { kind: VehicleFileKind; fileName: string; mimeType: string; sizeBytes: number; url: string }[];
 };
 
-/** Firma onayı için en az bir onaylı araç gerekir */
+/** Araçlar isteğe bağlı; onaylı araç sayısı müşteriye güven işareti olarak gösterilir */
 export type CompanyVehicleSummary = { vehicles: CompanyVehicle[]; verifiedCount: number };
 
 /** Dosya yükleme adresi: dosya bu adrese PUT ile gönderilir */

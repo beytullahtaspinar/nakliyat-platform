@@ -46,7 +46,7 @@ export default function DocumentsScreen() {
           Belgeler
         </AppText>
         <AppText style={{ color: colors.zinc600 }}>
-          Teklif verebilmek için üç zorunlu belgeyi yükle. Ekibimiz belgeleri resmî kayıtlarla karşılaştırır. Belgelerini yalnızca sen ve
+          Teklif verebilmek için iki zorunlu belgeyi yükle: K3 veya L1 yetki belgesi ve vergi levhası. Ekibimiz belgeleri resmî kayıtlarla karşılaştırır. Belgelerini yalnızca sen ve
           platform yöneticileri görebilir.
         </AppText>
         {data ? (

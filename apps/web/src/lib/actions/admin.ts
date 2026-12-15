@@ -35,7 +35,7 @@ export async function verifyCompany(companyId: string): Promise<AdminActionState
   return sendVerify(companyId, {});
 }
 
-/** Zorunlu belge ya da onaylı araç eksikken onay: gerekçe karar geçmişine yazılır, firmaya gösterilmez. */
+/** Zorunlu belge eksikken onay: gerekçe karar geçmişine yazılır, firmaya gösterilmez. */
 export async function verifyCompanyWithOverride(
   companyId: string,
   _prev: AdminActionState,

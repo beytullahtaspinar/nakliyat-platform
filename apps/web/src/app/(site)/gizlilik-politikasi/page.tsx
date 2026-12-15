@@ -92,7 +92,7 @@ export default function PrivacyPage() {
           gösterilir; herkese açık bir adreste yayınlanmaz.
         </li>
         <li>
-          Firma belgeleri (K3, vergi levhası, ticaret sicil, sigorta vb.) yalnızca firma sahibi ve doğrulama yapan
+          Firma belgeleri (K3/L1 yetki belgesi, vergi levhası, ticaret sicil, sigorta vb.) yalnızca firma sahibi ve doğrulama yapan
           yetkili ekibimiz tarafından görülebilir.
         </li>
         <li>

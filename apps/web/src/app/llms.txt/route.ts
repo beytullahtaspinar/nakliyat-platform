@@ -30,7 +30,7 @@ const INTRO = `# evdenevenakliyat.app
 
 ## Firma doğrulama
 
-Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı istenir. Belgeler tek tek incelenir; zorunlu belgeleri onaylanmayan ya da K3 belgesinin süresi dolan firma teklif veremez.
+Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 veya L1 yetki belgesi ile vergi levhası istenir. Belgeler tek tek incelenir; zorunlu belgeleri onaylanmayan ya da yetki belgesinin süresi dolan firma teklif veremez.
 
 ## Gizlilik
 

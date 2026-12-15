@@ -61,8 +61,8 @@ export function CompanySetupScreen({ onCreated }: { onCreated: () => void }) {
   return (
     <PanelScreen title="Firma bilgileri" form>
       <AppText style={{ color: colors.zinc600 }}>
-        Firmanı kaydet; ardından K3 yetki belgeni, vergi levhanı, ticaret sicil belgeni ve yetki belgene kayıtlı aracının ruhsatıyla
-        fotoğraflarını yükle. Yönetim onaylayınca bölgendeki taleplere teklif verebilirsin.
+        Firmanı kaydet; ardından K3 veya L1 yetki belgeni ve vergi levhanı yükle. İstersen yetki belgene kayıtlı aracının
+        ruhsatıyla fotoğraflarını da ekle. Yönetim onaylayınca bölgendeki taleplere teklif verebilirsin.
       </AppText>
       <Field label="Ticari unvan" placeholder="Vergi levhasındaki unvan" value={legalName} onChangeText={setLegalName} maxLength={200} />
       <Field label="Görünen ad" placeholder="Müşterilerin göreceği ad" value={displayName} onChangeText={setDisplayName} maxLength={80} />
@@ -74,7 +74,7 @@ export function CompanySetupScreen({ onCreated }: { onCreated: () => void }) {
         keyboardType="number-pad"
         maxLength={11}
       />
-      <Field label="K3 yetki belgesi no (isteğe bağlı)" placeholder="K3.34.123456" value={k3} onChangeText={setK3} autoCapitalize="characters" maxLength={50} />
+      <Field label="K3/L1 yetki belgesi no (isteğe bağlı)" placeholder="K3.34.123456" value={k3} onChangeText={setK3} autoCapitalize="characters" maxLength={50} />
       <SelectField label="Merkez il" value={cityCode} options={options} onChange={setCityCode} placeholder="İl seç" searchable />
       <View style={{ gap: 4 }}>
         <MultiSelectField

@@ -25,9 +25,9 @@ export default async function CompanyVehiclesPage() {
         description="K3 ya da L1 yetki belgene kayıtlı araçların. Ruhsat ve fotoğrafları yalnızca sen ve platform yöneticileri görebilir."
       />
       <Card className="p-6">
-        <h2 className="text-lg font-semibold">Firma doğrulaması için araç</h2>
+        <h2 className="text-lg font-semibold">Araçların (isteğe bağlı)</h2>
         <p className="mt-1 text-sm text-zinc-600">
-          Firmanın onaylanması için yetki belgene kayıtlı en az bir aracın olmalı. Aracın ruhsatını ve plakası okunacak
+          Araç eklemek isteğe bağlı; firman araçsız da onaylanır. Onaylı aracın sayısı müşterilere teklifinde güven işareti olarak gösterilir. Aracın ruhsatını ve plakası okunacak
           şekilde önden, yandan ve arkadan çekilmiş üç fotoğrafını yükle. Ekibimiz ruhsattaki plakayı fotoğraflardaki
           plakayla karşılaştırıp onaylar.
         </p>

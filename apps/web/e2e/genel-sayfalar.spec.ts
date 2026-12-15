@@ -195,7 +195,7 @@ test("tanıtım sayfaları menüden ve altbilgiden açılır, yapısal veri içe
 
   await footer.getByRole("link", { name: "Neden katılmalı?" }).click();
   await expect(page).toHaveURL(/\/firmalar-icin$/);
-  await expect(page.getByRole("heading", { name: "K3 yetki belgesi", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "K3 veya L1 yetki belgesi", exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: /Firma olarak katıl/ }).first()).toHaveAttribute(
     "href",
     "/kayit?rol=firma",

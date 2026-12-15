@@ -106,7 +106,7 @@ const COMMON_QUOTE_FAQ: FaqItem = {
 const COMMON_TRUST_FAQ: FaqItem = {
   question: "Firmalar nasıl doğrulanıyor?",
   answer:
-    "Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı istenir. Belgeleri onaylanmayan ya da K3 belgesinin süresi dolan firma teklif veremez. Yorumları yalnızca o firmayla platform üzerinden taşınan müşteriler yazabilir.",
+    "Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 veya L1 yetki belgesi ile vergi levhası istenir. Belgeleri onaylanmayan ya da yetki belgesinin süresi dolan firma teklif veremez. Yorumları yalnızca o firmayla platform üzerinden taşınan müşteriler yazabilir.",
 };
 
 const PAGES: Record<ServicePageSlug, ServicePage> = {

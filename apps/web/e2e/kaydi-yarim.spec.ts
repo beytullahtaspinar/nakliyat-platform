@@ -112,14 +112,14 @@ test("firma bilgisi girilmiş ama yalnızca vergi levhası yüklenmiş firma eks
   await expect(page).toHaveURL(/\/yonetim$/);
   await page.goto(`/yonetim/kullanicilar?rol=kaydi-yarim&ara=${encodeURIComponent(fullName)}`);
   const row = page.getByRole("row", { name: new RegExp(fullName) });
-  await expect(row.getByText("Eksik: K3 yetki belgesi, Ticaret sicil gazetesi / faaliyet belgesi, Araç (ruhsat ve plakalı fotoğraflar)")).toBeVisible();
+  await expect(row.getByText("Eksik: K3 veya L1 yetki belgesi", { exact: true })).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);
   await shot(page, "4-yonetim-eksik-belgeli-liste", project);
 
   await row.getByRole("link", { name: fullName, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Kaydı yarım kaldı: 3 eksik" })).toBeVisible();
-  await expect(page.getByText(/Firmanızın onaylanıp taleplere teklif verebilmesi için şunlar eksik: K3 yetki belgesi/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kaydı yarım kaldı: 1 eksik" })).toBeVisible();
+  await expect(page.getByText(/Firmanızın onaylanıp taleplere teklif verebilmesi için şunlar eksik: K3 veya L1 yetki belgesi/)).toBeVisible();
   await page.getByRole("button", { name: "Hatırlatma gönder" }).click();
   await expect(page.getByText("Hatırlatma gönderildi")).toBeVisible();
   await expectAccessible(page);

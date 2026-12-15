@@ -81,10 +81,10 @@ describe('Firma kayıt sihirbazı (e2e)', () => {
     expect(doneKeys(await setup())).toEqual(['firma', 'bolge']);
   });
 
-  it('belge ve araç eksikken onaya gönderilebilir gösterilir; eksikler listelenir; tanıtım yazısı isteğe bağlı', async () => {
+  it('belge eksikken onaya gönderilebilir gösterilir; eksikler listelenir; tanıtım yazısı isteğe bağlı', async () => {
     const incomplete = await setup();
     expect(incomplete).toMatchObject({ status: 'INCOMPLETE', current: 'belgeler', canSubmit: true });
-    expect(incomplete.missingForApproval).toHaveLength(4);
+    expect(incomplete.missingForApproval).toEqual(['K3 veya L1 yetki belgesi', 'Vergi levhası']);
     await addApprovedDocuments(prisma, [companyId]);
     const ready = await setup();
     expect(ready).toMatchObject({ status: 'READY', current: 'onay', canSubmit: true });
@@ -124,12 +124,12 @@ describe('Firma kayıt sihirbazı (e2e)', () => {
   it('belgesiz ve araçsız firma onaya gönderir; eksikler kayda yazılır, yönetim gerekçesiz onaylayamaz', async () => {
     const sent = await http().post('/v1/company/setup/submit').set(auth('legacy')).expect(200);
     expect(sent.body).toMatchObject({ status: 'IN_REVIEW', canSubmit: false });
-    expect(sent.body.missingForApproval).toEqual(expect.arrayContaining(['K3 yetki belgesi', 'Araç (ruhsat ve plakalı fotoğraflar)']));
+    expect(sent.body.missingForApproval).toEqual(['K3 veya L1 yetki belgesi', 'Vergi levhası']);
 
     const company = await prisma.company.findFirstOrThrow({ where: { owner: { phone: phones.legacy } } });
     expect(company.reviewRequestedAt).not.toBeNull();
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: 'company.review_requested', entityId: company.id } });
-    expect((log.details as { missing: string[] }).missing).toHaveLength(4);
+    expect((log.details as { missing: string[] }).missing).toHaveLength(2);
 
     // Mevcut onay kuralı değişmedi: eksik varken gerekçesiz onay 409
     await http().post(`/v1/admin/companies/${company.id}/verify`).set(auth('admin')).send({}).expect(409);
