@@ -3,14 +3,15 @@ import { openWebPage } from '@/lib/legal';
 
 /**
  * Kredi yükleme uygulamada yapılmaz (dijital ürün): ödeme sitede, /firma-paneli/kredi'de.
+ * Uygulama siteye "Kredi yükle" bağlantısı ve kampanya kademelerini gösterir.
  *
- * - Android: siteye "Kredi yükle" bağlantısı ve kampanya kademeleri gösterilir. Google Play Türkiye'de
- *   31 Aralık 2026'dan itibaren harici web bağlantısına izin veriyor; Play Console'da ilgili programa
- *   kayıt ve bildirilen ücret gerekir (docs/kredi.md, "Mobil uygulama ve mağaza kuralları").
- * - iOS: App Store 3.1.1 Türkiye mağazasında uygulama içi satın alma dışındaki ödemeye bağlantı ya da
- *   çağrı yasak. Bu yüzden iOS'ta yalnızca bakiye ve hareketler görünür; yükleme/kampanya metni yok.
+ * Karar (Beytullah, 2026-12-15): Android ve iOS'ta açık.
+ * - Android: Google Play Türkiye'de 31 Aralık 2026'dan itibaren harici web bağlantısına izin veriyor;
+ *   Play Console'da programa kayıt ve bildirilen ücret gerekir.
+ * - iOS: App Store 3.1.1 Türkiye mağazasında harici ödemeye bağlantıyı yasaklıyor; inceleme reddederse
+ *   burayı `Platform.OS === 'android'` yapmak yeterli (docs/kredi.md).
  */
-export const CAN_LINK_TO_TOPUP = Platform.OS === 'android';
+export const CAN_LINK_TO_TOPUP = Platform.OS === 'android' || Platform.OS === 'ios';
 
 /** Sitedeki kredi sayfası (tarayıcıda açılır; firma orada giriş yapar) */
 export const openTopupPage = () => openWebPage('/firma-paneli/kredi');

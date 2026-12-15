@@ -23,8 +23,8 @@ const TYPE_LABELS: Record<CreditTransactionType, string> = {
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('tr-TR')}`;
 
 /**
- * Kredi bakiyesi, teklif ücretleri ve hareketler. Ödeme uygulamada alınmaz; Android'de siteye
- * "Kredi yükle" bağlantısı ve kampanya kademeleri görünür, iOS'ta görünmez (lib/topup.ts).
+ * Kredi bakiyesi, teklif ücretleri ve hareketler. Ödeme uygulamada alınmaz; siteye
+ * "Kredi yükle" bağlantısı ve kampanya kademeleri görünür (lib/topup.ts).
  */
 export default function CreditsScreen() {
   const { data: summary, error, reload } = useApi<CompanyCreditSummary>('/company/credits');

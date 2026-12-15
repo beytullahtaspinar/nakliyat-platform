@@ -307,10 +307,7 @@ function StepButton({ icon, label, disabled, onPress }: { icon: 'add' | 'remove'
   );
 }
 
-/**
- * Sunucunun "Kredi yükledikten sonra tekrar deneyin" iletisi iOS'ta gösterilmez: App Store kuralı gereği
- * uygulama dijital ürün satın almaya yönlendirmez (3.1.1). Android'de yanında "Kredi yükle" bağlantısı çıkar.
- */
+/** Sunucunun uzun "kredi yetersiz" iletisi kısaltılır; yanında "Kredi yükle" bağlantısı çıkar (lib/topup.ts) */
 function quoteError(message: string) {
   return /kredi/i.test(message) && /yetersiz/i.test(message) ? 'Bakiyen bu teklif için yetmiyor.' : message;
 }

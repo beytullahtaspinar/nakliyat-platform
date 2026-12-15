@@ -59,10 +59,10 @@ Faz 2: havale/EFT ile yükleme (bildirim + yönetim onayı). Faz 3: iyzico ile k
 
 ## Mobil uygulama ve mağaza kuralları
 
-Kredi uygulamada satılmaz (dijital ürün; uygulama içi satın alma yok). Ödeme sitede alınır. Uygulamanın gösterdikleri `apps/mobile/src/lib/topup.ts`'teki `CAN_LINK_TO_TOPUP` ile belirlenir:
+Kredi uygulamada satılmaz (dijital ürün; uygulama içi satın alma yok). Ödeme sitede alınır. Pano'da bakiye kartı, Kredi ekranında "Kredi yükle" düğmesi ve kampanya kademeleri, teklif ekranında bakiye yetmezse "Kredi yükle" bağlantısı görünür; hepsi tarayıcıda `/firma-paneli/kredi`'yi açar. Açık olduğu platformlar `apps/mobile/src/lib/topup.ts`'teki `CAN_LINK_TO_TOPUP` ile belirlenir. **Karar (2026-12-15): Android ve iOS'ta açık.**
 
-- **Android**: Pano'da bakiye kartı, Kredi ekranında "Kredi yükle" düğmesi ve kampanya kademeleri, teklif ekranında bakiye yetmezse "Kredi yükle" bağlantısı; hepsi tarayıcıda `/firma-paneli/kredi`'yi açar. Google Play Türkiye'de 31 Aralık 2026'dan itibaren harici web bağlantısına izin veriyor; bunun için Play Console'da harici teklif/ödeme programına kayıt ve programın bildirdiği hizmet ücreti gerekir. Kayıt olmadan bağlantı içeren sürüm reddedilebilir.
-- **iOS**: App Store 3.1.1 Türkiye mağazasında uygulama içi satın alma dışındaki ödemeye düğme, bağlantı ya da yönlendiren metin yasak (ABD mağazası istisnası Türkiye'ye uygulanmaz). iOS'ta yalnızca bakiye, teklif ücretleri ve hareketler görünür; yükleme ve kampanya metni yoktur. Firmalar siteden ya da e-posta/SMS duyurularından yükler (uygulama dışı iletişim serbest).
+- **Android**: Google Play Türkiye'de 31 Aralık 2026'dan itibaren harici web bağlantısına izin veriyor; Play Console'da harici teklif/ödeme programına kayıt ve programın bildirdiği hizmet ücreti gerekir. Kayıt olmadan bağlantı içeren sürüm reddedilebilir.
+- **iOS**: App Store 3.1.1 Türkiye mağazasında uygulama içi satın alma dışındaki ödemeye düğme, bağlantı ya da yönlendiren metni yasaklıyor (ABD mağazası istisnası Türkiye'ye uygulanmaz); inceleme reddedebilir. Reddedilirse `CAN_LINK_TO_TOPUP`'ı `Platform.OS === 'android'` yapıp yeniden derlemek yeterli: iOS'ta yalnız bakiye ve hareketler kalır.
 
 ## Ekranlar
 
