@@ -1,13 +1,15 @@
 import type { CompanyRequest, Paginated } from '@nakliyat/api-client';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { EmptyState, PanelScreen } from '@/components/panel';
+import { EmptyState, LoadState, PanelScreen } from '@/components/panel';
 import { VerifyBanner } from '@/components/verify-sheet';
-import { AppText, Badge, Button, Notice, Segmented } from '@/components/ui';
+import { AppText, Badge, Button, Segmented } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { distanceText, homeTypeLabel, quoteBadgeText, QUOTE_STATUS, requestFlags, route } from '@/lib/requests';
 import { useApi } from '@/lib/use-api';
+import { WEB_ORIGIN } from '@/lib/variant';
 import { colors } from '@/theme';
 
 const FILTERS = [
@@ -19,7 +21,7 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]['value'];
 
 const EMPTY: Record<Filter, { title: string; text: string }> = {
-  no: { title: 'Yeni talep yok', text: 'Hizmet verdiğin illerde teklif vermediğin açık talep kalmadı.' },
+  no: { title: 'Yeni talep yok', text: 'Hizmet verdiğin illerde teklif vermediğin talep kalmadı. Yeni talep gelince bildirim alırsın. Daha çok talep için hizmet illerini artırabilirsin.' },
   yes: { title: 'Henüz teklif vermedin', text: 'Teklif verdiğin açık talepler burada görünür.' },
   all: { title: 'Açık talep yok', text: 'Hizmet verdiğin illerde şu an açık talep bulunmuyor.' },
 };
@@ -29,7 +31,7 @@ const LIMIT = 50;
 /** Sitedeki /firma-paneli/talepler: hizmet bölgesindeki açık talepler, taşınma tarihine göre */
 export default function RequestsScreen() {
   const [filter, setFilter] = useState<Filter>('no');
-  const { data, error, reload } = useApi<Paginated<CompanyRequest>>(
+  const { data, error, loading, reload } = useApi<Paginated<CompanyRequest>>(
     `/company/requests?limit=${LIMIT}${filter === 'all' ? '' : `&quoted=${filter}`}`,
   );
 
@@ -37,10 +39,18 @@ export default function RequestsScreen() {
     <PanelScreen title="Gelen talepler" onRefresh={reload}>
       <VerifyBanner />
       <Segmented options={FILTERS} value={filter} onChange={setFilter} />
-      {error ? <Notice>{error}</Notice> : null}
+      <LoadState loading={loading} error={error} hasData={data !== null} onRetry={() => void reload()} />
       {data ? (
         data.items.length === 0 ? (
-          <EmptyState {...EMPTY[filter]} />
+          <EmptyState
+            {...EMPTY[filter]}
+            icon="file-tray-outline"
+            action={
+              filter === 'no'
+                ? { label: 'Hizmet illerimi gör', onPress: () => void Linking.openURL(`${WEB_ORIGIN}/firma-paneli/profil`) }
+                : { label: 'Yeni taleplere dön', onPress: () => setFilter('no') }
+            }
+          />
         ) : (
           <>
             {data.items.map((r) => (
@@ -77,7 +87,7 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
       })}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <AppText weight="semibold" style={{ flex: 1, fontSize: 16 }}>
+        <AppText weight="semibold" style={{ flex: 1, fontSize: 17, lineHeight: 24 }}>
           {route(r)}
         </AppText>
         {r.myQuote ? (
@@ -88,7 +98,7 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
           <Badge tone="accent">Yeni</Badge>
         )}
       </View>
-      <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>{facts.join(' · ')}</AppText>
+      <AppText style={{ color: colors.zinc600 }}>{facts.join(' · ')}</AppText>
       {flags.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {flags.map((f) => (
@@ -98,7 +108,7 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
           ))}
         </View>
       ) : null}
-      <AppText style={{ color: colors.zinc500, fontSize: 13, lineHeight: 18 }}>
+      <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
         {r.quoteCount === 0 ? 'Henüz teklif veren yok' : `${r.quoteCount} firma teklif verdi`}
         {r.quoteLimit ? ` · en fazla ${r.quoteLimit}` : ''}
       </AppText>

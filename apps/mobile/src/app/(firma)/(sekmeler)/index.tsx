@@ -1,10 +1,12 @@
-import type { CompanyCreditSummary, CompanyOverview } from '@nakliyat/api-client';
-import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { CompanyCreditSummary, CompanyOverview, UnreadMessages } from '@nakliyat/api-client';
+import { router, type Href } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
-import { PanelScreen } from '@/components/panel';
+import { LoadState, PanelScreen } from '@/components/panel';
 import { PushPrompt } from '@/components/push-prompt';
 import { VerifyBanner } from '@/components/verify-sheet';
-import { AppText, Card, Notice } from '@/components/ui';
+import { AppText, Card } from '@/components/ui';
 import { formatTry } from '@/lib/format';
 import { formatCredits } from '@/lib/requests';
 import { CAN_LINK_TO_TOPUP } from '@/lib/topup';
@@ -13,16 +15,18 @@ import { colors } from '@/theme';
 
 /** Firma panosu: sitedeki /firma-paneli özetinin mobil karşılığı */
 export default function CompanyHome() {
-  const { data, error, reload } = useApi<CompanyOverview>('/company/overview');
+  const { data, error, loading, reload } = useApi<CompanyOverview>('/company/overview');
   const { data: credits, reload: reloadCredits } = useApi<CompanyCreditSummary>('/company/credits');
+  const { data: unread, reload: reloadUnread } = useApi<UnreadMessages>('/messages/unread');
   const showCredits = credits ? credits.enabled || credits.balance > 0 : false;
   const low = credits ? credits.enabled && credits.balance < credits.lowBalanceThreshold : false;
 
   return (
-    <PanelScreen title="Pano" onRefresh={() => Promise.all([reload(), reloadCredits()])}>
+    <PanelScreen title="Pano" onRefresh={() => Promise.all([reload(), reloadCredits(), reloadUnread()])}>
       <VerifyBanner />
+      <LoadState loading={loading} error={error} hasData={data !== null} onRetry={() => void reload()} />
+      {data ? <TodoCard overview={data} unread={unread?.total ?? 0} lowCredits={low} /> : null}
       <PushPrompt text="Yeni talep geldiğinde ve müşteri mesaj yazdığında telefonuna bildirim düşsün." />
-      {error ? <Notice>{error}</Notice> : null}
       {data ? (
         <>
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -87,6 +91,63 @@ export default function CompanyHome() {
   );
 }
 
+type IconName = ComponentProps<typeof Ionicons>['name'];
+type Todo = { key: string; icon: IconName; text: string; to: Href; main?: boolean };
+
+/**
+ * Panonun en üstündeki "Şimdi yap" kartı: rakamları yorumlamak yerine yapılacak işi tek dokunuşla açar.
+ * Yeni talep varsa ilk satır turuncu ana düğmedir; hiçbir şey yoksa ne zaman haber verileceğini söyler.
+ */
+function TodoCard({ overview: o, unread, lowCredits }: { overview: CompanyOverview; unread: number; lowCredits: boolean }) {
+  const todos: Todo[] = [];
+  if (o.requests.notQuoted > 0)
+    todos.push({ key: 'talep', icon: 'paper-plane', text: `${o.requests.notQuoted} yeni talebe teklif ver`, to: '/talepler', main: true });
+  if (unread > 0) todos.push({ key: 'mesaj', icon: 'chatbubbles', text: `${unread} okunmamış mesajı oku`, to: '/isler' });
+  if (o.bookings.next7Days > 0) todos.push({ key: 'is', icon: 'calendar', text: `7 gün içinde ${o.bookings.next7Days} taşıman var`, to: '/takvim' });
+  if (lowCredits) todos.push({ key: 'kredi', icon: 'wallet', text: 'Kredin azaldı, bakiyene bak', to: '/kredi' });
+
+  return (
+    <View style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.zinc200, padding: 16, gap: 12 }}>
+      <AppText weight="bold" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24 }}>
+        Şimdi yap
+      </AppText>
+      {todos.length === 0 ? (
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <Ionicons name="checkmark-circle" size={28} color={colors.green700} />
+          <AppText style={{ flex: 1, color: colors.zinc600 }}>
+            Şu an bekleyen işin yok. Hizmet verdiğin illerde yeni talep gelince burada ve bildirimde görürsün.
+          </AppText>
+        </View>
+      ) : (
+        todos.map((t) => (
+          <Pressable
+            key={t.key}
+            accessibilityRole="button"
+            accessibilityLabel={t.text}
+            onPress={() => router.navigate(t.to)}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              minHeight: 60,
+              paddingHorizontal: 16,
+              borderRadius: 12,
+              backgroundColor: t.main ? colors.accent500 : pressed ? colors.zinc100 : colors.brand50,
+              opacity: pressed && t.main ? 0.85 : 1,
+            })}
+          >
+            <Ionicons name={t.icon} size={24} color={t.main ? colors.brand900 : colors.brand700} />
+            <AppText weight="semibold" style={{ flex: 1, fontSize: 17, color: t.main ? colors.brand900 : colors.brand700 }}>
+              {t.text}
+            </AppText>
+            <Ionicons name="chevron-forward" size={22} color={t.main ? colors.brand900 : colors.brand700} />
+          </Pressable>
+        ))
+      )}
+    </View>
+  );
+}
+
 function Stat({
   label,
   value,
@@ -118,7 +179,7 @@ function Stat({
       <AppText weight="bold" style={{ fontSize: 30, lineHeight: 36, color: highlight ? colors.white : colors.zinc900 }}>
         {value}
       </AppText>
-      {hint ? <AppText style={{ fontSize: 13, lineHeight: 18, color: highlight ? colors.brand100 : colors.zinc500 }}>{hint}</AppText> : null}
+      {hint ? <AppText style={{ fontSize: 14, lineHeight: 20, color: highlight ? colors.brand100 : colors.zinc600 }}>{hint}</AppText> : null}
     </Pressable>
   );
 }

@@ -67,7 +67,7 @@ export function Button({
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, maxWidth: '100%' }}>
           {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
           {/* Dar düğmede iki satıra bölünmesin; sığmazsa yazı biraz küçülür */}
-          <AppText weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: fg, fontSize: 16, flexShrink: 1 }}>
+          <AppText weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ color: fg, fontSize: 17, flexShrink: 1 }}>
             {title}
           </AppText>
         </View>
@@ -197,7 +197,7 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[styles.segment, selected && { backgroundColor: colors.brand700, borderColor: colors.brand700 }]}
           >
-            <AppText weight="semibold" style={{ fontSize: 14, color: selected ? colors.white : colors.zinc600 }}>
+            <AppText weight="semibold" style={{ fontSize: 15, color: selected ? colors.white : colors.zinc600 }}>
               {o.label}
             </AppText>
           </Pressable>
@@ -283,9 +283,9 @@ export function Wordmark({ onDark = false, center = false }: { onDark?: boolean;
 }
 
 const styles = StyleSheet.create({
-  text: { color: colors.zinc900, fontSize: 15, lineHeight: 22 },
+  text: { color: colors.zinc900, fontSize: 16, lineHeight: 24 },
   button: {
-    minHeight: 50,
+    minHeight: 54,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   badge: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
   badgeWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 8, paddingVertical: 3 },
   segment: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: 999,

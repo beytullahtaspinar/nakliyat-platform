@@ -3,8 +3,8 @@ import type { BookingStatus, CompanyBooking, Paginated, UnreadMessages } from '@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { EmptyState, PanelScreen } from '@/components/panel';
-import { AppText, Badge, Notice, Segmented } from '@/components/ui';
+import { EmptyState, LoadState, PanelScreen } from '@/components/panel';
+import { AppText, Badge, Segmented } from '@/components/ui';
 import { BOOKING_STATUS, bookingRoute } from '@/lib/bookings';
 import { formatDate } from '@/lib/format';
 import { formatMoney, homeTypeLabel } from '@/lib/requests';
@@ -14,7 +14,7 @@ import { colors } from '@/theme';
 const FILTERS = [
   { value: 'SCHEDULED', label: 'Planlanan' },
   { value: 'COMPLETED', label: 'Tamamlanan' },
-  { value: 'CANCELLED', label: 'İptal edilen' },
+  // İptal edilenler "Tümü"nde; dört seçenek dar ekranda iki satıra taşıyordu
   { value: 'all', label: 'Tümü' },
 ] as const satisfies readonly { value: BookingStatus | 'all'; label: string }[];
 
@@ -23,14 +23,13 @@ type Filter = (typeof FILTERS)[number]['value'];
 const EMPTY: Record<Filter, { title: string; text: string }> = {
   SCHEDULED: { title: 'Planlanmış iş yok', text: 'Müşteri teklifini kabul edince iş burada görünür.' },
   COMPLETED: { title: 'Tamamlanan iş yok', text: 'Taşıma bitince işi tamamlandı olarak işaretleyebilirsin.' },
-  CANCELLED: { title: 'İptal edilen iş yok', text: 'İptal edilen işler burada listelenir.' },
   all: { title: 'Henüz işin yok', text: 'Teklifin kabul edildiğinde müşterinin bilgileri ve adresi burada açılır.' },
 };
 
 /** Sitedeki /firma-paneli/isler: anlaşılan işler, müşteri bilgileri ve okunmamış mesajlar */
 export default function BookingsScreen() {
   const [filter, setFilter] = useState<Filter>('SCHEDULED');
-  const { data, error, reload } = useApi<Paginated<CompanyBooking>>(
+  const { data, error, loading, reload } = useApi<Paginated<CompanyBooking>>(
     `/company/bookings?limit=50${filter === 'all' ? '' : `&status=${filter}`}`,
   );
   const { data: unread, reload: reloadUnread } = useApi<UnreadMessages>('/messages/unread');
@@ -59,10 +58,10 @@ export default function BookingsScreen() {
         <Ionicons name="chevron-forward" size={20} color={colors.zinc500} />
       </Pressable>
       <Segmented options={FILTERS} value={filter} onChange={setFilter} />
-      {error ? <Notice>{error}</Notice> : null}
+      <LoadState loading={loading} error={error} hasData={data !== null} onRetry={() => void reload()} />
       {data ? (
         data.items.length === 0 ? (
-          <EmptyState {...EMPTY[filter]} />
+          <EmptyState {...EMPTY[filter]} icon="car-outline" action={{ label: 'Gelen taleplere bak', onPress: () => router.navigate('/talepler') }} />
         ) : (
           data.items.map((b) => <BookingCard key={b.id} booking={b} unread={unreadOf(b.id)} />)
         )
@@ -88,7 +87,7 @@ function BookingCard({ booking: b, unread }: { booking: CompanyBooking; unread: 
       })}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-        <AppText weight="semibold" style={{ flex: 1, fontSize: 16 }}>
+        <AppText weight="semibold" style={{ flex: 1, fontSize: 17, lineHeight: 24 }}>
           {b.customer.fullName}
         </AppText>
         <Badge tone={status.tone}>{status.label}</Badge>
@@ -96,20 +95,20 @@ function BookingCard({ booking: b, unread }: { booking: CompanyBooking; unread: 
       <AppText weight="bold" style={{ fontSize: 17 }}>
         {formatDate(b.scheduledAt)}
       </AppText>
-      <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>{bookingRoute(b.request.from, b.request.to)}</AppText>
-      <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
+      <AppText style={{ color: colors.zinc600 }}>{bookingRoute(b.request.from, b.request.to)}</AppText>
+      <AppText style={{ color: colors.zinc600 }}>
         {homeTypeLabel(b.request.homeType)} · {formatMoney(b.priceTry)}
       </AppText>
       {unread > 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Ionicons name="chatbubbles" size={16} color={colors.accent700} />
-          <AppText weight="semibold" style={{ color: colors.accent700, fontSize: 14 }}>
+          <AppText weight="semibold" style={{ color: colors.accent700 }}>
             {unread} yeni mesaj
           </AppText>
         </View>
       ) : null}
       {b.status === 'CANCELLED' && b.cancelReason ? (
-        <AppText style={{ color: colors.zinc500, fontSize: 13, lineHeight: 18 }}>İptal nedeni: {b.cancelReason}</AppText>
+        <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>İptal nedeni: {b.cancelReason}</AppText>
       ) : null}
     </Pressable>
   );

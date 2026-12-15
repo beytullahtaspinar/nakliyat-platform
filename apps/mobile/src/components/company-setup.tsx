@@ -59,7 +59,7 @@ export function CompanySetupScreen({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <PanelScreen title="Firma bilgileri" form>
+    <PanelScreen title="Firma bilgileri" form signOut>
       <AppText style={{ color: colors.zinc600 }}>
         Firmanı kaydet; ardından K3 veya L1 yetki belgeni ve vergi levhanı yükle. İstersen yetki belgene kayıtlı aracının
         ruhsatıyla fotoğraflarını da ekle. Yönetim onaylayınca bölgendeki taleplere teklif verebilirsin.
