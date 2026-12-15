@@ -27,7 +27,6 @@ import { DomainEvents } from '../events/domain-events.js';
 import { UserRole, UserStatus, VerificationStatus } from '../generated/prisma/enums.js';
 import { CompanyDocumentsService } from '../media/company-documents.service.js';
 import { CompanyVehiclesService } from '../media/company-vehicles.service.js';
-import { VEHICLE_REQUIREMENT_LABEL } from '../media/vehicle-rules.js';
 import { CompanyShowcaseService } from '../media/company-showcase.service.js';
 import { HideShowcaseMediaDto } from '../media/dto/company-showcase.dto.js';
 import { CompaniesService } from '../companies/companies.service.js';
@@ -167,7 +166,7 @@ export class AdminCompaniesController {
       this.prisma.company.count({ where }),
     ]);
     return {
-      // verifiedVehicles: araç şartından önce onaylanmış firmalar listede "araç yok" diye işaretlenir
+      // verifiedVehicles: araç isteğe bağlı; listede onaylı aracı olmayan firma bilgi olarak işaretlenir
       // missingDocuments: yüklenmemiş (ya da yalnızca reddedilmiş) zorunlu belgeler; firma eksikle onaya gönderebilir
       items: items.map(({ owner, _count, documents, ...c }) => ({
         ...toProfile(c),
@@ -284,15 +283,14 @@ export class AdminCompaniesController {
   }
 
   /**
-   * Zorunlu belgelerin (K3, vergi levhası, ticaret sicil) her biri onaylanmış ve süresi geçerli olmalı;
-   * en az bir aracı (ruhsat ve plakalı fotoğraflar) onaylanmış olmalı. Eksik varsa yönetici
+   * Zorunlu belgelerin (K3/L1 yetki belgesi, vergi levhası) her biri onaylanmış ve süresi geçerli olmalı.
+   * Araç isteğe bağlı (kullanıcı kararı 2026-12-15). Eksik varsa yönetici
    * overrideReason ile yine de onaylayabilir: eksikler ve gerekçe işlem geçmişine yazılır.
    */
   @Post(':id/verify')
   @HttpCode(HttpStatus.OK)
   async verify(@CurrentUser() admin: AuthUser, @Param('id') id: string, @Body() dto: VerifyCompanyDto) {
     const missing = await this.documents.missingForVerification(id);
-    if (!(await this.vehicles.hasVerifiedVehicle(id))) missing.push(VEHICLE_REQUIREMENT_LABEL);
     if (missing.length && !dto.overrideReason) {
       throw new ConflictException(`Firma onaylanamaz, şu belgeler onaylanmadı: ${missing.join(', ')}`);
     }

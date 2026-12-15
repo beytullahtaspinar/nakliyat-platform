@@ -64,7 +64,7 @@ function faq(year: number, twoPlusOne: { min: number; max: number }, intercity: 
     {
       question: "Nakliyat firmasının güvenilir olduğunu nasıl anlarım?",
       answer:
-        "Ulaştırma ve Altyapı Bakanlığı'nın verdiği K3 yetki belgesine, vergi levhasına ve ticaret sicil kaydına bakın. Platformdaki firmaların bu belgeleri tek tek incelenir; K3 belgesinin süresi dolan firma teklif veremez. Firma puanları yalnızca platform üzerinden taşınan gerçek müşterilerden gelir.",
+        "Ulaştırma ve Altyapı Bakanlığı'nın verdiği K3 ya da L1 yetki belgesine ve vergi levhasına bakın. Platformdaki firmaların bu belgeleri tek tek incelenir; yetki belgesinin süresi dolan firma teklif veremez. Firma puanları yalnızca platform üzerinden taşınan gerçek müşterilerden gelir.",
     },
     {
       question: "Şehirler arası nakliyat fiyatı nasıl hesaplanır?",

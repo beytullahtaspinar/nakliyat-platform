@@ -123,14 +123,15 @@ test("firma aracını ekler; yönetici ruhsatı ve fotoğrafları yan yana incel
   await admin.goto("/yonetim/araclar");
   await admin.getByRole("listitem").filter({ hasText: companyName }).getByRole("link", { name: companyName }).click();
   await expect(admin.getByRole("heading", { level: 1 })).toHaveText(companyName);
-  await expect(admin.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("Onaylı araç");
+  // Araç isteğe bağlı: onay eksikleri arasında sayılmaz
+  await expect(admin.getByText(/Onay için önce şunlar onaylanmalı/)).not.toContainText("araç");
   const vehicles = admin.getByRole("region", { name: "Araçlar" });
   await vehicles.getByRole("button", { name: "Onayla", exact: true }).click();
   await vehicles.getByRole("button", { name: "Evet, aynı; onayla" }).click();
   await expect(vehicles.getByText("Onaylandı", { exact: true })).toBeVisible();
   await expect(vehicles.getByRole("button", { name: "Onayla", exact: true })).toHaveCount(0);
   await admin.reload();
-  await expect(admin.getByText(/Onay için önce şunlar onaylanmalı/)).not.toContainText("Onaylı araç");
+  await expect(admin.getByText(/Onay için önce şunlar onaylanmalı/)).not.toContainText("araç");
   await expect(admin.getByText("Araç onaylandı", { exact: false }).first()).toBeVisible();
   await expectAccessible(admin);
   await adminContext.close();

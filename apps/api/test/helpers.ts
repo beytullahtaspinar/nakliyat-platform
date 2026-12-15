@@ -10,14 +10,14 @@ export async function markVerified(prisma: PrismaService, phones: string[]) {
 }
 
 /**
- * Belge akışını konu almayan testler için: firmaya onaylı zorunlu belgeleri (K3, vergi levhası, ticaret sicil)
+ * Belge akışını konu almayan testler için: firmaya onaylı zorunlu belgeleri (K3/L1 yetki belgesi, vergi levhası)
  * doğrudan veritabanına ekler, böylece yönetici firmayı onaylayabilir. Belge akışı company-documents.e2e-spec.ts'te.
  */
 export async function addApprovedDocuments(prisma: PrismaService, companyIds: string[]) {
   const nextYear = new Date(Date.now() + 365 * 86_400_000);
   await prisma.companyDocument.createMany({
     data: companyIds.flatMap((companyId) =>
-      (['K3_LICENSE', 'TAX_CERTIFICATE', 'TRADE_REGISTRY'] as const).map((type) => ({
+      (['K3_LICENSE', 'TAX_CERTIFICATE'] as const).map((type) => ({
         companyId,
         type,
         storageKey: `firmalar/${companyId}/${randomBytes(16).toString('hex')}.pdf`,
@@ -40,7 +40,7 @@ export const randomPlate = () => {
 
 /**
  * Araç akışını konu almayan testler için: firmaya ruhsatı ve fotoğrafları onaylanmış bir araç ekler
- * (firma onayı için gerekir). Araç akışı company-vehicles.e2e-spec.ts'te.
+ * (isteğe bağlı; teklif kartındaki onaylı araç sayısı için). Araç akışı company-vehicles.e2e-spec.ts'te.
  */
 export async function addApprovedVehicles(prisma: PrismaService, companyIds: string[]) {
   for (const companyId of companyIds) {

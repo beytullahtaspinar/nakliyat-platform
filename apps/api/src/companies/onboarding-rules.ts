@@ -61,7 +61,6 @@ export const canRemindManually = (remindedAt: Date | null, now: Date) =>
 
 /** Hiç firma bilgisi girilmemiş hesabın eksiği */
 export const MISSING_PROFILE_LABEL = 'Firma bilgileri';
-export const MISSING_VEHICLE_LABEL = 'Araç (ruhsat ve plakalı fotoğraflar)';
 
 type OnboardingCompany = {
   verificationStatus: VerificationStatus;
@@ -81,14 +80,14 @@ export const hasLiveVehicle = (vehicles: { status: VerificationStatus }[]) => ve
 
 /**
  * Firmanın kendisinin yapması gereken eksikler; firmanın yapacağı bir şey yoksa null.
- * Yüklenip incelemede olan belge ve araç eksik sayılmaz (sıra yönetimde); reddedilen sayılır.
+ * Yüklenip incelemede olan belge eksik sayılmaz (sıra yönetimde); reddedilen sayılır. Araç isteğe bağlı
+ * (kullanıcı kararı 2026-12-15), eksik sayılmaz.
  * Onaylanmış ya da reddedilmiş firmalar için null (onların kendi bildirimleri var).
  */
 export function onboardingMissing(company: OnboardingCompany): string[] | null {
   if (!company) return [MISSING_PROFILE_LABEL];
   if (company.verificationStatus !== VerificationStatus.PENDING) return null;
   const missing = missingDocumentTypes(company.documents).map((type) => DOCUMENT_LABELS[type]);
-  if (!hasLiveVehicle(company.vehicles)) missing.push(MISSING_VEHICLE_LABEL);
   return missing.length ? missing : null;
 }
 
@@ -98,17 +97,17 @@ export function onboardingMissing(company: OnboardingCompany): string[] | null {
  * - firma: görünen ad, ticari unvan, vergi no ve merkez il (firma kaydı bu adımda açılır)
  * - bolge: hizmet verdiği iller
  * - tanitim: tanıtım yazısı (isteğe bağlı; onaya göndermeyi engellemez)
- * - belgeler: K3, vergi levhası, ticaret sicil
- * - arac: ruhsat + plakalı 3 fotoğraf
+ * - belgeler: K3 veya L1 yetki belgesi, vergi levhası
+ * - arac: ruhsat + plakalı 3 fotoğraf (isteğe bağlı; 2026-12-15'e kadar onay için zorunluydu)
  * - onay: "Onaya gönder"; karar yönetimde
  */
 export const SETUP_STEPS = ['firma', 'bolge', 'tanitim', 'belgeler', 'arac', 'onay'] as const;
 export type SetupStepKey = (typeof SETUP_STEPS)[number];
 /** Atlanabilen adımlar */
-export const OPTIONAL_SETUP_STEPS: readonly SetupStepKey[] = ['tanitim'];
+export const OPTIONAL_SETUP_STEPS: readonly SetupStepKey[] = ['tanitim', 'arac'];
 /**
  * Onaya göndermek için yeterli adımlar (kullanıcı kararı 2026-12-07: firmalar belgeleri toplamakta zorlanıyor,
- * eksik belge/araçla da gönderebilsin). Belge ve araç yine zorunlu adımdır: yönetim onayı için gerekir
+ * eksik belgeyle de gönderebilsin). Belgeler yine zorunlu adımdır: yönetim onayı için gerekir
  * (eksikse yönetim yalnızca gerekçeyle onaylar) ve firma gönderdikten sonra da yükleyebilir.
  */
 export const SUBMIT_REQUIRED_STEPS: readonly SetupStepKey[] = ['firma', 'bolge'];
@@ -145,13 +144,8 @@ export function companySetup(company: SetupCompany) {
   const verified = company?.verificationStatus === VerificationStatus.VERIFIED;
   done.onay =
     verified || (company?.verificationStatus === VerificationStatus.PENDING && !!company.reviewRequestedAt && submittable);
-  /** Onay için eksik kalanlar (yüklenmemiş ya da reddedilmiş belge/araç); gönderilmiş başvuruda da gösterilir */
-  const missingForApproval = company && !verified
-    ? [
-        ...missingDocs.map((type) => DOCUMENT_LABELS[type]),
-        ...(hasLiveVehicle(company.vehicles) ? [] : [MISSING_VEHICLE_LABEL]),
-      ]
-    : [];
+  /** Onay için eksik kalanlar (yüklenmemiş ya da reddedilmiş zorunlu belge); gönderilmiş başvuruda da gösterilir */
+  const missingForApproval = company && !verified ? missingDocs.map((type) => DOCUMENT_LABELS[type]) : [];
 
   let status: SetupStatus;
   if (!company) status = 'NO_PROFILE';
@@ -169,7 +163,7 @@ export function companySetup(company: SetupCompany) {
     /** Sıradaki adım: tamamlanmamış ilk zorunlu adım; zorunlular bittiyse onay */
     current: (steps.find((s) => !s.done && !s.optional)?.key ?? 'onay') as SetupStepKey,
     /**
-     * Onaya gönder düğmesi açık mı: firma bilgisi ve bölge yeterli, belge/araç eksik olabilir
+     * Onaya gönder düğmesi açık mı: firma bilgisi ve bölge yeterli, belge eksik olabilir
      * (reddedilen firma düzeltip yeniden gönderebilir)
      */
     canSubmit: submittable && (status === 'READY' || status === 'INCOMPLETE' || status === 'REJECTED'),
@@ -193,7 +187,7 @@ export const SETUP_COMPANY_SELECT = {
   vehicles: { select: { status: true } },
 } satisfies Prisma.CompanySelect;
 
-/** onboardingMissing'in veritabanı karşılığı: firma bilgisi ya da yüklenmesi gereken belge/aracı eksik firma hesapları */
+/** onboardingMissing'in veritabanı karşılığı: firma bilgisi ya da yüklenmesi gereken belgesi eksik firma hesapları */
 export const onboardingIncompleteWhere = (): Prisma.UserWhereInput => ({
   role: UserRole.COMPANY,
   deletedAt: null,
@@ -204,12 +198,9 @@ export const onboardingIncompleteWhere = (): Prisma.UserWhereInput => ({
         is: {
           deletedAt: null,
           verificationStatus: VerificationStatus.PENDING,
-          OR: [
-            ...REQUIRED_DOCUMENT_TYPES.map((type) => ({
-              documents: { none: { type, status: { not: VerificationStatus.REJECTED } } },
-            })),
-            { vehicles: { none: { status: { not: VerificationStatus.REJECTED } } } },
-          ],
+          OR: REQUIRED_DOCUMENT_TYPES.map((type) => ({
+            documents: { none: { type, status: { not: VerificationStatus.REJECTED } } },
+          })),
         },
       },
     },

@@ -275,10 +275,9 @@ describe('Pazaryeri akışı (e2e)', () => {
       requirements: [
         { type: 'K3_LICENSE', state: 'VERIFIED' },
         { type: 'TAX_CERTIFICATE', state: 'VERIFIED' },
-        { type: 'TRADE_REGISTRY', state: 'VERIFIED' },
       ],
     });
-    expect(res.body.documents).toHaveLength(3);
+    expect(res.body.documents).toHaveLength(2);
     expect(res.body.history.map((h: { action: string }) => h.action)).toEqual(['company.reject', 'company.verify']);
     await http().post(`/v1/admin/companies/${companyIds.companyC}/verify`).set(auth('admin')).expect(200);
     await http().get('/v1/admin/companies/yok').set(auth('admin')).expect(404);

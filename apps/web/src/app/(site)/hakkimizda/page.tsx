@@ -31,7 +31,7 @@ const PRINCIPLES = [
   {
     icon: ShieldCheckIcon,
     title: "Önce doğrulama",
-    text: "Teklif veren her firmanın K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı tek tek incelenir. Belgesi onaylanmayan ya da süresi dolan firma teklif veremez.",
+    text: "Teklif veren her firmanın K3 veya L1 yetki belgesi ve vergi levhası tek tek incelenir. Belgesi onaylanmayan ya da süresi dolan firma teklif veremez.",
   },
   {
     icon: StarIcon,

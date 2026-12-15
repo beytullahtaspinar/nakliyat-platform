@@ -79,7 +79,7 @@ test("firma kaydı sihirbazı: adım adım kayıt, kaldığı yerden devam, onay
   await expect(page).toHaveURL(/\/kayit\/belgeler$/);
   await expect(page.getByText("3/6 tamamlandı")).toBeVisible();
   await check(page, "sonra-4-belgeler", project);
-  const k3 = page.getByRole("region", { name: "K3 yetki belgesi" });
+  const k3 = page.getByRole("region", { name: "K3 veya L1 yetki belgesi" });
   await k3.getByLabel(/^Dosya/).setInputFiles(PDF_PATH);
   await k3.getByLabel("Geçerlilik bitişi").fill(nextYear());
   await k3.getByRole("button", { name: "Yükle" }).click();
@@ -93,7 +93,7 @@ test("firma kaydı sihirbazı: adım adım kayıt, kaldığı yerden devam, onay
   await check(page, "sonra-5-pano-serit", project);
   await strip.getByRole("link", { name: "Devam et" }).click();
   await expect(page).toHaveURL(/\/kayit\/belgeler$/);
-  for (const name of ["Vergi levhası", /^Ticaret sicil/]) {
+  for (const name of ["Vergi levhası"]) {
     const doc = page.getByRole("region", { name });
     await doc.getByLabel(/^Dosya/).setInputFiles(PDF_PATH);
     await doc.getByRole("button", { name: "Yükle" }).click();
@@ -105,6 +105,7 @@ test("firma kaydı sihirbazı: adım adım kayıt, kaldığı yerden devam, onay
   // 5. adım: araç formu (araç akışının ayrıntısı araclar.spec.ts'te; burada API ile eklenir)
   await expect(page).toHaveURL(/\/kayit\/arac$/);
   await expect(page.getByRole("form", { name: "Araç ekle" })).toBeVisible();
+  await expect(page.getByText("Adım 5/6 · isteğe bağlı")).toBeVisible();
   await check(page, "sonra-6-arac", project);
   await uploadVehicle(request, token);
   await page.reload();

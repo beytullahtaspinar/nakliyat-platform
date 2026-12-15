@@ -99,7 +99,7 @@ export default function KvkkPage() {
             <tr>
               <td>Mesleki ve ticari</td>
               <td>
-                Firma unvanı, hizmet bölgeleri, K3 yetki belgesi, vergi levhası, ticaret sicil kaydı, sigorta poliçesi ve
+                Firma unvanı, hizmet bölgeleri, K3/L1 yetki belgesi, vergi levhası, ticaret sicil kaydı, sigorta poliçesi ve
                 diğer yüklenen belgeler (belgelerde yer alan kimlik bilgileri dahil)
               </td>
               <td>Firma yetkilisi</td>
@@ -154,7 +154,7 @@ export default function KvkkPage() {
               <td>(f) Meşru menfaat, (c) sözleşmenin ifası</td>
             </tr>
             <tr>
-              <td>Firmaların K3 belgesi ve ticari kayıtlarının doğrulanması</td>
+              <td>Firmaların K3/L1 yetki belgesi ve ticari kayıtlarının doğrulanması</td>
               <td>(c) Sözleşmenin ifası, (f) meşru menfaat (müşterilerin yetkisiz taşıyıcılardan korunması)</td>
             </tr>
             <tr>

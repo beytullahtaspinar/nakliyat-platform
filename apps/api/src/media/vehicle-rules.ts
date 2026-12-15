@@ -2,7 +2,8 @@ import { VehicleFileKind } from '../generated/prisma/enums.js';
 import { DOCUMENT_RULES } from './company-document-rules.js';
 
 /**
- * Firma araçları: firma onayı için en az bir onaylı araç gerekir. Araçla birlikte ruhsat ve plakası okunur
+ * Firma araçları: isteğe bağlı (2026-12-15'ten beri firma onayı için gerekmez); onaylı araç sayısı müşteriye
+ * güven işareti olarak gösterilir. Araçla birlikte ruhsat ve plakası okunur
  * şekilde önden, yandan, arkadan çekilmiş üç fotoğraf yüklenir; yönetici ruhsattaki plakayı fotoğraflardakiyle
  * karşılaştırır (otomatik plaka okuma yok). Web tarafındaki karşılığı: apps/web/src/lib/vehicles.ts
  */
@@ -30,9 +31,6 @@ export const VEHICLE_FILE_LABELS: Record<VehicleFileKind, string> = {
 
 export const rulesFor = (kind: VehicleFileKind) =>
   kind === VehicleFileKind.REGISTRATION ? VEHICLE_RULES.registration : VEHICLE_RULES.photo;
-
-/** Firma onayını engelleyen eksiğin yönetimde ve hata mesajında görünen adı */
-export const VEHICLE_REQUIREMENT_LABEL = 'Onaylı araç (ruhsat ve plakalı fotoğraflar)';
 
 /**
  * Türkiye plakası: il kodu (01-81), 1-3 harf, 2-5 rakam. Boşluk, tire ve nokta atılır, harfler büyütülür

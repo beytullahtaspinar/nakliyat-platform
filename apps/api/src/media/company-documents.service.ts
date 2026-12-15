@@ -26,7 +26,7 @@ import { MediaService } from './media.service.js';
 import { FILE_STORAGE, type MediaStorage } from './storage.js';
 
 /**
- * Firma doğrulama belgeleri (K3, vergi levhası, ticaret sicil...). Akış talep medyasıyla aynı:
+ * Firma doğrulama belgeleri (K3/L1 yetki belgesi, vergi levhası, sigorta...). Akış talep medyasıyla aynı:
  * 1. createUpload: firma dosya türü ve boyutunu bildirir, kısa süreli yükleme adresi alır.
  * 2. Tarayıcı dosyayı API'ye yükler; R2'ye, olmazsa sunucu diskine kaydedilir (MediaStorage).
  * 3. attach: dosya depoda doğrulanır, belge türü ve geçerlilik tarihiyle kaydedilir; yönetici inceler.

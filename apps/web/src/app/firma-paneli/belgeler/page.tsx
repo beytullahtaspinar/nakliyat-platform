@@ -31,7 +31,7 @@ export default async function CompanyDocumentsPage() {
       <Card className="p-6">
         <h2 className="text-lg font-semibold">Doğrulama belgeleri</h2>
         <p className="mt-1 text-sm text-zinc-600">
-          Teklif verebilmek için üç zorunlu belgeyi yükle. Ekibimiz belgeleri resmî kayıtlarla karşılaştırır;
+          Teklif verebilmek için iki zorunlu belgeyi yükle: K3 veya L1 yetki belgesi ve vergi levhası. Ekibimiz belgeleri resmî kayıtlarla karşılaştırır;
           sonuç firma panelinde ve e-postanda görünür. Belgelerini yalnızca sen ve platform yöneticileri görebilir.
         </p>
         <p className="mt-3 text-sm font-medium">

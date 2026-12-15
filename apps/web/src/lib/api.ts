@@ -785,7 +785,7 @@ export type CompanyVehicle = {
   }[];
 };
 
-/** GET /company/vehicles: araçlar ve onaylı araç sayısı (firma onayı için en az bir onaylı araç gerekir) */
+/** GET /company/vehicles: araçlar ve onaylı araç sayısı (araç isteğe bağlı, firma onayı için gerekmez) */
 export type CompanyVehicleSummary = { vehicles: CompanyVehicle[]; verifiedCount: number };
 
 /** GET /admin/vehicles: araç ve ait olduğu firma */

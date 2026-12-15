@@ -22,7 +22,7 @@ export default async function CompanyProfilePage() {
     <>
       <PageHeader
         title="Firma profili"
-        description="Görünen ad, vergi numarası, K3 belge numarası, hizmet illerin ve iletişim bilgilerin. Vergi ya da K3 numarası değişirse firman yeniden incelenir; ad değişikliği yönetim onayından sonra yayına girer."
+        description="Görünen ad, vergi numarası, K3/L1 belge numarası, hizmet illerin ve iletişim bilgilerin. Vergi ya da K3/L1 numarası değişirse firman yeniden incelenir; ad değişikliği yönetim onayından sonra yayına girer."
       />
       <PanelSection id="firma-bilgileri" title="Firma bilgileri">
         {/* Onay kararı ya da ad değişikliği sonrası form yeni değerlerle baştan kurulur */}

@@ -106,11 +106,13 @@ describe('Yönetimden hesap açma (e2e)', () => {
     expect(own.body.id).toBe(res.body.id);
   });
 
-  it('belgesi ve aracı eksik firma yalnızca gerekçeyle onaylanır; eksikler ve gerekçe geçmişe yazılır', async () => {
+  it('belgesi eksik firma yalnızca gerekçeyle onaylanır; eksikler ve gerekçe geçmişe yazılır (araç istenmez)', async () => {
     const company = await prisma.company.findUniqueOrThrow({ where: { taxNumber } });
     const url = `/v1/admin/companies/${company.id}/verify`;
     const blocked = await http().post(url).set(asAdmin()).expect(409);
-    expect(blocked.body.message).toContain('Onaylı araç');
+    expect(blocked.body.message).toContain('K3 veya L1 yetki belgesi');
+    expect(blocked.body.message).not.toContain('araç');
+    expect(blocked.body.message).not.toContain('Ticaret sicil');
     await http().post(url).set(asAdmin()).send({ overrideReason: 'kısa' }).expect(400);
 
     const reason = 'Belgeleri e-postayla gönderdi, yükleyecek.';
@@ -119,7 +121,7 @@ describe('Yönetimden hesap açma (e2e)', () => {
     const detail = await http().get(`/v1/admin/companies/${company.id}`).set(asAdmin()).expect(200);
     const entry = detail.body.history.find((h: { action: string }) => h.action === 'company.verify');
     expect(entry.details).toMatchObject({ from: 'PENDING', to: 'VERIFIED', override: true, note: reason });
-    expect(entry.details.missing).toEqual(expect.arrayContaining(['K3 yetki belgesi', 'Onaylı araç (ruhsat ve plakalı fotoğraflar)']));
+    expect(entry.details.missing).toEqual(['K3 veya L1 yetki belgesi', 'Vergi levhası']);
   });
 
   it('vergi no ya da telefon çakışırsa firma da hesap da açılmaz; uçlar yalnızca yöneticiye açık', async () => {

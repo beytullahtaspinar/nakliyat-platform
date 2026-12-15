@@ -91,9 +91,10 @@ test("elle onaylanan yeni firma teklif kartında güven işaretleriyle görünü
   await expect(card.getByText("Henüz yorum yok")).toHaveCount(0);
   await expect(card.getByRole("list", { name: "Firma rozetleri" }).getByText("Belgeleri onaylı")).toBeVisible();
   const approved = card.getByRole("list", { name: "Ekibimizce onaylananlar" });
-  await expect(approved.getByText("K3 yetki belgesi", { exact: true })).toBeVisible();
+  await expect(approved.getByText("K3/L1 yetki belgesi", { exact: true })).toBeVisible();
   await expect(approved.getByText("Vergi levhası", { exact: true })).toBeVisible();
-  await expect(approved.getByText("Ticaret sicil kaydı", { exact: true })).toBeVisible();
+  // Ticaret sicil artık zorunlu değil
+  await expect(approved.getByText("Ticaret sicil kaydı", { exact: true })).toHaveCount(0);
   // Araç onaylanmadığı için araç sayısı yazmaz
   await expect(approved.getByText(/onaylı araç/)).toHaveCount(0);
   await expect(page.getByText("Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı.")).toBeVisible();

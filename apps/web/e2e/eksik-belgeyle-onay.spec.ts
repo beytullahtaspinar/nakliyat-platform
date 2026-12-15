@@ -59,7 +59,7 @@ test("eksik belgeyle onaya gönderme: firma gönderir, yönetim eksikleri görü
   await page.getByRole("button", { name: "Eksiklerle onaya gönder" }).click();
 
   await expect(page.getByRole("status").getByText("Başvurun inceleniyor")).toBeVisible();
-  await expect(page.getByText(/Onay için eksiklerin var: K3 yetki belgesi, Vergi levhası/)).toBeVisible();
+  await expect(page.getByText(/Onay için eksiklerin var: K3 veya L1 yetki belgesi, Vergi levhası\./)).toBeVisible();
   await expect(page.getByRole("link", { name: "Belgeleri yükle" })).toBeVisible();
   await check(page, "sonra-2-inceleniyor-eksikli", project);
 
@@ -82,12 +82,12 @@ test("eksik belgeyle onaya gönderme: firma gönderir, yönetim eksikleri görü
   await admin.goto(`/yonetim/firmalar?q=${encodeURIComponent(companyName)}`);
   const row = admin.getByRole("row").filter({ hasText: companyName });
   await expect(row.getByText("Onaya gönderdi")).toBeVisible();
-  await expect(row.getByText(/Eksik belge: K3 yetki belgesi/)).toBeVisible();
+  await expect(row.getByText(/Eksik belge: K3 veya L1 yetki belgesi/)).toBeVisible();
   await shot(admin, "sonra-4-yonetim-liste", project);
 
   await admin.goto(`/yonetim/firmalar/${companyId}`);
   await expect(admin.getByRole("heading", { name: "Onay için gerekenler" })).toBeVisible();
-  await expect(admin.getByText("Firmanın yüklemesi gereken 4 eksik var:")).toBeVisible();
+  await expect(admin.getByText("Firmanın yüklemesi gereken 2 eksik var:")).toBeVisible();
   await expect(admin.getByText(/Onaya gönderdi: /)).toBeVisible();
   await check(admin, "sonra-5-yonetim-firma", project);
 });

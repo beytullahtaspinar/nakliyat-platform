@@ -6,7 +6,7 @@ import type { Tone } from './requests';
 import { putBytes, readFileBytes } from './upload';
 
 /**
- * Sitedeki apps/web/src/lib/vehicles.ts ile aynı kurallar ve metinler. Firma onayı için en az bir onaylı araç gerekir:
+ * Sitedeki apps/web/src/lib/vehicles.ts ile aynı kurallar ve metinler. Araç isteğe bağlıdır (firma onayı için gerekmez):
  * ruhsat ve plakası okunacak şekilde önden, yandan, arkadan fotoğraf. Fotoğraflar en uzun kenarı 2000 px JPEG'e
  * küçültülür (plaka okunsun diye talep fotoğraflarından büyük); ruhsat PDF ise olduğu gibi gider.
  */

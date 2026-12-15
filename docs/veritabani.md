@@ -10,7 +10,7 @@ Veritabanı: **MariaDB 10.6** (canlı cPanel sunucusu), MySQL 8 ile de uyumlu. K
 | `RefreshToken` | JWT yenileme anahtarları (hash olarak saklanır). |
 | `Company` | Nakliyat firması profili, merkez ili (plaka kodu), doğrulama durumu, puan özeti. |
 | `CompanyServiceCity` | Firmanın hizmet verdiği iller (firma + plaka kodu). |
-| `CompanyDocument` | K3 yetki belgesi, vergi levhası, ticaret sicil gibi doğrulama belgeleri. |
+| `CompanyDocument` | K3/L1 yetki belgesi, vergi levhası, ticaret sicil gibi doğrulama belgeleri. |
 | `Vehicle` | Firma araçları (MVP'de opsiyonel). |
 | `MovingRequest` | Müşterinin taşıma talebi: il (plaka kodu) ve ilçe (adres kodu), açık adres, kat, asansör, ev tipi, tarih, ek hizmetler, sistemin hesapladığı m³ / ekip / süre ve şehirler arası mesafe. |
 | `RequestPhoto` | Talebe eklenen fotoğraflar. |

@@ -21,7 +21,7 @@ export function onboardingMessage(fullName: string, hasProfile: boolean, missing
   }
   return [
     `Merhaba ${firstName}, evdenevenakliyat.app'e firma olarak kaydolduğunuz için teşekkür ederiz.`,
-    "Taleplere teklif verebilmeniz için firma bilgilerinizi girmeniz, K3 yetki belgesi, vergi levhası ve ticaret sicil belgenizi, aracınızın ruhsatıyla plakası görünen fotoğraflarını yüklemeniz gerekiyor. Ekibimiz kontrol edip firmanızı onaylıyor.",
+    "Taleplere teklif verebilmeniz için firma bilgilerinizi girmeniz, K3 veya L1 yetki belgesi ile vergi levhanızı yüklemeniz gerekiyor; aracınızın ruhsatıyla plakası görünen fotoğraflarını da isteğe bağlı ekleyebilirsiniz. Ekibimiz kontrol edip firmanızı onaylıyor.",
     `${SITE_URL}/firma-paneli adresinden giriş yapıp kaldığınız yerden devam edebilirsiniz. Takıldığınız bir yer olursa bu mesaja yazmanız yeterli.`,
   ].join("\n\n");
 }

@@ -102,7 +102,7 @@ export function faq(page: LocalPage): FaqItem[] {
     {
       question: "Firmalar nasıl doğrulanıyor?",
       answer:
-        "Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı istenir. Belgeleri onaylanmayan firmalar teklif veremez. Yorumları ise yalnızca o firmayla taşınmış müşteriler yazabilir.",
+        "Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 veya L1 yetki belgesi ile vergi levhası istenir. Belgeleri onaylanmayan firmalar teklif veremez. Yorumları ise yalnızca o firmayla taşınmış müşteriler yazabilir.",
     },
     {
       question: `${place} için ne kadar önceden teklif almalıyım?`,

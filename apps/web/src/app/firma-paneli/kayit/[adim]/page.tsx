@@ -101,7 +101,7 @@ export default async function CompanySetupStepPage({ params, searchParams }: Pag
       return (
         <WizardFrame
           {...frame}
-          description="Üç belgeyi telefonundan fotoğraf ya da PDF olarak yükle. Belgelerini yalnızca sen ve ekibimiz görür."
+          description="İki zorunlu belgeyi telefonundan fotoğraf ya da PDF olarak yükle. Ticaret sicil gibi isteğe bağlı belgeleri sonra Belgeler sayfasından ekleyebilirsin. Belgelerini yalnızca sen ve ekibimiz görür."
         >
           <ul className="space-y-3">
             {required.map((spec) => {
@@ -149,7 +149,7 @@ export default async function CompanySetupStepPage({ params, searchParams }: Pag
       return (
         <WizardFrame
           {...frame}
-          description="Yetki belgene kayıtlı bir aracın ruhsatını ve plakası okunan önden, yandan, arkadan 3 fotoğrafını yükle."
+          description="İsteğe bağlı: yetki belgene kayıtlı bir aracın ruhsatını ve plakası okunan önden, yandan, arkadan 3 fotoğrafını yükle. Onaylı araç müşteriye teklifinde gösterilir; bu adımı atlayabilirsin."
         >
           {vehicles.length > 0 && (
             <ul className="mb-5 space-y-2">
@@ -254,7 +254,7 @@ function ReviewStep({ setup }: { setup: CompanySetup }) {
             {setup.reviewRequestedAt && <>{formatDate(setup.reviewRequestedAt)} tarihinde gönderdin. </>}
             {setup.missingForApproval.length
               ? "Ekibimiz bilgilerini kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz."
-              : "Ekibimiz belgelerini ve aracını kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz."}
+              : "Ekibimiz belgelerini kontrol ediyor. Sonucu bildirim ve e-postayla haber veririz."}
           </p>
         </div>
         {setup.missingForApproval.length > 0 && (
@@ -285,7 +285,7 @@ function ReviewStep({ setup }: { setup: CompanySetup }) {
       description={
         rejected
           ? "Başvurun onaylanmadı. Gerekçeye göre düzelt ve yeniden gönder."
-          : "Gönderdiğinde ekibimiz belgelerini ve aracını kontrol edip firmanı onaylar."
+          : "Gönderdiğinde ekibimiz belgelerini kontrol edip firmanı onaylar."
       }
     >
       {rejected && (

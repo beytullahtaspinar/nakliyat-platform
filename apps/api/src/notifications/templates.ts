@@ -30,8 +30,8 @@ interface Route {
 /** Firma kaydının adımları: hoş geldin ve hatırlatma e-postalarında */
 const ONBOARDING_STEPS = [
   '1. Firma bilgileri: görünen ad, ticari unvan, vergi numarası, hizmet verdiğin iller',
-  '2. Belgeler: K3 yetki belgesi, vergi levhası, ticaret sicil belgesi',
-  '3. Araç: ruhsat ve plakası görünen önden, yandan, arkadan fotoğraf',
+  '2. Belgeler: K3 veya L1 yetki belgesi, vergi levhası',
+  '3. Araç (isteğe bağlı): ruhsat ve plakası görünen önden, yandan, arkadan fotoğraf',
   '4. Onay: ekibimiz kontrol eder, onaydan sonra teklif verirsin',
 ];
 
@@ -356,7 +356,6 @@ export const templates = {
     const requests =
       p.openRequests > 0 ? `Şu an platformda teklif bekleyen ${p.openRequests.toLocaleString('tr-TR')} taşıma talebi var. ` : '';
     if (p.hasProfile) {
-      const docsMissing = p.missing.some((m) => !m.startsWith('Araç'));
       return {
         type: 'COMPANY_ONBOARDING',
         title: onboardingTitle(p.step, {
@@ -371,8 +370,9 @@ export const templates = {
           'Yüklediğin ve incelemede olan belgeler için bir şey yapmana gerek yok.',
           'Takıldığın bir yer olursa bu e-postayı yanıtlaman ya da destek@evdenevenakliyat.app adresine yazman yeterli.',
         ],
-        path: docsMissing ? '/firma-paneli/kayit/belgeler' : '/firma-paneli/kayit/arac',
-        actionLabel: docsMissing ? 'Belgelerimi yükle' : 'Aracımı ekle',
+        // Araç isteğe bağlı (2026-12-15): eksikler yalnızca zorunlu belgeler
+        path: '/firma-paneli/kayit/belgeler',
+        actionLabel: 'Belgelerimi yükle',
       };
     }
     const title = onboardingTitle(p.step, {

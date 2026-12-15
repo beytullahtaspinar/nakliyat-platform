@@ -28,7 +28,7 @@ export class RejectCompanyDto {
 }
 
 /**
- * Firma onayı. Zorunlu belge ya da onaylı araç eksikse yönetici gerekçe yazarak yine de onaylayabilir;
+ * Firma onayı. Zorunlu belge eksikse yönetici gerekçe yazarak yine de onaylayabilir;
  * gerekçe ve o anki eksikler işlem geçmişine yazılır, firmaya gösterilmez.
  */
 export class VerifyCompanyDto {

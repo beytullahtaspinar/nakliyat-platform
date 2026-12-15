@@ -109,7 +109,6 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
         <VerifyNotice user={user} returnTo="/firma-paneli" />
         {setup && <SetupStrip setup={setup} />}
         {askRegion && <ServiceAreaNotice cityName={profile.cityName} verified={verified} />}
-        {verified && <VehicleReminder vehicles={overview?.vehicles} />}
         {!impersonating && <AppPrompt settingsPath="/firma-paneli/bildirimler" />}
       </div>
       {children}
@@ -117,31 +116,10 @@ export default async function CompanyPanelLayout({ children }: LayoutProps<"/fir
   );
 }
 
-/** Araç şartından (PR #91) önce onaylanmış firmalar onaylı kalır; onaylı aracı yoksa eklemesi hatırlatılır */
-function VehicleReminder({ vehicles }: { vehicles?: CompanyOverview["vehicles"] }) {
-  if (!vehicles || vehicles.verified > 0) return null;
-  return (
-    <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      <strong>{vehicles.pending > 0 ? "Aracın inceleniyor." : "Aracını ekle."}</strong>{" "}
-      {vehicles.pending > 0
-        ? "Ruhsat ve fotoğrafları kontrol edildikten sonra bu uyarı kalkar."
-        : "Firmaların yetki belgesine kayıtlı en az bir aracı olmalı. Ruhsatı ve plakası görünen önden, yandan, arkadan fotoğraflarını "}
-      {vehicles.pending === 0 && (
-        <>
-          <Link href="/firma-paneli/araclar" className="font-semibold underline">
-            Araçlar
-          </Link>{" "}
-          sayfasından yükle.
-        </>
-      )}
-    </div>
-  );
-}
-
 /** API'ye ulaşılamazsa ilk adım yine gösterilsin */
 const EMPTY_SETUP: CompanySetup = {
   status: "NO_PROFILE",
-  steps: (["firma", "bolge", "tanitim", "belgeler", "arac", "onay"] as const).map((key) => ({ key, done: false, optional: key === "tanitim" })),
+  steps: (["firma", "bolge", "tanitim", "belgeler", "arac", "onay"] as const).map((key) => ({ key, done: false, optional: key === "tanitim" || key === "arac" })),
   doneCount: 0,
   total: 6,
   current: "firma",

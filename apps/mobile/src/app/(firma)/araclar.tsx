@@ -50,7 +50,7 @@ export default function VehiclesScreen() {
           Araçlar
         </AppText>
         <AppText style={{ color: colors.zinc600 }}>
-          Firmanın onaylanması için K3 ya da L1 yetki belgene kayıtlı en az bir aracın olmalı. Ruhsatını ve plakası okunacak şekilde
+          Araç eklemek isteğe bağlı; firman araçsız da onaylanır. Onaylı aracın müşterilere teklifinde gösterilir. K3 ya da L1 yetki belgene kayıtlı aracının ruhsatını ve plakası okunacak şekilde
           önden, yandan, arkadan çekilmiş üç fotoğrafını yükle. Ekibimiz ruhsattaki plakayı fotoğraflardakiyle karşılaştırır.
         </AppText>
         {data ? (

@@ -65,8 +65,8 @@ test("yönetici bekleyen firmayı inceler ve onaylar", async ({ page, request })
   await expect(page.getByRole("heading", { level: 1, name: "Belgeler" })).toBeVisible();
   await page.getByRole("search").getByRole("searchbox").fill(companyName);
   await page.getByRole("search").getByRole("button", { name: "Ara", exact: true }).click();
-  await expect(page.getByRole("link", { name: companyName, exact: true })).toHaveCount(3);
-  await expect(page.getByText("Yeni belge")).toHaveCount(3);
+  await expect(page.getByRole("link", { name: companyName, exact: true })).toHaveCount(2);
+  await expect(page.getByText("Yeni belge")).toHaveCount(2);
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);
 
@@ -95,18 +95,21 @@ test("yönetici bekleyen firmayı inceler ve onaylar", async ({ page, request })
   await page.getByRole("link", { name: `← ${companyName}` }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(companyName);
 
-  // Zorunlu belgeler ve araç onaylanmadan firma onaylanamaz
+  // Zorunlu belgeler onaylanmadan firma onaylanamaz; araç isteğe bağlı, eksik sayılmaz
   await expect(page.getByRole("button", { name: "Firmayı onayla" })).toHaveCount(0);
-  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("Onaylı araç");
-  // Belgeler önce (3), araç en sonda (1)
-  for (let i = 0; i < 3; i++) {
+  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("K3 veya L1 yetki belgesi");
+  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).not.toContainText("araç");
+  // Belgeler önce (2), araç en sonda (1)
+  for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Onayla", exact: true }).first().click();
     await page.getByRole("button", { name: "Evet, onayla" }).click();
     // Onay bitince belgenin onay formu kapanır; bir sonrakine ancak o zaman geçilir
     await expect(page.getByRole("button", { name: "Evet, onayla" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Onayla", exact: true })).toHaveCount(3 - i);
+    await expect(page.getByRole("button", { name: "Onayla", exact: true })).toHaveCount(2 - i);
   }
-  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("Onaylı araç");
+  // Belgeler tamam: araç henüz onaylanmamışken de firma onaylanabilir
+  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Firmayı onayla" })).toBeVisible();
   await page.getByRole("button", { name: "Onayla", exact: true }).click();
   await page.getByRole("button", { name: "Evet, aynı; onayla" }).click();
   await expect(page.getByRole("button", { name: "Onayla", exact: true })).toHaveCount(0);
@@ -386,7 +389,7 @@ test("yönetici dönem seçerek istatistikleri görür", async ({ page }) => {
   await expectAccessible(page);
 });
 
-test("yönetici belgesi ve aracı eksik firmayı gerekçe yazarak onaylar", async ({ page, request }) => {
+test("yönetici zorunlu belgesi eksik firmayı gerekçe yazarak onaylar", async ({ page, request }) => {
   const adminPhone = `0533${uniqueDigits(7)}`;
   execFileSync("node", ["dist/create-admin.js"], {
     cwd: path.resolve(__dirname, "../../api"),
@@ -418,7 +421,7 @@ test("yönetici belgesi ve aracı eksik firmayı gerekçe yazarak onaylar", asyn
   await page.goto(`/yonetim/firmalar/${id}`);
 
   await expect(page.getByRole("button", { name: "Firmayı onayla" })).toHaveCount(0);
-  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("K3 yetki belgesi");
+  await expect(page.getByText(/Onay için önce şunlar onaylanmalı/)).toContainText("K3 veya L1 yetki belgesi");
   await page.getByRole("button", { name: "Eksiklere rağmen onayla" }).click();
   await page.getByLabel("Eksiklere rağmen onay gerekçesi").fill("Belgeleri e-postayla gönderdi, bu hafta yükleyecek.");
   await expectAccessible(page);
@@ -426,7 +429,7 @@ test("yönetici belgesi ve aracı eksik firmayı gerekçe yazarak onaylar", asyn
   await expect(page.getByRole("status")).toContainText("Firma onaylandı");
   // Karar geçmişinde eksikler ve gerekçe görünür; gerekçe firmaya gösterilmez
   await expect(page.getByText("(eksiklere rağmen)")).toBeVisible();
-  await expect(page.getByText(/Eksikler: .*Onaylı araç/)).toBeVisible();
+  await expect(page.getByText(/Eksikler: K3 veya L1 yetki belgesi, Vergi levhası/)).toBeVisible();
   await expect(page.getByText("Gerekçe: Belgeleri e-postayla gönderdi, bu hafta yükleyecek.")).toBeVisible();
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);

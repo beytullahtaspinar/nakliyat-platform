@@ -239,7 +239,7 @@ function CompanyLine({ company }: { company: PublicCompany }) {
 }
 
 const TRUST_DOCUMENT_LABELS = {
-  K3_LICENSE: "K3 yetki belgesi",
+  K3_LICENSE: "K3/L1 yetki belgesi",
   TAX_CERTIFICATE: "Vergi levhası",
   TRADE_REGISTRY: "Ticaret sicil kaydı",
 } as const;

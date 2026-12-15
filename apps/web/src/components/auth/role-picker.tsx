@@ -25,7 +25,7 @@ export const ROLE_COPY = {
     loginText: "Bölgendeki talepleri görmek, teklif vermek ve işlerini yönetmek için giriş yap.",
     register: "Firma hesabı aç",
     registerText:
-      "Firma hesabını aç, ardından K3 yetki belgeni ve firma bilgilerini gir. Doğrulamadan sonra bölgendeki taleplere teklif verebilirsin.",
+      "Firma hesabını aç, ardından K3 veya L1 yetki belgeni ve firma bilgilerini gir. Doğrulamadan sonra bölgendeki taleplere teklif verebilirsin.",
   },
 } as const;
 

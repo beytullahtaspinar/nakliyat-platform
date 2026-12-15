@@ -7,7 +7,7 @@ import type { BadgeCode, BadgeProgress } from "@/lib/api";
 export const BADGES: Record<BadgeCode, { label: string; description: string }> = {
   DOCUMENTS_VERIFIED: {
     label: "Belgeleri onaylı",
-    description: "K3 yetki belgesi, vergi levhası ve ticaret sicil kaydı ekibimizce onaylandı; K3 belgesinin süresi geçerli.",
+    description: "K3 veya L1 yetki belgesi ve vergi levhası ekibimizce onaylandı; yetki belgesinin süresi geçerli.",
   },
   FAST_RESPONSE: {
     label: "Hızlı yanıt",

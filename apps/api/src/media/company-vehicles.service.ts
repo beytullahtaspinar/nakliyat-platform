@@ -145,14 +145,6 @@ export class CompanyVehiclesService {
   async remove(ownerId: string, vehicleId: string) {
     const company = await this.companies.requireCompany(ownerId);
     const vehicle = await this.findOwn(company.id, vehicleId);
-    if (vehicle.status === VerificationStatus.VERIFIED && company.verificationStatus === VerificationStatus.VERIFIED) {
-      const others = await this.prisma.vehicle.count({
-        where: { companyId: company.id, status: VerificationStatus.VERIFIED, id: { not: vehicle.id } },
-      });
-      if (!others) {
-        throw new ConflictException('Onaylı tek aracın silinemez. Önce yeni aracını ekle; onaylanınca bunu silebilirsin.');
-      }
-    }
     await this.prisma.$transaction([
       this.prisma.vehicle.delete({ where: { id: vehicle.id } }),
       this.prisma.auditLog.create({
@@ -181,10 +173,6 @@ export class CompanyVehiclesService {
     };
   }
 
-  /** Firma onayı için en az bir onaylı araç gerekir */
-  async hasVerifiedVehicle(companyId: string) {
-    return (await this.prisma.vehicle.count({ where: { companyId, status: VerificationStatus.VERIFIED } })) > 0;
-  }
 
   /** Yönetimdeki araç listesi (varsayılan: onay bekleyenler, en eski önce) */
   async listForAdmin({ status, q, page, limit }: { status?: VerificationStatus; q?: string; page: number; limit: number }) {

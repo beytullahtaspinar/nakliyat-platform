@@ -60,7 +60,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
           <tr>
             <th scope="col" className={th}>Firma</th>
             <th scope="col" className={th}>Vergi no</th>
-            <th scope="col" className={th}>K3 belge no</th>
+            <th scope="col" className={th}>K3/L1 belge no</th>
             <th scope="col" className={th}>Merkez</th>
             <th scope="col" className={th}>Yetkili</th>
             <th scope="col" className={th}>Durum</th>
@@ -95,7 +95,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
                 {c.verificationStatus !== "VERIFIED" && !!c.missingDocuments?.length && (
                   <div className="mt-1 text-xs text-amber-800">Eksik belge: {c.missingDocuments.join(", ")}</div>
                 )}
-                {c.verifiedVehicles === 0 && <div className="mt-1 text-xs text-amber-800">Onaylı araç yok</div>}
+                {c.verifiedVehicles === 0 && <div className="mt-1 text-xs text-zinc-500">Onaylı araç yok</div>}
               </td>
               <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(c.createdAt)}</td>
               <td className={`${td} text-right`}>

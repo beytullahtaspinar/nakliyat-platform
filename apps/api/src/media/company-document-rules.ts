@@ -10,11 +10,14 @@ export const DOCUMENT_RULES = {
   mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
 } as const;
 
-/** Firma onaylanmadan önce her biri için onaylanmış bir belge gerekir */
+/**
+ * Firma onaylanmadan önce her biri için onaylanmış bir belge gerekir.
+ * K3_LICENSE türü K3 ya da L1 yetki belgesini kapsar (kullanıcı kararı 2026-12-15); ticaret sicil
+ * gazetesi / faaliyet belgesi o gün zorunluluktan çıktı, isteğe bağlı yüklenebilir.
+ */
 export const REQUIRED_DOCUMENT_TYPES: CompanyDocumentType[] = [
   CompanyDocumentType.K3_LICENSE,
   CompanyDocumentType.TAX_CERTIFICATE,
-  CompanyDocumentType.TRADE_REGISTRY,
 ];
 
 /** Geçerlilik bitiş tarihi zorunlu olan belgeler */
@@ -24,7 +27,7 @@ export const DATED_DOCUMENT_TYPES: CompanyDocumentType[] = [CompanyDocumentType.
 export const MAX_OTHER_DOCUMENTS = 5;
 
 export const DOCUMENT_LABELS: Record<CompanyDocumentType, string> = {
-  K3_LICENSE: 'K3 yetki belgesi',
+  K3_LICENSE: 'K3 veya L1 yetki belgesi',
   TAX_CERTIFICATE: 'Vergi levhası',
   TRADE_REGISTRY: 'Ticaret sicil gazetesi / faaliyet belgesi',
   INSURANCE: 'Sigorta poliçesi',
