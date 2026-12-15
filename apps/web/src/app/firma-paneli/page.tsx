@@ -22,7 +22,7 @@ import { formatDate, formatMoney, formatPhone, place } from "@/lib/format";
 import { formatCredits, type CompanyCreditSummary, type CreditTransaction } from "@/lib/credits";
 import { homeTypeLabel } from "@/lib/request-options";
 import { QuoteLimitBadge, RequestFlags, isQuoteClosed, quoteCountText, route } from "./request-bits";
-import { RequestCards } from "./request-cards";
+import { REQUEST_TABLE_CLASS, RequestCards } from "./request-cards";
 
 export const metadata: Metadata = { title: { absolute: "Pano | Firma paneli" } };
 
@@ -133,7 +133,7 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
       )}
 
       <div className="mt-8 grid grid-cols-1 gap-6 2xl:grid-cols-2">
-        <section aria-labelledby="yeni-talepler">
+        <section aria-labelledby="yeni-talepler" className="@container min-w-0">
           <TableHeading
             id="yeni-talepler"
             title="Teklif vermediğin talepler"
@@ -143,6 +143,7 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
           <RequestCards
             label="Teklif vermediğin talepler"
             items={fresh.items}
+            tableFrom={768}
             empty={
               <>
                 Teklif bekleyen talep yok.{" "}
@@ -152,8 +153,8 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
               </>
             }
           />
-          <div className="hidden lg:block">
-          <DataTable label="Teklif vermediğin talepler, taşınma tarihi yakın olan önce" minWidth={560}>
+          <div className={REQUEST_TABLE_CLASS[768]}>
+          <DataTable label="Teklif vermediğin talepler, taşınma tarihi yakın olan önce" stackBelow={768}>
             <thead>
               <tr>
                 <th scope="col" className={th}>Güzergâh</th>
@@ -200,9 +201,9 @@ export default async function CompanyDashboardPage({ searchParams }: PageProps<"
           </div>
         </section>
 
-        <section aria-labelledby="yaklasan-isler">
+        <section aria-labelledby="yaklasan-isler" className="min-w-0">
           <TableHeading id="yaklasan-isler" title="Yaklaşan işler" href="/firma-paneli/isler?durum=planli" linkLabel={`Tümü (${upcoming.total})`} />
-          <DataTable label="Yaklaşan işler, taşınma tarihi yakın olan önce" minWidth={560}>
+          <DataTable label="Yaklaşan işler, taşınma tarihi yakın olan önce" stackBelow={640}>
             <thead>
               <tr>
                 <th scope="col" className={th}>Taşınma</th>

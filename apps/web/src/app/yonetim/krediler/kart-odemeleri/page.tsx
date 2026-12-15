@@ -61,7 +61,7 @@ export default async function AdminCardPaymentsPage({ searchParams }: PageProps<
         <SearchForm action="/yonetim/krediler/kart-odemeleri" q={q} placeholder="Firma adında ara" keep={{ durum: oneParam(params.durum) }} />
       </div>
 
-      <DataTable label="Kart ödemeleri, en yenisi önce" minWidth={760}>
+      <DataTable label="Kart ödemeleri, en yenisi önce" stackBelow={896}>
         <thead>
           <tr>
             <th scope="col" className={th}>Tarih</th>

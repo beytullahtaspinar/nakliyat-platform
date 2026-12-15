@@ -157,3 +157,121 @@ input[type="time"]::-webkit-date-and-time-value,
 input[type="datetime-local"]::-webkit-date-and-time-value {
   text-align: start;
 }
+
+/*
+ * Duyarlı tablolar (components/panel/panel-bits.tsx DataTable). Tablo kabı kendi genişliğine bakar:
+ * kap, tablonun sığdığı genişlikten (data-stack, px) darsa satırlar kart gibi alt alta dizilir.
+ * İlk hücre kartın başlığıdır; diğer hücrelerin önünde sütun başlığı (data-label) yazar, başlıksız
+ * hücre (işlem düğmeleri) tam genişlikte durur. Yeni data-stack değeri TableStackWidth'e de eklenmeli.
+ */
+@custom-variant table-stacked {
+  @container (width < 40rem) {
+    &:where([data-stack="640"] *) {
+      @slot;
+    }
+  }
+  @container (width < 48rem) {
+    &:where([data-stack="768"] *) {
+      @slot;
+    }
+  }
+  @container (width < 56rem) {
+    &:where([data-stack="896"] *) {
+      @slot;
+    }
+  }
+  @container (width < 64rem) {
+    &:where([data-stack="1024"] *) {
+      @slot;
+    }
+  }
+  @container (width < 72rem) {
+    &:where([data-stack="1152"] *) {
+      @slot;
+    }
+  }
+}
+
+.data-table {
+  container-type: inline-size;
+}
+.data-table :is(table, tbody, tr) {
+  @variant table-stacked {
+    display: block;
+  }
+}
+.data-table thead {
+  @variant table-stacked {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.data-table tbody > tr {
+  @variant table-stacked {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-slate-100);
+  }
+}
+.data-table tbody > tr:last-child {
+  @variant table-stacked {
+    border-bottom-width: 0;
+  }
+}
+.data-table td {
+  @variant table-stacked {
+    position: relative;
+    display: block;
+    min-width: 0;
+    padding: 0.25rem 0 0.25rem calc(min(35%, 9rem) + 0.75rem);
+    border-width: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.data-table td {
+  @variant table-stacked {
+    &::before {
+      content: attr(data-label);
+      /* Ekran okuyucu başlığı zaten sütun başlığından okur; yazı yalnızca görsel (Firefox ilk satırı kullanır) */
+      content: attr(data-label) / "";
+      position: absolute;
+      top: 0.25rem;
+      left: 0;
+      width: min(35%, 9rem);
+      font-size: 0.75rem;
+      line-height: 1.25rem;
+      font-weight: 600;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      color: var(--color-slate-500);
+    }
+  }
+}
+/* Kartın başlığı (ilk hücre), başlıksız hücreler ve boş liste satırı tam genişlikte */
+.data-table td:is(:first-child, [data-label=""], :not([data-label])) {
+  @variant table-stacked {
+    padding-left: 0;
+  }
+}
+.data-table td:is(:first-child, [data-label=""], :not([data-label])) {
+  @variant table-stacked {
+    &::before {
+      content: none;
+    }
+  }
+}
+.data-table td:first-child:not(:only-child) {
+  @variant table-stacked {
+    padding-bottom: 0.5rem;
+  }
+}
+.data-table td[data-label=""]:not(:first-child) {
+  @variant table-stacked {
+    padding-top: 0.75rem;
+  }
+}

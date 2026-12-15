@@ -31,7 +31,7 @@ export default async function CompanyCustomersPage({ searchParams }: PageProps<"
         actions={<SearchForm action="/firma-paneli/musteriler" q={q} placeholder="Müşteri adı ya da telefonu" />}
       />
 
-      <DataTable label="Müşteriler">
+      <DataTable label="Müşteriler" stackBelow={768}>
         <thead>
           <tr>
             <th scope="col" className={th}>Müşteri</th>

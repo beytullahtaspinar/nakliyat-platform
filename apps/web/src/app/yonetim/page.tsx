@@ -83,7 +83,7 @@ export default async function AdminHomePage() {
               Tümü ({pending.total})
             </Link>
           </div>
-          <DataTable label="Onay bekleyen firmalar, en eski başvuru önce">
+          <DataTable label="Onay bekleyen firmalar, en eski başvuru önce" stackBelow={768}>
             <thead>
               <tr>
                 <th scope="col" className={th}>Firma</th>
@@ -122,7 +122,7 @@ export default async function AdminHomePage() {
               Tümü ({latest.total})
             </Link>
           </div>
-          <DataTable label="Son açılan talepler">
+          <DataTable label="Son açılan talepler" stackBelow={768}>
             <thead>
               <tr>
                 <th scope="col" className={th}>Güzergâh</th>

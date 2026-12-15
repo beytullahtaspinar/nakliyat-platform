@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/format";
 export function CreditTable({ items, admin = false, empty }: { items: CreditTransaction[]; admin?: boolean; empty: React.ReactNode }) {
   const cols = admin ? 6 : 5;
   return (
-    <DataTable label="Kredi hareketleri" minWidth={admin ? 820 : 640}>
+    <DataTable label="Kredi hareketleri" stackBelow={admin ? 768 : 640}>
       <thead>
         <tr>
           <th scope="col" className={th}>Tarih</th>

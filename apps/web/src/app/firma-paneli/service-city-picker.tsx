@@ -52,7 +52,7 @@ export function ServiceCityPicker({
         {cities.map((c) => {
           const isCenter = c.code === cityCode;
           return (
-            <label key={c.code} className="flex min-h-8 items-center gap-2">
+            <label key={c.code} className="flex min-h-8 min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
               <input
                 type="checkbox"
                 name="serviceCityCodes"

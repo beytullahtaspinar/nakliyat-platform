@@ -1,3 +1,4 @@
+import { Children, Fragment, cloneElement, isValidElement } from "react";
 import Link from "next/link";
 
 /*
@@ -157,22 +158,117 @@ export function SearchForm({
   );
 }
 
-/** Tablo kabı: dar ekranda yatay kaydırılır (minWidth px altına sıkışmaz) */
-export function DataTable({ label, children, minWidth = 720 }: { label: string; children: React.ReactNode; minWidth?: number }) {
+/**
+ * Tablonun sığması için gereken en dar kap genişliği (px). Kap bundan darsa satırlar alt alta,
+ * kart gibi dizilir (globals.css "Duyarlı tablolar"); yeni değer eklenirse oraya da yazılmalı.
+ */
+export type TableStackWidth = 640 | 768 | 896 | 1024 | 1152;
+
+/**
+ * Tablo kabı. Ekran genişliğine değil kabın genişliğine bakar (yan menü, yan yana iki tablo):
+ * kap `stackBelow` px'ten darsa her satır, başlık yazısı solda olacak şekilde alt alta dizilir;
+ * böylece yatay kaydırma olmadan düğmeler hep görünür. Sütun başlıkları hücrelere otomatik yazılır
+ * (`data-label`); ekran okuyucu yine tabloyu okur.
+ */
+export function DataTable({
+  label,
+  children,
+  stackBelow = 1024,
+}: {
+  label: string;
+  children: React.ReactNode;
+  stackBelow?: TableStackWidth;
+}) {
   return (
-    // tabIndex: dar ekranda yana kayan tablo klavyeyle de kaydırılabilsin (içinde bağlantı olmasa bile)
+    // tabIndex: tablo yine de taşarsa klavyeyle kaydırılabilsin (içinde bağlantı olmasa bile)
     <div
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="relative overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-brand-700/40 focus-visible:outline-none"
+      data-stack={stackBelow}
+      className="data-table relative overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-brand-700/40 focus-visible:outline-none"
     >
-      <table className="w-full text-left text-sm" style={{ minWidth }}>
+      <table role="table" className="w-full text-left text-sm">
         <caption className="sr-only">{label}</caption>
-        {children}
+        {withCellLabels(children)}
       </table>
     </div>
   );
+}
+
+type Props = {
+  children?: React.ReactNode;
+  className?: string;
+  colSpan?: number;
+  scope?: string;
+  role?: string;
+  "data-label"?: string;
+};
+
+/** Düğümün görünen yazısı; yalnızca ekran okuyucuya yazılmış başlık (sr-only) boş sayılır */
+function visibleText(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(visibleText).join("");
+  if (!isValidElement<Props>(node)) return "";
+  if (node.props.className?.split(" ").includes("sr-only")) return "";
+  return visibleText(node.props.children);
+}
+
+/** Dizi ve Fragment'ları açıp yalnızca öğeleri döndürür */
+function elements(node: React.ReactNode): React.ReactElement<Props>[] {
+  return Children.toArray(node).flatMap((child) => {
+    if (!isValidElement<Props>(child)) return [];
+    return child.type === Fragment ? elements(child.props.children) : [child];
+  });
+}
+
+/**
+ * Hücrelere açık tablo rolleri: dar kapta tablo display:block olunca bazı tarayıcılar (Safari)
+ * tablo anlamını düşürüyor; rol yazılınca ekran okuyucu yine satır/sütun olarak okur.
+ */
+function withRole(el: React.ReactElement<Props>, role: string, extra?: Partial<Props>) {
+  return el.props.role && !extra ? el : cloneElement(el, { role: el.props.role ?? role, ...extra });
+}
+
+function headRows(part: React.ReactElement<Props>) {
+  const rows = elements(part.props.children).map((row) =>
+    row.type !== "tr"
+      ? row
+      : cloneElement(
+          withRole(row, "row"),
+          undefined,
+          elements(row.props.children).map((cell) =>
+            cell.type === "th" ? withRole(cell, cell.props.scope === "row" ? "rowheader" : "columnheader") : cell,
+          ),
+        ),
+  );
+  return cloneElement(withRole(part, "rowgroup"), undefined, rows);
+}
+
+/** Sütun başlıklarını gövdedeki her hücreye `data-label` olarak yazar (dar kapta hücrenin önünde görünür) */
+function withCellLabels(children: React.ReactNode) {
+  const parts = elements(children);
+  const head = parts.find((el) => el.type === "thead");
+  const headRow = head && elements(head.props.children).find((el) => el.type === "tr");
+  const labels = headRow ? elements(headRow.props.children).map((cell) => visibleText(cell.props.children).trim()) : [];
+  return parts.map((part) => {
+    if (part.type === "thead") return headRows(part);
+    if (part.type !== "tbody") return part;
+    const rows = elements(part.props.children).map((row) => {
+      if (row.type !== "tr") return row;
+      let column = 0;
+      const cells = elements(row.props.children).map((cell) => {
+        const index = column;
+        column += cell.props.colSpan ?? 1;
+        if (cell.type === "th") return withRole(cell, "rowheader");
+        if (cell.type !== "td") return cell;
+        const label = cell.props["data-label"] ?? (cell.props.colSpan ? undefined : (labels[index] ?? ""));
+        return withRole(cell, "cell", label === undefined ? undefined : { "data-label": label });
+      });
+      return cloneElement(withRole(row, "row"), undefined, cells);
+    });
+    return cloneElement(withRole(part, "rowgroup"), undefined, rows);
+  });
 }
 
 export const th = "border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500";
@@ -180,8 +276,8 @@ export const td = "border-b border-slate-100 px-4 py-3 align-top";
 
 export function EmptyRow({ colSpan, children }: { colSpan: number; children: React.ReactNode }) {
   return (
-    <tr>
-      <td colSpan={colSpan} className="px-4 py-10 text-center text-slate-500">
+    <tr role="row">
+      <td role="cell" colSpan={colSpan} className="px-4 py-10 text-center text-slate-500">
         {children}
       </td>
     </tr>
