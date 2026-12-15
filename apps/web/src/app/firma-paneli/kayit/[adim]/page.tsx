@@ -101,7 +101,7 @@ export default async function CompanySetupStepPage({ params, searchParams }: Pag
       return (
         <WizardFrame
           {...frame}
-          description="Üç belgeyi telefonundan fotoğraf ya da PDF olarak yükle. Belgelerini yalnızca sen ve ekibimiz görür."
+          description="İki zorunlu belgeyi telefonundan fotoğraf ya da PDF olarak yükle. Ticaret sicil gibi isteğe bağlı belgeleri sonra Belgeler sayfasından ekleyebilirsin. Belgelerini yalnızca sen ve ekibimiz görür."
         >
           <ul className="space-y-3">
             {required.map((spec) => {
