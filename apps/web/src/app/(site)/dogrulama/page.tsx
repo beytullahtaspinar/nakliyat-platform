@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { apiFetch, type ContactVerification } from "@/lib/api";
 import { getAccessToken, getCurrentUser, homeFor, safeNext, verificationPath } from "@/lib/session";
-import { VerificationSteps } from "./verification-steps";
+import { VerificationSteps } from "@/components/verification/verification-steps";
 
 export const metadata: Metadata = {
   title: "Hesabını doğrula",

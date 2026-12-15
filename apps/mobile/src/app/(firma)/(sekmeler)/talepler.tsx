@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { EmptyState, PanelScreen } from '@/components/panel';
+import { VerifyBanner } from '@/components/verify-sheet';
 import { AppText, Badge, Button, Notice, Segmented } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { distanceText, homeTypeLabel, quoteBadgeText, QUOTE_STATUS, requestFlags, route } from '@/lib/requests';
@@ -34,6 +35,7 @@ export default function RequestsScreen() {
 
   return (
     <PanelScreen title="Gelen talepler" onRefresh={reload}>
+      <VerifyBanner />
       <Segmented options={FILTERS} value={filter} onChange={setFilter} />
       {error ? <Notice>{error}</Notice> : null}
       {data ? (

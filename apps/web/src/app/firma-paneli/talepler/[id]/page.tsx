@@ -10,6 +10,7 @@ import { ApiError, apiFetch, type CompanyRequestDetail } from "@/lib/api";
 import { formatCredits } from "@/lib/credits";
 import { MediaGallery } from "@/components/media/media-gallery";
 import { getCompanyContext } from "@/lib/company";
+import { getVerificationStatus } from "@/lib/verification-status";
 import { floorLabel, formatDate, formatMoney, place } from "@/lib/format";
 import { routeText } from "@/lib/geo";
 import { VEHICLE_LABELS, homeTypeLabel, turkeyDate } from "@/lib/request-options";
@@ -50,7 +51,7 @@ function flagHint(flag: RequestFlag, request: CompanyRequestDetail): string | nu
 
 export default async function CompanyRequestPage({ params }: PageProps<"/firma-paneli/talepler/[id]">) {
   const { id } = await params;
-  const { token, profile } = await getCompanyContext();
+  const { token, profile, user } = await getCompanyContext();
   if (!profile) return null;
 
   let request: CompanyRequestDetail;
@@ -61,6 +62,8 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
     throw err;
   }
 
+  // Hesabı (e-posta/telefon) doğrulanmamış firma formu doldurur; "Doğrula ve teklif ver" kodu pencerede ister
+  const verification = user.verified ? null : await getVerificationStatus();
   const quote = request.myQuote;
   const open = request.status === "OPEN" && new Date(request.expiresAt) > new Date();
   const limitClosed = !quote && request.quoteLimitReached;
@@ -273,6 +276,7 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
                   credit={request.credit}
                   minDate={turkeyDate(1)}
                   maxDate={request.expiresAt.slice(0, 10)}
+                  verification={verification}
                 />
                 {quote && (
                   <div className="mt-4 border-t border-slate-200 pt-4">

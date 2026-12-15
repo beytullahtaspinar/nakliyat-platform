@@ -5,7 +5,12 @@ import { redirect } from "next/navigation";
 import { ApiError, apiFetch, type ContactVerification } from "@/lib/api";
 import { getAccessToken, getCurrentUser, homeFor, safeNext } from "@/lib/session";
 
-export type VerificationFormState = { error?: string; notice?: string };
+export type VerificationFormState = {
+  error?: string;
+  notice?: string;
+  /** Pencere içi doğrulamada (stay=1) tamamlanınca yönlendirme yerine bu döner */
+  complete?: boolean;
+};
 
 const ENDPOINTS = {
   "email-send": "/auth/verification/email/send",
@@ -16,7 +21,8 @@ const ENDPOINTS = {
 
 /**
  * Doğrulama ekranındaki tüm formlar: kod gönder / kodu onayla (e-posta ve telefon).
- * Doğrulama tamamlanınca kullanıcı geldiği sayfaya (next) döner.
+ * Doğrulama tamamlanınca kullanıcı geldiği sayfaya (next) döner. Panelde açılan doğrulama penceresi
+ * (stay=1) yönlendirilmez: firma o sırada doldurduğu teklif formunu kaybetmesin.
  */
 export async function verificationStep(_prev: VerificationFormState, formData: FormData): Promise<VerificationFormState> {
   const token = await getAccessToken();
@@ -40,6 +46,7 @@ export async function verificationStep(_prev: VerificationFormState, formData: F
   revalidatePath("/dogrulama");
 
   if (intent.endsWith("confirm") && status.complete) {
+    if (formData.get("stay") === "1") return { complete: true };
     const user = await getCurrentUser();
     redirect(safeNext(formData.get("next")) ?? (user ? homeFor(user.role) : "/"));
   }

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { PanelScreen } from '@/components/panel';
 import { PushPrompt } from '@/components/push-prompt';
+import { VerifyBanner } from '@/components/verify-sheet';
 import { AppText, Card, Notice } from '@/components/ui';
 import { formatTry } from '@/lib/format';
 import { formatCredits } from '@/lib/requests';
@@ -19,6 +20,7 @@ export default function CompanyHome() {
 
   return (
     <PanelScreen title="Pano" onRefresh={() => Promise.all([reload(), reloadCredits()])}>
+      <VerifyBanner />
       <PushPrompt text="Yeni talep geldiğinde ve müşteri mesaj yazdığında telefonuna bildirim düşsün." />
       {error ? <Notice>{error}</Notice> : null}
       {data ? (

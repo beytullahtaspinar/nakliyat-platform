@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeInput, toCode, useSecondsUntil } from "@/components/forms/code-input";
 import { Field, FormError, Input } from "@/components/forms/fields";
 import { useFormAction } from "@/components/forms/use-form-action";
@@ -12,10 +13,26 @@ import type { ContactVerification } from "@/lib/api";
 /** +905321234567 → 0532 *** ** 67 */
 const maskPhone = (phone: string) => `0${phone.slice(3, 6)} *** ** ${phone.slice(-2)}`;
 
-export function VerificationSteps({ status, next }: { status: ContactVerification; next: string }) {
+/**
+ * Panelde açılan doğrulama penceresi: adımlar sayfadan ayrılmadan ilerler (her adımdan sonra sayfa
+ * yenilenip güncel durum gelir), tamamlanınca yönlendirme yerine onComplete çağrılır.
+ */
+const InlineContext = createContext<{ onComplete: () => void } | null>(null);
+
+export function VerificationSteps({
+  status,
+  next,
+  onComplete,
+  className = "mt-6",
+}: {
+  status: ContactVerification;
+  next: string;
+  onComplete?: () => void;
+  className?: string;
+}) {
   const phoneLabel = status.phoneChannel === "whatsapp" ? "WhatsApp" : "SMS";
-  return (
-    <div className="mt-6 space-y-4">
+  const steps = (
+    <div className={`${className} space-y-4`}>
       <Step
         number={1}
         title="E-posta adresi"
@@ -36,6 +53,7 @@ export function VerificationSteps({ status, next }: { status: ContactVerificatio
       )}
     </div>
   );
+  return onComplete ? <InlineContext.Provider value={{ onComplete }}>{steps}</InlineContext.Provider> : steps;
 }
 
 function Step({
@@ -115,9 +133,23 @@ function PhoneStep({ status, next, channelLabel }: { status: ContactVerification
   );
 }
 
+const INITIAL: VerificationFormState = {};
+
 function useStep() {
-  return useFormAction<VerificationFormState>(verificationStep, {});
+  const result = useFormAction<VerificationFormState>(verificationStep, INITIAL);
+  const inline = useContext(InlineContext);
+  const router = useRouter();
+  const { state } = result;
+  useEffect(() => {
+    if (!inline || state === INITIAL) return;
+    if (state.complete) inline.onComplete();
+    // Kod gönderildi / telefon adımı açıldı: güncel durum sunucudan gelsin
+    router.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+  return result;
 }
+
 
 function Notice({ state }: { state: VerificationFormState }) {
   if (state.error) return <FormError message={state.error} />;
@@ -171,6 +203,7 @@ function CodeForm({
   listenSms?: boolean;
 }) {
   const { state, pending, formProps } = useStep();
+  const inline = useContext(InlineContext);
   const formRef = useRef<HTMLFormElement>(null);
   const [code, setCode] = useState("");
 
@@ -198,6 +231,7 @@ function CodeForm({
     <form {...formProps} ref={formRef} className="mt-4 space-y-3">
       <input type="hidden" name="intent" value={intent} />
       <input type="hidden" name="next" value={next} />
+      {inline && <input type="hidden" name="stay" value="1" />}
       <CodeInput value={code} onChange={setCode} disabled={pending} />
       <Notice state={state} />
       <Button type="submit" disabled={pending} className="w-full">

@@ -8,6 +8,7 @@ import { MediaStrip } from '@/components/booking-bits';
 import { DetailScreen, Section } from '@/components/panel';
 import { QuoteSheet } from '@/components/quote-form';
 import { AppText, Badge, Button, Notice } from '@/components/ui';
+import { VerifySheet } from '@/components/verify-sheet';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import {
@@ -27,6 +28,7 @@ import {
   VEHICLE_LABELS,
   type RequestFlag,
 } from '@/lib/requests';
+import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { colors } from '@/theme';
 
@@ -62,6 +64,11 @@ export default function RequestScreen() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [autoOpened, setAutoOpened] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  // Hesabı (e-posta/telefon) doğrulanmamış firma: "Doğrula ve teklif ver" önce kodu ister, sonra teklif formu açılır
+  const { state } = useSession();
+  const needsVerification = state.status === 'signedIn' && !state.user.verified;
+  const openQuote = () => (needsVerification ? setVerifyOpen(true) : setSheetOpen(true));
 
   const refresh = () => Promise.all([reload(), reloadProfile()]);
 
@@ -76,9 +83,10 @@ export default function RequestScreen() {
   useEffect(() => {
     if (teklif === '1' && canQuote && !autoOpened && !request?.myQuote) {
       setAutoOpened(true);
-      setSheetOpen(true);
+      if (needsVerification) setVerifyOpen(true);
+      else setSheetOpen(true);
     }
-  }, [teklif, canQuote, autoOpened, request?.myQuote]);
+  }, [teklif, canQuote, autoOpened, request?.myQuote, needsVerification]);
 
   if (!request) {
     return (
@@ -152,10 +160,16 @@ export default function RequestScreen() {
       footer={
         canQuote && !quote ? (
           <Button
-            title={request.credit.enabled && request.credit.cost > 0 ? `Teklif ver (${formatCredits(request.credit.cost)})` : 'Teklif ver'}
+            title={
+              needsVerification
+                ? 'Doğrula ve teklif ver'
+                : request.credit.enabled && request.credit.cost > 0
+                  ? `Teklif ver (${formatCredits(request.credit.cost)})`
+                  : 'Teklif ver'
+            }
             kind="accent"
-            icon="paper-plane-outline"
-            onPress={() => setSheetOpen(true)}
+            icon={needsVerification ? 'shield-checkmark-outline' : 'paper-plane-outline'}
+            onPress={openQuote}
           />
         ) : undefined
       }
@@ -287,13 +301,28 @@ export default function RequestScreen() {
               <AppText>
                 {formatMoney(quote.priceTry)} · {VEHICLE_LABELS[quote.vehicleType]} · {quote.crewSize} kişi
               </AppText>
+            ) : needsVerification ? (
+              <View
+                testID="quote-verify-hint"
+                style={{ borderWidth: 2, borderColor: colors.accent500, backgroundColor: colors.accent50, borderRadius: 12, padding: 12 }}
+              >
+                <AppText>
+                  <AppText weight="bold">Hesabın henüz doğrulanmadı.</AppText> Önce e-postana gelen 6 haneli kodu gir, ardından teklif formu
+                  açılır. 1 dakika sürer.
+                </AppText>
+              </View>
             ) : (
               <AppText style={{ color: colors.zinc600 }}>
                 Fiyatı yaz, gönder: araç, ekip ve müşterinin istediği hizmetler önceden seçili gelir.
                 {request.credit.enabled && request.credit.cost > 0 ? ` Bu teklif ${formatCredits(request.credit.cost)}.` : ''}
               </AppText>
             )}
-            <Button title={quote ? 'Teklifi düzenle' : 'Teklif ver'} kind={quote ? 'secondary' : 'primary'} icon="create-outline" onPress={() => setSheetOpen(true)} />
+            <Button
+              title={needsVerification ? (quote ? 'Doğrula ve düzenle' : 'Doğrula ve teklif ver') : quote ? 'Teklifi düzenle' : 'Teklif ver'}
+              kind={quote ? 'secondary' : 'primary'}
+              icon={needsVerification ? 'shield-checkmark-outline' : 'create-outline'}
+              onPress={openQuote}
+            />
             {quote ? (
               <View style={{ borderTopWidth: 1, borderTopColor: colors.zinc200, paddingTop: 12 }}>
                 <Button title="Teklifi geri çek" kind="secondary" loading={withdrawing} onPress={() => confirmWithdraw(quote.id, quote.creditCost)} />
@@ -311,6 +340,15 @@ export default function RequestScreen() {
           quote={quote}
           onClose={() => setSheetOpen(false)}
           onSaved={saved}
+        />
+      ) : null}
+      {canQuote && needsVerification ? (
+        <VerifySheet
+          visible={verifyOpen}
+          title="Teklif vermeden önce hesabını doğrula"
+          intro="Kodu gönder, gelen 6 haneyi gir. Doğrulanınca teklif formu kendiliğinden açılır."
+          onClose={() => setVerifyOpen(false)}
+          onVerified={() => setSheetOpen(true)}
         />
       ) : null}
     </DetailScreen>
