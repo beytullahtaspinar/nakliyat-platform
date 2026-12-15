@@ -10,7 +10,7 @@ import { routeText } from "@/lib/geo";
 import { oneParam, pageParam } from "@/lib/params";
 import { homeTypeLabel } from "@/lib/request-options";
 import { RequestFlags, RequestStateBadge, daysText, daysUntil, isQuoteClosed, quoteCountText, route } from "../request-bits";
-import { RequestCards } from "../request-cards";
+import { REQUEST_TABLE_CLASS, RequestCards } from "../request-cards";
 
 export const metadata: Metadata = { title: "Gelen talepler" };
 
@@ -85,7 +85,7 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
           </Link>
         }
       />
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <nav aria-label="Teklif durumu" className="w-full lg:w-auto">
           <ul className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm lg:inline-grid lg:grid-cols-none lg:auto-cols-max lg:grid-flow-col">
             {FILTERS.map((f) => {
@@ -143,9 +143,10 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
         )}
       </div>
 
-      <RequestCards label="Gelen talepler" items={items} empty={empty} />
-      <div className="hidden lg:block">
-        <DataTable label="Gelen talepler">
+      <div className="@container">
+      <RequestCards label="Gelen talepler" items={items} empty={empty} tableFrom={896} />
+      <div className={REQUEST_TABLE_CLASS[896]}>
+        <DataTable label="Gelen talepler" stackBelow={896}>
           <thead>
             <tr>
               <th scope="col" className={th}>
@@ -161,9 +162,6 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
                 Teklif
               </th>
               <th scope="col" className={th}>
-                Son gün
-              </th>
-              <th scope="col" className={th}>
                 Durum
               </th>
               <th scope="col" className={th}>
@@ -172,10 +170,10 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 && <EmptyRow colSpan={7}>{empty}</EmptyRow>}
+            {items.length === 0 && <EmptyRow colSpan={6}>{empty}</EmptyRow>}
             {items.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50">
-                <td className={`${td} min-w-64`}>
+                <td className={`${td} min-w-56`}>
                   <Link
                     href={`/firma-paneli/talepler/${r.id}`}
                     className="font-semibold text-slate-900 hover:text-brand-700 hover:underline"
@@ -201,8 +199,11 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
                       .join(" · ")}
                   </div>
                 </td>
-                <td className={`${td} whitespace-nowrap tabular-nums`}>{quoteCountText(r)}</td>
-                <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(r.expiresAt)}</td>
+                <td className={`${td} whitespace-nowrap`}>
+                  <span className="tabular-nums">{quoteCountText(r)}</span>
+                  {/* Son gün ayrı sütun değil: tablo dizüstü genişliğine sığsın */}
+                  <div className="text-xs text-slate-600">Son gün {formatDate(r.expiresAt)}</div>
+                </td>
                 <td className={td}>
                   <RequestStateBadge request={r} />
                 </td>
@@ -221,6 +222,7 @@ export default async function IncomingRequestsPage({ searchParams }: PageProps<"
             ))}
           </tbody>
         </DataTable>
+      </div>
       </div>
       <Pager page={page} limit={LIMIT} total={total} href={(p) => href(filter.value, p)} />
     </>

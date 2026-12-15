@@ -43,7 +43,7 @@ export default async function AdminRequestsPage({ searchParams }: PageProps<"/yo
         <SearchForm action="/yonetim/talepler" q={q} placeholder="Müşteri adı veya telefon" keep={{ durum: oneParam(params.durum) }} />
       </div>
 
-      <DataTable label="Talepler">
+      <DataTable label="Talepler" stackBelow={896}>
         <thead>
           <tr>
             <th scope="col" className={th}>Güzergâh</th>

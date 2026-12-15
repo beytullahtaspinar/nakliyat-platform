@@ -73,7 +73,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps<"/yon
         />
       </div>
 
-      <DataTable label={open ? "Açık şikayetler, en eski önce" : "Şikayetler"} minWidth={900}>
+      <DataTable label={open ? "Açık şikayetler, en eski önce" : "Şikayetler"}>
         <thead>
           <tr>
             <th scope="col" className={`${th} w-40`}>Tarih ve neden</th>

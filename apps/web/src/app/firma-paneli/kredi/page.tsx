@@ -167,7 +167,7 @@ export default async function CompanyCreditsPage({ searchParams }: PageProps<"/f
           <h2 id="havaleler-baslik" className="mb-3 text-base font-semibold text-slate-900">
             Havale bildirimlerin
           </h2>
-          <DataTable label="Havale bildirimlerin, en yenisi önce" minWidth={640}>
+          <DataTable label="Havale bildirimlerin, en yenisi önce" stackBelow={640}>
             <thead>
               <tr>
                 <th scope="col" className={th}>Tarih</th>

@@ -54,7 +54,7 @@ export default async function AdminDocumentsPage({ searchParams }: PageProps<"/y
         />
       </div>
 
-      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen belgeler, en eski önce" : "Belgeler"}>
+      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen belgeler, en eski önce" : "Belgeler"} stackBelow={896}>
         <thead>
           <tr>
             <th scope="col" className={th}>Firma</th>

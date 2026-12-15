@@ -45,7 +45,7 @@ export default async function AdminDisputesPage({ searchParams }: PageProps<"/yo
         />
       </div>
 
-      <DataTable label={open ? "Bekleyen itirazlar, en eski önce" : "Sonuçlanan itirazlar"} minWidth={960}>
+      <DataTable label={open ? "Bekleyen itirazlar, en eski önce" : "Sonuçlanan itirazlar"}>
         <thead>
           <tr>
             <th scope="col" className={`${th} w-44`}>Taşınma</th>

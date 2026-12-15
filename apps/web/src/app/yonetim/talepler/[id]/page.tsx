@@ -75,7 +75,7 @@ export default async function AdminRequestPage({ params }: PageProps<"/yonetim/t
             <h2 id="teklifler" className="mb-2 font-semibold text-slate-900">
               Teklifler ({r.quotes.length})
             </h2>
-            <DataTable label="Gelen teklifler, fiyata göre">
+            <DataTable label="Gelen teklifler, fiyata göre" stackBelow={768}>
               <thead>
                 <tr>
                   <th scope="col" className={th}>Firma</th>

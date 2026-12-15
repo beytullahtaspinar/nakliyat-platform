@@ -181,12 +181,12 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
         ) : (
           <div className="relative mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="text-xs font-semibold uppercase text-slate-500 sm:tracking-wide">
                 <tr>
-                  <th scope="col" className="py-2 pr-3">İl</th>
+                  <th scope="col" className="py-2 pr-2 sm:pr-3">İl</th>
                   <th scope="col" className="hidden w-1/2 py-2 pr-3 sm:table-cell"><span className="sr-only">Talep çubuğu</span></th>
-                  <th scope="col" className="py-2 pr-3 text-right">Talep</th>
-                  <th scope="col" className="py-2 pr-3 text-right">Seçilen</th>
+                  <th scope="col" className="py-2 pr-2 text-right sm:pr-3">Talep</th>
+                  <th scope="col" className="py-2 pr-2 text-right sm:pr-3">Seçilen</th>
                   <th scope="col" className="py-2 text-right">Dönüşüm</th>
                 </tr>
               </thead>

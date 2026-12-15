@@ -69,7 +69,7 @@ export default async function CompanyBookingsPage({ searchParams }: PageProps<"/
         <SearchForm action="/firma-paneli/isler" q={q} placeholder="Müşteri adı ya da telefonu" keep={{ durum: oneParam(params.durum) }} />
       </div>
 
-      <DataTable label="İşlerim" minWidth={860}>
+      <DataTable label="İşlerim">
         <thead>
           <tr>
             <th scope="col" className={th}>Taşınma</th>

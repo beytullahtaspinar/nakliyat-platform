@@ -54,7 +54,7 @@ export default async function AdminNameChangesPage({ searchParams }: PageProps<"
         />
       </div>
 
-      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen ad değişiklikleri, en eski önce" : "Ad değişiklikleri"}>
+      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen ad değişiklikleri, en eski önce" : "Ad değişiklikleri"} stackBelow={768}>
         <thead>
           <tr>
             <th scope="col" className={th}>Firma</th>

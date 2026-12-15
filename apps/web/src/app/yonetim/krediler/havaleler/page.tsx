@@ -69,7 +69,7 @@ export default async function AdminTransfersPage({ searchParams }: PageProps<"/y
         />
       </div>
 
-      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen havale bildirimleri, en eski önce" : "Havale bildirimleri"} minWidth={880}>
+      <DataTable label={filter.status === "PENDING" ? "Onay bekleyen havale bildirimleri, en eski önce" : "Havale bildirimleri"}>
         <thead>
           <tr>
             <th scope="col" className={th}>Firma</th>

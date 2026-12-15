@@ -114,7 +114,8 @@ test("sınırı dolan talep firma panelinde 'Teklif sınırı doldu' görünür,
     await expect(fullRow.getByText("10 firma teklif verdi (en fazla 10)", { exact: false })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   } else {
-    await expect(fullRow.getByRole("cell", { name: "10 / 10", exact: true })).toBeVisible();
+    // Teklif sütununda sayının altında son gün de yazar
+    await expect(fullRow.getByRole("cell", { name: /^10 \/ 10 Son gün/ })).toBeVisible();
   }
   await expectAccessible(page);
   if (SHOTS) {
