@@ -120,8 +120,9 @@ export class QuotesService {
   async createQuote(ownerId: string, requestId: string, dto: CreateQuoteDto) {
     // Kabulden önce müşteriye giden metin: platform dışında anlaşma için iletişim bilgisi yazılamaz
     assertNoContactInfo(dto.message, 'Teklif mesajı');
+    // Yönetimin onayladığı firma (VERIFIED) teklif için ayrıca e-posta/telefon kodu girmez
+    // (kullanıcı kararı 2026-12-15); onaysız firma zaten burada durur.
     const company = await this.companies.requireVerifiedCompany(ownerId);
-    await this.verification.assertComplete(ownerId);
     const request = await this.prisma.movingRequest.findFirst({
       where: {
         id: requestId,

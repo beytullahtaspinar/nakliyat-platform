@@ -4,9 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { TEST_CODE } from "./dogrulama";
 
-// E-postasını doğrulamamış (onaylı) firma: panelin üstünde gözden kaçmayan turuncu kart çıkar, "Şimdi doğrula"
-// kodu sayfadan ayrılmadan pencerede ister. Teklif formunda düğme "Doğrula ve teklif ver" olur; kod girilince
-// teklif yazılanlar kaybolmadan kendiliğinden gönderilir.
+// E-postasını doğrulamamış firma: onaydan önce panelin üstünde turuncu kart çıkar, "Şimdi doğrula" kodu sayfadan
+// ayrılmadan pencerede ister. Yönetim firmayı onaylayınca kod istenmez (kullanıcı kararı 2026-12-15): kart kalkar,
+// teklif formunda "Doğrula ve teklif ver" adımı yoktur, teklif doğrudan gider.
 const API = `http://localhost:${process.env.API_PORT ?? 4000}/v1`;
 const PASSWORD = "dogrula-sifre-1234";
 /** Ekran görüntüleri için klasör (isteğe bağlı) */
@@ -38,7 +38,7 @@ function createAdmin() {
   return phone;
 }
 
-test("doğrulanmamış firma kartı görür, teklifini pencerede kodu girerek gönderir", async ({ page, request }, testInfo) => {
+test("onaysız firma doğrulama kartı görür; yönetim onaylayınca kod girmeden teklif verir", async ({ page, request }, testInfo) => {
   test.setTimeout(120_000);
   const mobile = testInfo.project.name === "mobil";
   // Her proje kendi ilinde: paralel testlerin talepleri karışmasın
@@ -55,11 +55,7 @@ test("doğrulanmamış firma kartı görür, teklifini pencerede kodu girerek g�
     data: { displayName: companyName, legalName: `${companyName} Ltd.`, taxNumber: uniqueDigits(10).replace(/^0/, "1"), cityCode: area.code, serviceCityCodes: [area.code] },
   });
   expect(profile.ok()).toBeTruthy();
-  const verify = await request.post(`${API}/admin/companies/${(await profile.json()).id}/verify`, {
-    headers: adminHeaders,
-    data: { overrideReason: "Belgeleri yüz yüze görüşmede inceledik." },
-  });
-  expect(verify.ok()).toBeTruthy();
+  const companyId = (await profile.json()).id as string;
 
   const customer = await register(request, "CUSTOMER", "Doğrula Müşteri", `0532${uniqueDigits(7)}`, true);
   const created = await request.post(`${API}/requests`, {
@@ -79,13 +75,13 @@ test("doğrulanmamış firma kartı görür, teklifini pencerede kodu girerek g�
   await page.getByRole("button", { name: "Giriş yap" }).click();
   await expect(page).toHaveURL(/\/firma-paneli$/);
 
-  // Panelin en üstünde belirgin kart
+  // Onaydan önce: panelin en üstünde belirgin kart
   const banner = page.getByRole("region", { name: "Teklif vermek için önce hesabını doğrula" });
   await expect(banner).toBeVisible();
   // Kayıtta kod zaten gönderildi: kart bunu söyler, pencere doğrudan kod alanıyla açılır
   await expect(banner.getByText(`dogrula${companyPhone}@test.local adresine 6 haneli bir kod gönderdik, kodu bu sayfada girersin`, { exact: false })).toBeVisible();
   await expectAccessible(page);
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `1-pano-kart-${testInfo.project.name}.png`) });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `1-onaysiz-pano-kart-${testInfo.project.name}.png`) });
 
   // "Şimdi doğrula" kodu sayfadan ayrılmadan pencerede ister
   await banner.getByRole("button", { name: "Şimdi doğrula" }).click();
@@ -94,35 +90,33 @@ test("doğrulanmamış firma kartı görür, teklifini pencerede kodu girerek g�
   await expect(dialog.getByLabel("Doğrulama kodu")).toBeVisible();
   await expect(page).toHaveURL(/\/firma-paneli$/);
   await expectAccessible(page);
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `2-dogrulama-penceresi-${testInfo.project.name}.png`) });
   await dialog.getByRole("button", { name: "Kapat" }).click();
   await expect(dialog).toBeHidden();
 
-  // Teklif formu: düğme "Doğrula ve teklif ver"; yazılanlar kaybolmaz
+  // Yönetim onaylar: e-posta doğrulanmamış olsa da kart kalkar
+  const verify = await request.post(`${API}/admin/companies/${companyId}/verify`, {
+    headers: adminHeaders,
+    data: { overrideReason: "Belgeleri yüz yüze görüşmede inceledik." },
+  });
+  expect(verify.ok()).toBeTruthy();
+  await page.reload();
+  await expect(page.getByTestId("verify-banner")).toHaveCount(0);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `2-onayli-pano-kartsiz-${testInfo.project.name}.png`) });
+
+  // Teklif formunda kod adımı yok: teklif doğrudan gider
   await page.goto(`/firma-paneli/talepler/${requestId}`);
-  await expect(page.getByTestId("quote-verify-hint")).toBeVisible();
+  await expect(page.getByTestId("quote-verify-hint")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Doğrula ve teklif ver" })).toHaveCount(0);
   await page.getByLabel("Toplam fiyat (TL, KDV dahil)").fill("17500");
   await page.getByLabel("Araç").selectOption("KAMYON");
-  const submit = page.getByRole("button", { name: "Doğrula ve teklif ver" });
-  await submit.click();
-  const quoteDialog = page.getByRole("dialog", { name: "Teklifin gitmeden önce hesabını doğrula" });
-  await expect(quoteDialog).toBeVisible();
-  await expect(quoteDialog.getByText(`dogrula${companyPhone}@test.local adresine 6 haneli bir kod gönderdik`, { exact: false })).toBeVisible();
-  // Hatalı kod pencerede uyarı verir, teklif gitmez
-  await quoteDialog.getByLabel("Doğrulama kodu").fill("000000");
-  await expect(quoteDialog.getByText(/Kod hatalı/)).toBeVisible();
-  await expect(quoteDialog.getByLabel("Doğrulama kodu")).toBeVisible();
-  await expectAccessible(page);
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `3-teklifte-kod-${testInfo.project.name}.png`) });
-
-  await quoteDialog.getByLabel("Doğrulama kodu").fill(TEST_CODE);
-  await expect(quoteDialog).toBeHidden();
+  await page.getByRole("button", { name: /^Teklifi gönder/ }).click();
   await expect(page.getByText("Teklifin müşteriye gönderildi.")).toBeVisible();
-  await expect(page.getByTestId("verify-banner")).toHaveCount(0);
-  await expect(page.getByLabel("Toplam fiyat (TL, KDV dahil)")).toHaveValue("17500");
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `4-teklif-gonderildi-${testInfo.project.name}.png`) });
+  await expectAccessible(page);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `3-onayli-teklif-gonderildi-${testInfo.project.name}.png`) });
 
-  // API'de de teklif var
+  // API'de de teklif var; hesabın e-postası hâlâ doğrulanmamış
   const detail = await request.get(`${API}/company/requests/${requestId}`, { headers: company });
   expect((await detail.json()).myQuote?.priceTry).toBeTruthy();
+  const me = await (await request.get(`${API}/auth/me`, { headers: company })).json();
+  expect(me).toMatchObject({ emailVerified: false, verified: true });
 });

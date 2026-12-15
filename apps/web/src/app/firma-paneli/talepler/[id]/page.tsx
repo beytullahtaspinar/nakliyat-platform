@@ -62,7 +62,8 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
     throw err;
   }
 
-  // Hesabı (e-posta/telefon) doğrulanmamış firma formu doldurur; "Doğrula ve teklif ver" kodu pencerede ister
+  // Hesabı (e-posta/telefon) doğrulanmamış firma formu doldurur; "Doğrula ve teklif ver" kodu pencerede ister.
+  // Yönetimin onayladığı firmada user.verified sunucudan true gelir (kod istenmez), bu adım görünmez.
   const verification = user.verified ? null : await getVerificationStatus();
   const quote = request.myQuote;
   const open = request.status === "OPEN" && new Date(request.expiresAt) > new Date();

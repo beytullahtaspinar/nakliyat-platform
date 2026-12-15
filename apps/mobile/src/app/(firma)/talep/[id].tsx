@@ -65,9 +65,11 @@ export default function RequestScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [autoOpened, setAutoOpened] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false);
-  // Hesabı (e-posta/telefon) doğrulanmamış firma: "Doğrula ve teklif ver" önce kodu ister, sonra teklif formu açılır
+  // Hesabı (e-posta/telefon) doğrulanmamış firma: "Doğrula ve teklif ver" önce kodu ister, sonra teklif formu açılır.
+  // Yönetimin onayladığı firma kod girmez (sunucu da istemez); oturum onaydan önce açıldıysa profil belirler.
   const { state } = useSession();
-  const needsVerification = state.status === 'signedIn' && !state.user.verified;
+  const needsVerification =
+    state.status === 'signedIn' && !state.user.verified && profile?.verificationStatus !== 'VERIFIED';
   const openQuote = () => (needsVerification ? setVerifyOpen(true) : setSheetOpen(true));
 
   const refresh = () => Promise.all([reload(), reloadProfile()]);

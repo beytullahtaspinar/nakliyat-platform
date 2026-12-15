@@ -93,7 +93,7 @@ export class AuthService {
   async signIn(user: User): Promise<AuthResponseDto> {
     if (user.deletedAt) throw new UnauthorizedException('Bu hesap silinmiş');
     if (user.status !== UserStatus.ACTIVE) throw new UnauthorizedException('Hesabınız askıya alınmış');
-    return { user: this.toAuthUser(user), ...(await this.issueTokens(user)) };
+    return { user: await this.toAuthUser(user), ...(await this.issueTokens(user)) };
   }
 
   /** Telefon ya da e-posta + şifre. Yüklü eski uygulamalar alanı `phone` adıyla gönderir. */
@@ -281,7 +281,7 @@ export class AuthService {
     });
   }
 
-  private toAuthUser(user: User): AuthUserDto {
+  private async toAuthUser(user: User): Promise<AuthUserDto> {
     return {
       id: user.id,
       role: user.role,
@@ -290,7 +290,7 @@ export class AuthService {
       email: user.email,
       phoneVerified: user.phoneVerifiedAt !== null,
       emailVerified: user.emailVerifiedAt !== null,
-      verified: this.verification.isComplete(user),
+      verified: await this.verification.isAccountVerified(user),
       hasPassword: user.passwordHash !== OAUTH_ONLY_PASSWORD,
     };
   }
