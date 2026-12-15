@@ -67,6 +67,44 @@ describe('createApiClient', () => {
     expect(onSessionExpired).toHaveBeenCalledOnce();
   });
 
+  it('yenileme sırasında sunucu hatası, hız sınırı ya da ağ kopukluğu oturumu silmez', async () => {
+    for (const failure of [json(500, {}), json(429, {}), new TypeError('Network request failed')]) {
+      const tokens = memoryStore({ accessToken: 'eski', refreshToken: 'r1' });
+      const onSessionExpired = vi.fn();
+      const fetch = vi.fn(async (url: string) => {
+        if (url.endsWith('/auth/refresh')) {
+          if (failure instanceof Error) throw failure;
+          return failure.clone();
+        }
+        return json(401, { message: 'Unauthorized' });
+      });
+      const api = createApiClient({ tokens, fetch: fetch as unknown as typeof globalThis.fetch, onSessionExpired });
+
+      await expect(api.me()).rejects.toBeInstanceOf(ApiError);
+      expect(tokens.value).toEqual({ accessToken: 'eski', refreshToken: 'r1' });
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    }
+  });
+
+  it('yenileme reddedilirken başka akış yeni anahtar yazdıysa o oturumu korur', async () => {
+    const tokens = memoryStore({ accessToken: 'eski', refreshToken: 'r1' });
+    const onSessionExpired = vi.fn();
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/auth/refresh')) {
+        // Ör. şifre değişimi aynı anda yeni anahtarları kaydetti, eski anahtar reddedildi
+        tokens.value = { accessToken: 'yeni', refreshToken: 'r2' };
+        return json(401, {});
+      }
+      const auth = (init?.headers as Record<string, string>)?.Authorization;
+      return auth === 'Bearer yeni' ? json(200, user) : json(401, {});
+    });
+    const api = createApiClient({ tokens, fetch: fetch as unknown as typeof globalThis.fetch, onSessionExpired });
+
+    await expect(api.me()).resolves.toEqual(user);
+    expect(tokens.value).toEqual({ accessToken: 'yeni', refreshToken: 'r2' });
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
   it('ağ hatasını Türkçe mesaja çevirir', async () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Network request failed'));
     const api = createApiClient({ tokens: memoryStore({ accessToken: 'a', refreshToken: 'r' }), fetch });

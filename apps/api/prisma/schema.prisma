@@ -70,6 +70,10 @@ model RefreshToken {
   tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
+  /// Yenilemede yerine yeni anahtar verildi (tek kullanımlık döndürme). revokedAt'ten ayrı: çıkış/şifre değişimi değil.
+  replacedAt   DateTime?
+  /// Yerine verilen en son anahtar; yanıtı kaybolan istemciyi çalınmış anahtardan ayırmak için
+  replacedById String?
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

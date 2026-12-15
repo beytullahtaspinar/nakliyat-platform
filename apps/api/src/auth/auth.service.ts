@@ -31,7 +31,16 @@ export interface AccessTokenPayload {
 export const BCRYPT_ROUNDS = 12;
 /** Şifresi olmayan (yalnızca Google/Apple ile giren) hesaplar. Geçerli bir bcrypt özeti değildir. */
 export const OAUTH_ONLY_PASSWORD = '!';
-const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * Yenileme anahtarının ömrü. Her yenilemede yeni anahtar bu kadar süreyle verilir (kaydırmalı):
+ * uygulamayı bir yıl içinde en az bir kez açan kullanıcı, kendisi çıkış yapana kadar oturumda kalır.
+ */
+export const REFRESH_TOKEN_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+/**
+ * Aynı anahtarla aynı anda gelen yenilemeler (ör. iki istek birden 401 aldı) birbirinin anahtarını
+ * iptal etmesin diye, bu süreden yeni olan ve henüz kullanılmamış yedek anahtar iptal edilmez.
+ */
+const PARALLEL_REFRESH_WINDOW_MS = 60 * 1000;
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -154,29 +163,63 @@ export class AuthService {
     return this.issueTokens(user);
   }
 
-  /** Yenileme anahtarını tek kullanımlık olarak döndürür (rotation). */
+  /**
+   * Yenileme anahtarını tek kullanımlık olarak döndürür (rotation).
+   *
+   * Kullanılmış bir anahtar yeniden gelirse iki durum ayrılır:
+   * - Yerine verilen anahtar hiç kullanılmadıysa istemci yanıtı almamıştır (ağ koptu, uygulama
+   *   kapandı, iki istek aynı anda gitti): oturum düşürülmez, yeni anahtar verilir.
+   * - Yerine verilen anahtar kullanıldıysa anahtar iki farklı yerde demektir (çalınmış olabilir):
+   *   kullanıcının bütün oturumları kapatılır.
+   * Çıkış, şifre değişimi, hesap silme ve yönetimin kapattığı oturumlar (revokedAt) hiç açılmaz.
+   */
   async refresh(refreshToken: string): Promise<AuthTokensDto> {
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
       include: { user: true },
     });
-    if (!stored || stored.expiresAt < new Date()) {
-      throw new UnauthorizedException('Oturum süresi dolmuş, tekrar giriş yapın');
-    }
-    if (stored.revokedAt) {
-      // Daha önce kullanılmış anahtar tekrar geldiyse çalınmış olabilir: tüm oturumları kapat.
-      await this.revokeAllForUser(stored.userId);
-      throw new UnauthorizedException('Oturum süresi dolmuş, tekrar giriş yapın');
-    }
+    const expired = () => new UnauthorizedException('Oturum süresi dolmuş, tekrar giriş yapın');
+    if (!stored || stored.revokedAt || stored.expiresAt < new Date()) throw expired();
     if (stored.user.status !== UserStatus.ACTIVE || stored.user.deletedAt) {
       throw new UnauthorizedException('Hesabınız askıya alınmış');
     }
 
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
-    });
-    return this.issueTokens(stored.user);
+    if (!stored.replacedAt) {
+      // Aynı anda iki yenileme gelirse yalnızca biri anahtarı "ilk kez" kullanmış sayılır
+      const claimed = await this.prisma.refreshToken.updateMany({
+        where: { id: stored.id, replacedAt: null, revokedAt: null },
+        data: { replacedAt: new Date() },
+      });
+      if (claimed.count === 1) return this.issueReplacement(stored.id, stored.user);
+    }
+    return this.refreshReused(stored.id, stored.user);
+  }
+
+  /** Daha önce kullanılmış anahtarla gelen yenileme: yukarıdaki açıklamaya bakın. */
+  private async refreshReused(id: string, user: User): Promise<AuthTokensDto> {
+    const current = await this.prisma.refreshToken.findUniqueOrThrow({ where: { id } });
+    const replacement = current.replacedById
+      ? await this.prisma.refreshToken.findUnique({ where: { id: current.replacedById } })
+      : null;
+    if (current.revokedAt || (replacement && (replacement.replacedAt || replacement.revokedAt))) {
+      this.logger.warn(`Kullanılmış yenileme anahtarı tekrar geldi, oturumlar kapatıldı (kullanıcı ${user.id})`);
+      await this.revokeAllForUser(user.id);
+      throw new UnauthorizedException('Oturum süresi dolmuş, tekrar giriş yapın');
+    }
+    // Yanıtı kaybolan eski yedek artık hiçbir yerde değil; aynı anda gelen istekteyse dokunulmaz
+    if (replacement && Date.now() - replacement.createdAt.getTime() > PARALLEL_REFRESH_WINDOW_MS) {
+      await this.prisma.refreshToken.updateMany({
+        where: { id: replacement.id, replacedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    return this.issueReplacement(id, user);
+  }
+
+  private async issueReplacement(previousId: string, user: User): Promise<AuthTokensDto> {
+    const { tokens, id } = await this.createTokens(user);
+    await this.prisma.refreshToken.update({ where: { id: previousId }, data: { replacedById: id } });
+    return tokens;
   }
 
   async logout(refreshToken: string): Promise<void> {
@@ -214,16 +257,21 @@ export class AuthService {
   }
 
   private async issueTokens(user: Pick<User, 'id' | 'role'>): Promise<AuthTokensDto> {
+    return (await this.createTokens(user)).tokens;
+  }
+
+  private async createTokens(user: Pick<User, 'id' | 'role'>): Promise<{ tokens: AuthTokensDto; id: string }> {
     const payload: AccessTokenPayload = { sub: user.id, role: user.role };
     const refreshToken = randomBytes(48).toString('base64url');
-    await this.prisma.refreshToken.create({
+    const { id } = await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: hashToken(refreshToken),
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       },
+      select: { id: true },
     });
-    return { accessToken: await this.jwt.signAsync(payload), refreshToken };
+    return { tokens: { accessToken: await this.jwt.signAsync(payload), refreshToken }, id };
   }
 
   private async revokeAllForUser(userId: string) {

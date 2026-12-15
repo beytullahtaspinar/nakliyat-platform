@@ -87,8 +87,11 @@ export function createApiClient({ origin = DEFAULT_API_ORIGIN, tokens, onSession
       if (!current) return null;
       const res = await send('/auth/refresh', { method: 'POST', body: { refreshToken: current.refreshToken } });
       if (!res.ok) {
-        // Sunucu hatasında oturumu silme; yalnızca anahtar reddedildiyse çıkış yap.
+        // Sunucu hatasında, hız sınırında ya da ağ kopukken oturumu silme; yalnızca anahtar reddedildiyse çıkış yap.
         if (res.status === 401 || res.status === 403) {
+          // Bu arada başka bir akış (şifre değişimi, yeni giriş) yeni anahtar yazdıysa o oturum korunur
+          const latest = await tokens.get();
+          if (latest && latest.refreshToken !== current.refreshToken) return latest;
           await tokens.set(null);
           onSessionExpired?.();
           return null;
