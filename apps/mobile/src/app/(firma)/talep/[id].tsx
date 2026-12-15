@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { CompanyProfile, CompanyRequestDetail } from '@nakliyat/api-client';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 import { useDialog } from '@/components/dialog';
 import { MediaStrip } from '@/components/booking-bits';
 import { DetailScreen, Section } from '@/components/panel';
@@ -188,21 +188,28 @@ export default function RequestScreen() {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {facts.map((f) => (
-          <View
-            key={f.label}
-            style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: colors.white, borderRadius: 14, borderWidth: 1, borderColor: colors.zinc200, padding: 12 }}
-          >
-            <AppText weight="semibold" style={{ fontSize: 12, lineHeight: 16, color: colors.zinc600 }}>
-              {f.label}
-            </AppText>
-            <AppText weight="bold" style={{ fontSize: 16, marginTop: 2 }}>
-              {f.value}
-            </AppText>
-            {f.hint ? <AppText style={{ fontSize: 13, lineHeight: 18, color: colors.zinc600 }}>{f.hint}</AppText> : null}
-          </View>
+      {/* Özet: teklif vermek için gereken her şey tek kartta, büyük yazıyla */}
+      <View
+        testID="talep-ozet"
+        style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.zinc200, padding: 16, gap: 14 }}
+      >
+        <SummaryRow icon="calendar-outline" label="Taşınma" value={facts[0].value} hint={facts[0].hint} />
+        <SummaryRow icon="home-outline" label="Ev" value={facts[1].value} hint={facts[1].hint} />
+        <SummaryRow icon="navigate-outline" label="Yol" value={facts[2].value} hint={facts[2].hint} />
+        {ends.map((e) => (
+          <SummaryRow
+            key={e.key}
+            icon={e.key === 'cikis' ? 'arrow-up-circle-outline' : 'arrow-down-circle-outline'}
+            label={e.title}
+            value={place(e.city, e.district)}
+            hint={`${floorLabel(e.floor)}, ${e.elevator ? 'asansör var' : 'asansör yok'}`}
+            warn={isHeavyFloor(e.floor, e.elevator)}
+          />
         ))}
+        <SummaryRow icon="chatbox-ellipses-outline" label="Müşteri notu" value={request.notes || 'Not yok'} muted={!request.notes} long />
+        <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
+          Müşterinin adı, telefonu ve açık adresi teklifini kabul ettiğinde açılır.
+        </AppText>
       </View>
 
       {attention.length > 0 ? (
@@ -227,56 +234,11 @@ export default function RequestScreen() {
         </View>
       ) : null}
 
-      <Section title="Çıkış ve varış" description="Müşterinin adı, telefonu ve açık adresi teklifini kabul ettiğinde açılır.">
-        {ends.map((e) => (
-          <View key={e.key} style={{ gap: 4 }}>
-            <AppText weight="semibold" style={{ fontSize: 12, color: colors.zinc600 }}>
-              {e.title}
-            </AppText>
-            <AppText weight="semibold">{place(e.city, e.district)}</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <AppText>{floorLabel(e.floor)}</AppText>
-              <Badge tone={e.elevator ? 'success' : isHeavyFloor(e.floor, e.elevator) ? 'warning' : 'neutral'}>
-                {e.elevator ? 'Asansör var' : 'Asansör yok'}
-              </Badge>
-            </View>
-          </View>
-        ))}
-      </Section>
-
-      <Section title="İstenen hizmetler ve eşyalar">
-        {services.map((s) => (
-          <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name={s.wanted ? 'checkmark-circle' : 'close-circle'} size={20} color={s.wanted ? colors.accent500 : colors.zinc300} />
-            <AppText weight={s.wanted ? 'semibold' : 'regular'} style={{ color: s.wanted ? colors.zinc900 : colors.zinc600 }}>
-              {s.label}
-              {s.wanted ? '' : ' (istemiyor)'}
-            </AppText>
-          </View>
-        ))}
-        <AppText weight="semibold" style={{ marginTop: 4 }}>
-          Özel eşyalar
-        </AppText>
-        {request.specialItems.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {request.specialItems.map((item) => (
-              <Badge key={item} tone="warning">
-                {item}
-              </Badge>
-            ))}
-          </View>
-        ) : (
-          <AppText style={{ color: colors.zinc600 }}>Müşteri özel eşya belirtmedi.</AppText>
-        )}
-      </Section>
-
-      <Section title="Müşteri notu">
-        <AppText style={{ color: request.notes ? colors.zinc900 : colors.zinc600 }}>{request.notes || 'Müşteri not eklemedi.'}</AppText>
-      </Section>
-
-      <Section title={`Fotoğraf ve videolar (${request.media.length})`}>
-        {request.media.length > 0 ? <MediaStrip media={request.media} /> : <AppText style={{ color: colors.zinc600 }}>Müşteri fotoğraf veya video eklemedi.</AppText>}
-      </Section>
+      {request.media.length > 0 ? (
+        <Section title={`Fotoğraf ve videolar (${request.media.length})`}>
+          <MediaStrip media={request.media} />
+        </Section>
+      ) : null}
 
       <Section
         title={quote ? 'Teklifin' : 'Teklif ver'}
@@ -313,16 +275,19 @@ export default function RequestScreen() {
               </View>
             ) : (
               <AppText style={{ color: colors.zinc600 }}>
-                Fiyatı yaz, gönder: araç, ekip ve müşterinin istediği hizmetler önceden seçili gelir.
+                Alttaki turuncu "Teklif ver" düğmesine bas, fiyatını yaz ve gönder.
                 {request.credit.enabled && request.credit.cost > 0 ? ` Bu teklif ${formatCredits(request.credit.cost)}.` : ''}
               </AppText>
             )}
-            <Button
-              title={needsVerification ? (quote ? 'Doğrula ve düzenle' : 'Doğrula ve teklif ver') : quote ? 'Teklifi düzenle' : 'Teklif ver'}
-              kind={quote ? 'secondary' : 'primary'}
-              icon={needsVerification ? 'shield-checkmark-outline' : 'create-outline'}
-              onPress={openQuote}
-            />
+            {/* Yeni teklifte ana düğme ekranın altında sabit; burada ikinci kez gösterilmez */}
+            {quote ? (
+              <Button
+                title={needsVerification ? 'Doğrula ve düzenle' : 'Teklifi düzenle'}
+                kind="secondary"
+                icon={needsVerification ? 'shield-checkmark-outline' : 'create-outline'}
+                onPress={openQuote}
+              />
+            ) : null}
             {quote ? (
               <View style={{ borderTopWidth: 1, borderTopColor: colors.zinc200, paddingTop: 12 }}>
                 <Button title="Teklifi geri çek" kind="secondary" loading={withdrawing} onPress={() => confirmWithdraw(quote.id, quote.creditCost)} />
@@ -331,6 +296,33 @@ export default function RequestScreen() {
           </>
         )}
       </Section>
+      <Collapsible title="Diğer ayrıntılar" hint="Önerilen ekip, istenen hizmetler, özel eşyalar">
+        <SummaryRow icon="people-outline" label="Önerilen ekip" value={facts[3].value} hint={facts[3].hint} />
+        <View style={{ gap: 8 }}>
+          {services.map((s) => (
+            <View key={s.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name={s.wanted ? 'checkmark-circle' : 'close-circle'} size={20} color={s.wanted ? colors.accent500 : colors.zinc300} />
+              <AppText weight={s.wanted ? 'semibold' : 'regular'} style={{ color: s.wanted ? colors.zinc900 : colors.zinc600 }}>
+                {s.label}
+                {s.wanted ? '' : ' (istemiyor)'}
+              </AppText>
+            </View>
+          ))}
+        </View>
+        <AppText weight="semibold">Özel eşyalar</AppText>
+        {request.specialItems.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {request.specialItems.map((item) => (
+              <Badge key={item} tone="warning">
+                {item}
+              </Badge>
+            ))}
+          </View>
+        ) : (
+          <AppText style={{ color: colors.zinc600 }}>Müşteri özel eşya belirtmedi.</AppText>
+        )}
+        {request.media.length === 0 ? <AppText style={{ color: colors.zinc600 }}>Müşteri fotoğraf veya video eklemedi.</AppText> : null}
+      </Collapsible>
       {canQuote ? (
         // Kayıttan sonra form yeni değerlerle açılsın
         <QuoteSheet
@@ -352,5 +344,71 @@ export default function RequestScreen() {
         />
       ) : null}
     </DetailScreen>
+  );
+}
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/** Özet kartının satırı: solda simge, üstte küçük etiket, altta büyük değer */
+function SummaryRow({
+  icon,
+  label,
+  value,
+  hint,
+  warn,
+  muted,
+  long,
+}: {
+  icon: IconName;
+  label: string;
+  value: string;
+  hint?: string | null;
+  warn?: boolean;
+  muted?: boolean;
+  /** Uzun metin (müşteri notu): kalın değil, normal yazı */
+  long?: boolean;
+}) {
+  return (
+    <View accessible accessibilityLabel={[label, value, hint].filter(Boolean).join(', ')} style={{ flexDirection: 'row', gap: 12 }}>
+      <Ionicons name={icon} size={24} color={colors.brand700} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1 }}>
+        <AppText weight="medium" style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
+          {label}
+        </AppText>
+        <AppText weight={muted || long ? 'regular' : 'semibold'} style={{ fontSize: 17, lineHeight: 24, color: muted ? colors.zinc600 : colors.zinc900 }}>
+          {value}
+        </AppText>
+        {hint ? (
+          <AppText weight={warn ? 'semibold' : 'regular'} style={{ fontSize: 15, lineHeight: 22, color: warn ? colors.amber900 : colors.zinc600 }}>
+            {warn ? '! ' : ''}
+            {hint}
+          </AppText>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Kapalı başlayan bölüm: ikincil bilgiler ekranı uzatmasın, istenince açılsın */
+function Collapsible({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.zinc200 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}
+      >
+        <View style={{ flex: 1 }}>
+          <AppText weight="semibold" style={{ fontSize: 17 }}>
+            {title}
+          </AppText>
+          {hint && !open ? <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>{hint}</AppText> : null}
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.brand700} />
+      </Pressable>
+      {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>{children}</View> : null}
+    </View>
   );
 }
