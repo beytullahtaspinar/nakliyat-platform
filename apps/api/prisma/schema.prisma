@@ -785,6 +785,8 @@ enum CreditTransactionType {
   TRANSFER_TOPUP
   /// Kartla ödeme (iyzico) başarılı (+)
   CARD_TOPUP
+  /// Yükleme kampanyası bonusu (+): kart ya da havale yüklemesine tutara göre eklenir
+  TOPUP_BONUS
 }
 
 enum CardPaymentStatus {
@@ -810,6 +812,9 @@ model CardPayment {
   amountTry         Decimal           @db.Decimal(12, 2)
   credits           Int
   creditValueTry    Decimal           @db.Decimal(10, 2)
+  /// Kampanya bonusu: ödeme başlarken geçerli kademeyle hesaplanır, ödeme tamamlanınca ayrı defter satırıyla yüklenir
+  bonusPercent      Int               @default(0)
+  bonusCredits      Int               @default(0)
   status            CardPaymentStatus @default(PENDING)
   /// Deneme ortamında (sandbox) alınan ödeme: gerçek para değildir
   sandbox           Boolean           @default(false)
@@ -870,6 +875,11 @@ model BankTransfer {
   credits           Int?
   /// Onay anındaki 1 kredi değeri (TL)
   creditValueTry    Decimal?           @db.Decimal(10, 2)
+  /// Bildirim anında kampanya açıksa kademeler (onayda bununla şimdiki kampanyadan yüksek olan uygulanır)
+  bonusTiers        Json?
+  /// Onayda yüklenen kampanya bonusu
+  bonusPercent      Int?
+  bonusCredits      Int?
   rejectReason      String?            @db.VarChar(500)
   reviewedById      String?
   reviewedAt        DateTime?

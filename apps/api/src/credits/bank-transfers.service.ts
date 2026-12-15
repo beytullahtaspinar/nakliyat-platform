@@ -7,7 +7,7 @@ import { CompanyDocumentsService } from '../media/company-documents.service.js';
 import { MediaService } from '../media/media.service.js';
 import { FILE_STORAGE, type MediaStorage } from '../media/storage.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { creditsForAmount, formatIban } from './credit-rules.js';
+import { bonusCredits, bonusPercent, creditsForAmount, formatIban, normalizeBonusTiers } from './credit-rules.js';
 import { CreditsService } from './credits.service.js';
 import type { CreateBankTransferDto } from './dto/credit.dto.js';
 
@@ -75,6 +75,8 @@ export class BankTransfersService {
         transferDate: new Date(`${dto.transferDate}T00:00:00Z`),
         iban: dto.iban,
         note: dto.note || null,
+        // Kampanya açıkken bildirildiyse kademeler saklanır: onaya kadar kampanya kapansa da bonus alınır
+        ...(settings.bonusEnabled && settings.bonusTiers.length && { bonusTiers: settings.bonusTiers }),
         ...(receipt && dto.receipt && {
           receiptKey: dto.receipt.key,
           receiptStorage: receipt.location,
@@ -162,6 +164,8 @@ export class BankTransfersService {
     const amount = amountTry ?? Number(transfer.amountTry);
     const credits = creditsForAmount(amount, settings.creditValueTry);
     if (credits < 1) throw new BadRequestException('Tutar en az 1 kredi etmeli');
+    const bonus = transferBonus(amount, transfer.bonusTiers, settings);
+    const bonusAmount = bonusCredits(credits, bonus);
 
     await this.prisma.$transaction(async (tx) => {
       // Bildirimi sahiplen: iki yönetici aynı anda onaylarsa kredi bir kez yüklensin
@@ -172,6 +176,8 @@ export class BankTransfersService {
           approvedAmountTry: new Prisma.Decimal(amount.toFixed(2)),
           credits,
           creditValueTry: new Prisma.Decimal(settings.creditValueTry.toFixed(2)),
+          bonusPercent: bonusAmount > 0 ? bonus : 0,
+          bonusCredits: bonusAmount,
           reviewedById: adminId,
           reviewedAt: new Date(),
         },
@@ -185,13 +191,30 @@ export class BankTransfersService {
         note: `Havale/EFT ${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`,
       });
       await tx.bankTransfer.update({ where: { id }, data: { transactionId: row.id } });
+      const bonusRow =
+        bonusAmount > 0
+          ? await this.credits.topUpBonus(tx, {
+              companyId: transfer.companyId,
+              source: `transfer:${id}`,
+              credits: bonusAmount,
+              actorId: adminId,
+              note: `Kampanya bonusu %${bonus} (havale/EFT ${amount.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL)`,
+            })
+          : null;
       await tx.auditLog.create({
         data: {
           actorId: adminId,
           action: 'transfer.approve',
           entityType: 'Company',
           entityId: transfer.companyId,
-          details: { transferId: id, reportedTry: Number(transfer.amountTry), amountTry: amount, credits, balanceAfter: row.balanceAfter },
+          details: {
+            transferId: id,
+            reportedTry: Number(transfer.amountTry),
+            amountTry: amount,
+            credits,
+            bonusCredits: bonusAmount,
+            balanceAfter: (bonusRow ?? row).balanceAfter,
+          },
         },
       });
     });
@@ -259,6 +282,7 @@ export class BankTransfersService {
       amountTry: t.amountTry.toFixed(2),
       approvedAmountTry: t.approvedAmountTry?.toFixed(2) ?? null,
       credits: t.credits,
+      bonusCredits: t.bonusCredits ?? null,
       senderName: t.senderName,
       transferDate: t.transferDate.toISOString().slice(0, 10),
       iban: formatIban(t.iban),
@@ -286,6 +310,14 @@ export class BankTransfersService {
       reviewedBy,
       /** Bekleyen bildirimde: bildirilen tutar bugünkü kredi değeriyle kaç kredi eder */
       expectedCredits: t.status === BankTransferStatus.PENDING ? creditsForAmount(Number(t.amountTry), creditValueTry) : null,
+      /** Bekleyen bildirimde bildirim anındaki kampanya kademeleri (onayda bonus hesabı için) */
+      bonusTiers: t.status === BankTransferStatus.PENDING && Array.isArray(t.bonusTiers) ? normalizeBonusTiers(t.bonusTiers) : null,
     };
   }
+}
+
+/** Havale bonusu: bildirim anındaki kampanya ile onay anındaki kampanyadan firmanın lehine olanı */
+export function transferBonus(amountTry: number, savedTiers: unknown, current: { bonusEnabled: boolean; bonusTiers: { minTry: number; percent: number }[] }) {
+  const saved = Array.isArray(savedTiers) ? bonusPercent(amountTry, { bonusEnabled: true, bonusTiers: normalizeBonusTiers(savedTiers) }) : 0;
+  return Math.max(saved, bonusPercent(amountTry, current));
 }

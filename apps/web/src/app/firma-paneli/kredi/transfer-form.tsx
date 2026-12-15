@@ -6,7 +6,7 @@ import { Field, FormError, inputClass } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { prepareReceiptUpload, reportTransfer } from "@/lib/actions/credits";
 import { DOCUMENT_ACCEPT, DOCUMENT_MAX_BYTES, DOCUMENT_MIME_TYPES } from "@/lib/company-documents";
-import { creditsForAmount, formatCredits, formatIban, parseTryAmount, type BankAccount } from "@/lib/credits";
+import { bonusCreditsFor, bonusPercentFor, creditsForAmount, formatCredits, formatIban, parseTryAmount, type BankAccount, type BonusTier } from "@/lib/credits";
 import { putFile } from "@/lib/media/upload";
 
 const BY_EXTENSION: Record<string, string> = {
@@ -28,11 +28,13 @@ export function TransferForm({
   minTopupTry,
   creditValueTry,
   defaultSender,
+  bonusTiers,
 }: {
   accounts: BankAccount[];
   minTopupTry: number;
   creditValueTry: number;
   defaultSender: string;
+  bonusTiers?: BonusTier[] | null;
 }) {
   const router = useRouter();
   const id = useId();
@@ -45,6 +47,7 @@ export function TransferForm({
 
   const value = parseTryAmount(amount);
   const credits = Number.isFinite(value) ? creditsForAmount(value, creditValueTry) : 0;
+  const bonus = Number.isFinite(value) ? bonusCreditsFor(credits, bonusPercentFor(value, bonusTiers)) : 0;
 
   const choose = (picked: File | null) => {
     setError(undefined);
@@ -124,7 +127,8 @@ export function TransferForm({
         <div id={`${id}-credits`} aria-live="polite" className="self-end rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
           {credits > 0 ? (
             <>
-              Onaylanınca <strong className="text-slate-900">{formatCredits(credits)}</strong> yüklenir.
+              Onaylanınca <strong className="text-slate-900">{formatCredits(credits + bonus)}</strong> yüklenir
+              {bonus > 0 ? ` (${bonus.toLocaleString("tr-TR")} kredi kampanya bonusu)` : ""}.
             </>
           ) : (
             `1 kredi ${creditValueTry.toLocaleString("tr-TR")} TL.`

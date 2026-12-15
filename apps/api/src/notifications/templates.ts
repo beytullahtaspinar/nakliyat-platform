@@ -285,13 +285,18 @@ export const templates = {
     };
   },
 
-  transferApproved(p: { amountTry: string; credits: number; balance: number }): NotificationContent {
-    const credits = p.credits.toLocaleString('tr-TR');
+  transferApproved(p: { amountTry: string; credits: number; bonus?: number; balance: number }): NotificationContent {
+    const bonus = p.bonus ?? 0;
+    const credits = (p.credits + bonus).toLocaleString('tr-TR');
     return {
       type: 'CREDIT_TOPUP',
       title: `Havalen onaylandı: ${credits} kredi yüklendi`,
       body: `${formatTry(p.amountTry)} tutarındaki havalen hesabımıza geçti. Yeni bakiyen ${p.balance.toLocaleString('tr-TR')} kredi.`,
-      details: [`Tutar: ${formatTry(p.amountTry)}`, `Yüklenen: ${credits} kredi`, `Bakiye: ${p.balance.toLocaleString('tr-TR')} kredi`],
+      details: [
+        `Tutar: ${formatTry(p.amountTry)}`,
+        bonus > 0 ? `Yüklenen: ${p.credits.toLocaleString('tr-TR')} kredi + ${bonus.toLocaleString('tr-TR')} kampanya bonusu` : `Yüklenen: ${credits} kredi`,
+        `Bakiye: ${p.balance.toLocaleString('tr-TR')} kredi`,
+      ],
       path: '/firma-paneli/kredi',
       actionLabel: 'Kredi hareketlerini gör',
     };
@@ -308,13 +313,18 @@ export const templates = {
     };
   },
 
-  cardPaid(p: { amountTry: string; credits: number; balance: number }): NotificationContent {
-    const credits = p.credits.toLocaleString('tr-TR');
+  cardPaid(p: { amountTry: string; credits: number; bonus?: number; balance: number }): NotificationContent {
+    const bonus = p.bonus ?? 0;
+    const credits = (p.credits + bonus).toLocaleString('tr-TR');
     return {
       type: 'CREDIT_TOPUP',
       title: `Ödemen alındı: ${credits} kredi yüklendi`,
       body: `${formatTry(p.amountTry)} kartla ödemen başarılı. Yeni bakiyen ${p.balance.toLocaleString('tr-TR')} kredi.`,
-      details: [`Tutar: ${formatTry(p.amountTry)}`, `Yüklenen: ${credits} kredi`, `Bakiye: ${p.balance.toLocaleString('tr-TR')} kredi`],
+      details: [
+        `Tutar: ${formatTry(p.amountTry)}`,
+        bonus > 0 ? `Yüklenen: ${p.credits.toLocaleString('tr-TR')} kredi + ${bonus.toLocaleString('tr-TR')} kampanya bonusu` : `Yüklenen: ${credits} kredi`,
+        `Bakiye: ${p.balance.toLocaleString('tr-TR')} kredi`,
+      ],
       path: '/firma-paneli/kredi',
       actionLabel: 'Kredi hareketlerini gör',
     };

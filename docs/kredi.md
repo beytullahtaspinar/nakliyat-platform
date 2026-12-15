@@ -28,6 +28,8 @@ Faz 2: havale/EFT ile yükleme (bildirim + yönetim onayı). Faz 3: iyzico ile k
 | `minTopupTry` | 100 | Havale bildiriminde en az tutar (TL) |
 | `bankAccounts` | [] | En fazla 3 hesap `{ bank, holder, iban }`; IBAN TR + mod 97 denetimli. Boşsa havale bildirimi kapalı |
 | `cardEnabled` | false | Kartla ödeme açık; iyzico anahtarları da tanımlı olmalı |
+| `bonusEnabled` | false | Yükleme kampanyası açık (bonus kredi) |
+| `bonusTiers` | 2.500 TL %5, 5.000 TL %10, 10.000 TL %15 | En fazla 6 kademe `{ minTry, percent }`; tutara göre sıralı, aynı tutar iki kez olamaz |
 
 ## Havale/EFT ile yükleme
 
@@ -46,9 +48,25 @@ Faz 2: havale/EFT ile yükleme (bildirim + yönetim onayı). Faz 3: iyzico ile k
 - İade: iyzico panelinden yapılır, ardından firmanın kredisi yönetimden elle düşülür (iade API'si yok).
 - Yönetim: `/yonetim/krediler/kart-odemeleri` (son 30 gün tahsilat, durum süzgeci, arama), ayarlarda "Kartla ödeme açık (iyzico)" ve anahtar durumu.
 
+## Yükleme kampanyası (bonus kredi)
+
+- Yönetim `/yonetim/krediler/ayarlar` → "Yükleme kampanyası" kutusundan açar/kapatır ve kademeleri düzenler. Kademe: tutar en az `minTry` TL ise yüklenen kredinin `percent`'i kadar bonus; tutara uyan en yüksek kademe uygulanır, bonus aşağı yuvarlanır.
+- Bonus, yükleme satırından hemen sonra **ayrı defter satırı** olarak yazılır: `TOPUP_BONUS`, anahtar `bonus:card:<ödemeId>` ya da `bonus:transfer:<bildirimId>`, not "Kampanya bonusu %10 (kartla 7.500,00 TL)". Aynı yükleme için bir kez.
+- **Kart**: bonus ödeme başlarken sabitlenir (`CardPayment.bonusPercent/bonusCredits`); ödeme sürerken kampanya kapansa da firma gördüğünü alır.
+- **Havale**: bildirim anında kampanya açıksa kademeler `BankTransfer.bonusTiers`'a saklanır. Onayda, onaylanan tutara göre saklanan kademe ile o anki kampanyadan **firmanın lehine olan** uygulanır; sonuç `bonusPercent/bonusCredits`'te durur.
+- Firma kredi sayfasında kademe kartları görünür; kart formunda kartlar tutar seçme düğmesidir, altında serbest tutar alanı vardır. Havale formu ve bildirimler (e-posta/push) bonusu ayrıca yazar.
+- `GET /company/credits` → `bonusTiers` (kampanya kapalıysa `null`).
+
+## Mobil uygulama ve mağaza kuralları
+
+Kredi uygulamada satılmaz (dijital ürün; uygulama içi satın alma yok). Ödeme sitede alınır. Uygulamanın gösterdikleri `apps/mobile/src/lib/topup.ts`'teki `CAN_LINK_TO_TOPUP` ile belirlenir:
+
+- **Android**: Pano'da bakiye kartı, Kredi ekranında "Kredi yükle" düğmesi ve kampanya kademeleri, teklif ekranında bakiye yetmezse "Kredi yükle" bağlantısı; hepsi tarayıcıda `/firma-paneli/kredi`'yi açar. Google Play Türkiye'de 31 Aralık 2026'dan itibaren harici web bağlantısına izin veriyor; bunun için Play Console'da harici teklif/ödeme programına kayıt ve programın bildirdiği hizmet ücreti gerekir. Kayıt olmadan bağlantı içeren sürüm reddedilebilir.
+- **iOS**: App Store 3.1.1 Türkiye mağazasında uygulama içi satın alma dışındaki ödemeye düğme, bağlantı ya da yönlendiren metin yasak (ABD mağazası istisnası Türkiye'ye uygulanmaz). iOS'ta yalnızca bakiye, teklif ücretleri ve hareketler görünür; yükleme ve kampanya metni yoktur. Firmalar siteden ya da e-posta/SMS duyurularından yükler (uygulama dışı iletişim serbest).
+
 ## Ekranlar
 
-- Firma: `/firma-paneli/kredi` (menüde sistem açıksa ya da bakiye varsa görünür), teklif formunda kredi ve bakiye satırı.
+- Firma: `/firma-paneli/kredi` (menüde sistem açıksa ya da bakiye varsa görünür; kampanya açıksa kademe kartları), teklif formunda kredi ve bakiye satırı.
 - Yönetim: `/yonetim/krediler` (pano + hareketler), `/yonetim/krediler/havaleler`, `/yonetim/krediler/kart-odemeleri`, `/yonetim/krediler/ayarlar` (banka hesapları dahil), firma kaydında Kredi kartı.
 
 ## Testler

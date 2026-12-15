@@ -359,13 +359,16 @@ export type CompanyVehicleSummary = { vehicles: CompanyVehicle[]; verifiedCount:
 /** Dosya yükleme adresi: dosya bu adrese PUT ile gönderilir */
 export type UploadTicket = { key: string; url: string; method: 'PUT'; headers: Record<string, string> };
 
-/** GET /company/credits (uygulamada yalnızca bakiye ve ücretler kullanılır) */
+/** GET /company/credits (uygulamada yükleme yok: bakiye, ücretler ve kampanya kademeleri) */
 export type CompanyCreditSummary = {
   enabled: boolean;
   balance: number;
+  creditValueTry: number;
   quoteCostLocal: number;
   quoteCostIntercity: number;
   lowBalanceThreshold: number;
+  /** Yükleme kampanyası açıksa bonus kademeleri (artan tutara göre) */
+  bonusTiers: { minTry: number; percent: number }[] | null;
 };
 
 export type CreditTransactionType =
@@ -375,7 +378,8 @@ export type CreditTransactionType =
   | 'ADMIN_DEBIT'
   | 'WELCOME'
   | 'TRANSFER_TOPUP'
-  | 'CARD_TOPUP';
+  | 'CARD_TOPUP'
+  | 'TOPUP_BONUS';
 
 export type CreditTransaction = {
   id: string;

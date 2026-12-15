@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getCityByCode } from '@nakliyat/locations';
-import { CARD_MAX_TRY, creditsForAmount } from '../credits/credit-rules.js';
+import { bonusCredits, bonusPercent, CARD_MAX_TRY, creditsForAmount } from '../credits/credit-rules.js';
 import { CreditsService } from '../credits/credits.service.js';
 import { DomainEvents } from '../events/domain-events.js';
 import { Prisma, type CardPayment } from '../generated/prisma/client.js';
@@ -67,6 +67,9 @@ export class CardPaymentsService {
     if (amountTry > CARD_MAX_TRY) throw new BadRequestException(`Kartla tek seferde en fazla ${CARD_MAX_TRY.toLocaleString('tr-TR')} TL yükleyebilirsiniz`);
     const credits = creditsForAmount(amountTry, settings.creditValueTry);
     if (credits < 1) throw new BadRequestException('Tutar en az 1 kredi etmeli');
+    // Kampanya bonusu ödeme başlarken sabitlenir: firma ekranda gördüğünü alır
+    const bonus = bonusPercent(amountTry, settings);
+    const bonusAmount = bonusCredits(credits, bonus);
 
     const company = await this.prisma.company.findFirst({
       where: { id: companyId, deletedAt: null },
@@ -84,6 +87,8 @@ export class CardPaymentsService {
         amountTry: new Prisma.Decimal(price),
         credits,
         creditValueTry: new Prisma.Decimal(settings.creditValueTry.toFixed(2)),
+        bonusPercent: bonusAmount > 0 ? bonus : 0,
+        bonusCredits: bonusAmount,
         sandbox: this.iyzico.sandbox,
       },
     });
@@ -108,7 +113,7 @@ export class CardPaymentsService {
         },
       });
       await this.prisma.cardPayment.update({ where: { id: payment.id }, data: { token: form.token } });
-      return { id: payment.id, paymentPageUrl: form.paymentPageUrl, credits, amountTry: price };
+      return { id: payment.id, paymentPageUrl: form.paymentPageUrl, credits, bonusCredits: bonusAmount, amountTry: price };
     } catch (e) {
       const message = e instanceof IyzicoError ? e.message : 'Ödeme formu açılamadı';
       await this.prisma.cardPayment.update({ where: { id: payment.id }, data: { status: CardPaymentStatus.FAILED, errorMessage: message.slice(0, 500), completedAt: new Date() } });
@@ -199,6 +204,7 @@ export class CardPaymentsService {
       status: p.status,
       amountTry: p.amountTry.toFixed(2),
       credits: p.credits,
+      bonusCredits: p.bonusCredits,
       sandbox: p.sandbox,
       providerPaymentId: p.providerPaymentId,
       errorMessage: p.errorMessage,
@@ -241,6 +247,14 @@ export class CardPaymentsService {
         note: `Kartla ödeme ${amount} TL${payment.sandbox ? ' (deneme)' : ''}`,
       });
       await tx.cardPayment.update({ where: { id: payment.id }, data: { transactionId: row.id } });
+      if (payment.bonusCredits > 0) {
+        await this.credits.topUpBonus(tx, {
+          companyId: payment.companyId,
+          source: `card:${payment.id}`,
+          credits: payment.bonusCredits,
+          note: `Kampanya bonusu %${payment.bonusPercent} (kartla ${amount} TL)${payment.sandbox ? ' (deneme)' : ''}`,
+        });
+      }
       return true;
     });
     if (done) this.events.emit('credit.card_paid', { paymentId: payment.id });

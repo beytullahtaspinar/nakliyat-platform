@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { PRICING_SETTING_SPECS, type PricingSettingKey } from "@nakliyat/pricing";
 import { ApiError, apiFetch } from "@/lib/api";
 import { companyProfileBody } from "@/lib/company-form";
-import { CREDIT_SETTING_FIELDS, MAX_BANK_ACCOUNTS, parseTryAmount, type BankAccount, type CreditSettings } from "@/lib/credits";
+import { CREDIT_SETTING_FIELDS, MAX_BANK_ACCOUNTS, MAX_BONUS_TIERS, parseTryAmount, type BankAccount, type BonusTier, type CreditSettings } from "@/lib/credits";
 import { PRICING_CACHE_TAG } from "@/lib/pricing";
 import { COMPANY_CACHE_TAG } from "@/lib/reviews";
 import { getAccessToken, getCurrentUser } from "@/lib/session";
@@ -429,6 +429,7 @@ export async function updateCreditSettings(_prev: AdminActionState, formData: Fo
     enabled: formData.get("enabled") === "on",
     cardEnabled: formData.get("cardEnabled") === "on",
     chargeQuoteUpdates: formData.get("chargeQuoteUpdates") === "on",
+    bonusEnabled: formData.get("bonusEnabled") === "on",
   };
   for (const field of CREDIT_SETTING_FIELDS) {
     const raw = String(formData.get(field.key) ?? "").trim().replace(",", ".");
@@ -450,6 +451,20 @@ export async function updateCreditSettings(_prev: AdminActionState, formData: Fo
     accounts.push({ bank, holder, iban });
   }
   body.bankAccounts = accounts;
+  const tiers: BonusTier[] = [];
+  for (let i = 0; i < MAX_BONUS_TIERS; i++) {
+    const rawTry = String(formData.get(`bonusMin_${i}`) ?? "").replace(/[\s.]/g, "").replace(/TL/i, "");
+    const rawPercent = String(formData.get(`bonusPercent_${i}`) ?? "").replace(/[\s%]/g, "");
+    if (!rawTry && !rawPercent) continue;
+    const minTry = Number(rawTry);
+    const percent = Number(rawPercent);
+    if (!Number.isInteger(minTry) || minTry < 1 || minTry > 1_000_000) return { error: `${i + 1}. kademede tutar 1 ile 1.000.000 TL arasında tam sayı olmalı.` };
+    if (!Number.isInteger(percent) || percent < 1 || percent > 100) return { error: `${i + 1}. kademede bonus yüzdesi 1 ile 100 arasında tam sayı olmalı.` };
+    if (tiers.some((t) => t.minTry === minTry)) return { error: `İki kademe aynı tutarda olamaz (${minTry.toLocaleString("tr-TR")} TL).` };
+    tiers.push({ minTry, percent });
+  }
+  if (body.bonusEnabled && tiers.length === 0) return { error: "Kampanyayı açmak için en az bir kademe yaz." };
+  body.bonusTiers = tiers.sort((a, b) => a.minTry - b.minTry);
   try {
     await apiFetch("/admin/credits/settings", { method: "PATCH", token: await adminToken(), body });
   } catch (err) {

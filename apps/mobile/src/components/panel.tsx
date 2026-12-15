@@ -96,10 +96,13 @@ export function PanelScreen({
 export function DetailScreen({
   backLabel,
   onRefresh,
+  footer,
   children,
 }: {
   backLabel: string;
   onRefresh?: () => Promise<unknown>;
+  /** Ekranın altında sabit duran alan (ör. ana eylem düğmesi) */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const [refreshing, setRefreshing] = useState(false);
@@ -127,6 +130,11 @@ export function DetailScreen({
       >
         {children}
       </KeyboardAwareScrollView>
+      {footer ? (
+        <SafeAreaView edges={['bottom', 'left', 'right']} style={{ backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.zinc200 }}>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>{footer}</View>
+        </SafeAreaView>
+      ) : null}
     </SafeAreaView>
   );
 }

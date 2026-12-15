@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { EmptyState, PanelScreen } from '@/components/panel';
-import { AppText, Badge, Notice, Segmented } from '@/components/ui';
+import { AppText, Badge, Button, Notice, Segmented } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { distanceText, homeTypeLabel, quoteBadgeText, QUOTE_STATUS, requestFlags, route } from '@/lib/requests';
 import { useApi } from '@/lib/use-api';
@@ -57,6 +57,7 @@ export default function RequestsScreen() {
 }
 
 function RequestCard({ request: r }: { request: CompanyRequest }) {
+  const canQuote = !r.myQuote && !r.quoteLimitReached && r.status === 'OPEN' && new Date(r.expiresAt) > new Date();
   const flags = requestFlags(r).slice(0, 4);
   const facts = [homeTypeLabel(r.homeType), `${formatDate(r.moveDate)}${r.isDateFlexible ? ' (esnek)' : ''}`, distanceText(r)];
   return (
@@ -99,6 +100,15 @@ function RequestCard({ request: r }: { request: CompanyRequest }) {
         {r.quoteCount === 0 ? 'Henüz teklif veren yok' : `${r.quoteCount} firma teklif verdi`}
         {r.quoteLimit ? ` · en fazla ${r.quoteLimit}` : ''}
       </AppText>
+      {canQuote ? (
+        <Button
+          title="Teklif ver"
+          kind="accent"
+          icon="paper-plane-outline"
+          accessibilityHint="Talebi açar ve teklif ekranını hemen gösterir"
+          onPress={() => router.push({ pathname: '/talep/[id]', params: { id: r.id, teklif: '1' } })}
+        />
+      ) : null}
     </Pressable>
   );
 }

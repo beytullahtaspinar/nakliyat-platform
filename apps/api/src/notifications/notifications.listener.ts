@@ -397,6 +397,7 @@ export class NotificationsListener implements OnModuleInit {
         amountTry: true,
         approvedAmountTry: true,
         credits: true,
+        bonusCredits: true,
         rejectReason: true,
         transaction: { select: { balanceAfter: true } },
         company: { select: { ownerId: true } },
@@ -409,7 +410,9 @@ export class NotificationsListener implements OnModuleInit {
         templates.transferApproved({
           amountTry: (transfer.approvedAmountTry ?? transfer.amountTry).toString(),
           credits: transfer.credits,
-          balance: transfer.transaction.balanceAfter,
+          bonus: transfer.bonusCredits ?? 0,
+          // Bonus, yüklemeden hemen sonra ayrı satırla eklenir
+          balance: transfer.transaction.balanceAfter + (transfer.bonusCredits ?? 0),
         }),
       );
     } else if (transfer.status === BankTransferStatus.REJECTED) {
@@ -423,12 +426,17 @@ export class NotificationsListener implements OnModuleInit {
   async onCardPaid(paymentId: string) {
     const payment = await this.prisma.cardPayment.findUnique({
       where: { id: paymentId },
-      select: { amountTry: true, credits: true, transaction: { select: { balanceAfter: true } }, company: { select: { ownerId: true } } },
+      select: { amountTry: true, credits: true, bonusCredits: true, transaction: { select: { balanceAfter: true } }, company: { select: { ownerId: true } } },
     });
     if (!payment?.transaction) return;
     await this.notifications.notify(
       payment.company.ownerId,
-      templates.cardPaid({ amountTry: payment.amountTry.toString(), credits: payment.credits, balance: payment.transaction.balanceAfter }),
+      templates.cardPaid({
+        amountTry: payment.amountTry.toString(),
+        credits: payment.credits,
+        bonus: payment.bonusCredits,
+        balance: payment.transaction.balanceAfter + payment.bonusCredits,
+      }),
     );
   }
 }

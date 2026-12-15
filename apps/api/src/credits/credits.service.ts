@@ -90,6 +90,8 @@ export class CreditsService {
   async updateSettings(adminId: string, changes: Partial<CreditSettings>) {
     const invalid = changes.bankAccounts?.find((a) => !isValidTrIban(a.iban));
     if (invalid) throw new BadRequestException(`IBAN geçersiz: ${invalid.iban}. TR ile başlayan 26 karakterli IBAN'ı kontrol edin.`);
+    const amounts = changes.bonusTiers?.map((t) => t.minTry) ?? [];
+    if (new Set(amounts).size !== amounts.length) throw new BadRequestException('İki kampanya kademesi aynı tutarda olamaz.');
     const { settings: before } = await this.getSettings();
     const after = normalizeCreditSettings({ ...before, ...changes });
     await this.prisma.$transaction([
@@ -122,6 +124,8 @@ export class CreditsService {
       quoteCostLocal: settings.quoteCostLocal,
       quoteCostIntercity: settings.quoteCostIntercity,
       lowBalanceThreshold: settings.lowBalanceThreshold,
+      /** Yükleme kampanyası açıksa bonus kademeleri */
+      bonusTiers: settings.bonusEnabled && settings.bonusTiers.length ? settings.bonusTiers : null,
       transfer: settings.bankAccounts.length
         ? { code: await this.transferCode(companyId), minTopupTry: settings.minTopupTry, bankAccounts: settings.bankAccounts }
         : null,
@@ -299,6 +303,11 @@ export class CreditsService {
   /** Başarılı kart ödemesi; ödeme onay işleminin içinde çağrılır */
   topUpFromCard(tx: Tx, { companyId, paymentId, credits, note }: { companyId: string; paymentId: string; credits: number; note: string }) {
     return this.post(tx, { companyId, type: CreditTransactionType.CARD_TOPUP, amount: credits, idempotencyKey: `card:${paymentId}`, note });
+  }
+
+  /** Yükleme kampanyası bonusu; yükleme işleminin içinde, yüklemeden hemen sonra çağrılır. `source` ör. `card:<id>` */
+  topUpBonus(tx: Tx, { companyId, source, credits, actorId, note }: { companyId: string; source: string; credits: number; actorId?: string; note: string }) {
+    return this.post(tx, { companyId, type: CreditTransactionType.TOPUP_BONUS, amount: credits, idempotencyKey: `bonus:${source}`, actorId, note });
   }
 
   // ─── İç ──────────────────────────────────────────────────────

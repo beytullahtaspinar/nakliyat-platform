@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/card";
 import { getAdminContext, oneParam, pageParam } from "@/lib/admin";
 import { apiFetch } from "@/lib/api";
-import { TRANSFER_FILTERS, TRANSFER_STATUS, formatCredits, formatTryExact, type AdminBankTransferList, type CreditSettings } from "@/lib/credits";
+import { TRANSFER_FILTERS, TRANSFER_STATUS, bonusCreditsFor, bonusPercentFor, formatCredits, formatTryExact, type AdminBankTransferList, type CreditSettings } from "@/lib/credits";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { DataTable, EmptyRow, FilterTabs, PageHeader, Pager, SearchForm, query, td, th } from "../../admin-bits";
 import { TransferReview } from "./transfer-review";
@@ -102,9 +102,18 @@ export default async function AdminTransfersPage({ searchParams }: PageProps<"/y
                     <div className="text-xs text-slate-500">Bildirilen: {formatTryExact(t.amountTry)}</div>
                   )}
                   {t.credits !== null ? (
-                    <div className="text-xs font-medium text-green-800">+{formatCredits(t.credits)}</div>
+                    <div className="text-xs font-medium text-green-800">
+                      +{formatCredits(t.credits)}
+                      {t.bonusCredits ? ` +${t.bonusCredits.toLocaleString("tr-TR")} bonus` : ""}
+                    </div>
                   ) : (
-                    t.expectedCredits !== null && <div className="text-xs text-slate-600">≈ {formatCredits(t.expectedCredits)}</div>
+                    t.expectedCredits !== null && (
+                      <div className="text-xs text-slate-600">
+                        ≈ {formatCredits(t.expectedCredits)}
+                        {bonusPercentFor(Number(t.amountTry), t.bonusTiers) > 0 &&
+                          ` +${bonusCreditsFor(t.expectedCredits, bonusPercentFor(Number(t.amountTry), t.bonusTiers)).toLocaleString("tr-TR")} bonus`}
+                      </div>
+                    )
                   )}
                 </td>
                 <td className={td}>
