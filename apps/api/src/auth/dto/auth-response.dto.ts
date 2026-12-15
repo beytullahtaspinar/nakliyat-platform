@@ -9,7 +9,7 @@ export class AuthUserDto {
   @ApiPropertyOptional({ type: String, nullable: true }) email: string | null;
   @ApiProperty() phoneVerified: boolean;
   @ApiProperty() emailVerified: boolean;
-  @ApiProperty({ description: 'Talep yayını, teklif verme ve teklif kabulü için gereken doğrulamalar tamam' })
+  @ApiProperty({ description: 'Talep yayını, teklif verme ve teklif kabulü için gereken doğrulamalar tamam. Yönetimin onayladığı firmanın sahibi kod girmemiş olsa da true.' })
   verified: boolean;
   @ApiProperty({ description: 'Şifreyle giriş yapabiliyor (yalnızca Google/Apple ile açılan hesaplarda false)' })
   hasPassword: boolean;

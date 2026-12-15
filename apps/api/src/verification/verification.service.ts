@@ -13,7 +13,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { DomainEvents } from '../events/domain-events.js';
 import { Prisma, type User, type VerificationCode as VerificationCodeRow } from '../generated/prisma/client.js';
-import { RequestStatus, UserStatus, VerificationChannel } from '../generated/prisma/enums.js';
+import { RequestStatus, UserRole, UserStatus, VerificationChannel, VerificationStatus } from '../generated/prisma/enums.js';
 import { normalizeTrMobile } from '../common/utils/phone.js';
 import { ErrorReporterService } from '../observability/error-reporter.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -69,6 +69,26 @@ export class VerificationService {
 
   async isUserComplete(userId: string): Promise<boolean> {
     return this.isComplete(await this.findUser(userId));
+  }
+
+  /**
+   * Hesabın "doğrulandı" sayılıp sayılmadığı (AuthUser.verified). Yönetimin onayladığı firmanın
+   * sahibi e-posta/telefon kodu girmemiş olsa da doğrulanmış sayılır: firma onayı belgelerle ve
+   * elle yapılır, teklif için ayrıca kod istenmez (kullanıcı kararı 2026-12-15). Onay geri alınırsa
+   * (yeniden incelemeye düşerse) kod yine istenir. Müşteri hesabında kural aynıdır.
+   */
+  async isAccountVerified(user: Pick<User, 'id' | 'role'> & VerifiableUser): Promise<boolean> {
+    if (this.isComplete(user)) return true;
+    return user.role === UserRole.COMPANY && (await this.isCompanyApproved(user.id));
+  }
+
+  /** Kullanıcının firması yönetimce onaylı mı (VERIFIED, silinmemiş) */
+  async isCompanyApproved(ownerId: string): Promise<boolean> {
+    const company = await this.prisma.company.findUnique({
+      where: { ownerId },
+      select: { verificationStatus: true, deletedAt: true },
+    });
+    return company?.verificationStatus === VerificationStatus.VERIFIED && !company.deletedAt;
   }
 
   async assertComplete(userId: string): Promise<void> {

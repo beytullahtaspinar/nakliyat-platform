@@ -20,10 +20,16 @@ Kod: `apps/api/src/verification`. Ekran: `apps/web/src/app/(site)/dogrulama`.
 |---|---|
 | Talep oluşturma | Talep **taslak** kalır, firmalara gösterilmez. Doğrulama bitince otomatik yayına girer ve firmalara "yeni talep" bildirimi o zaman gider. |
 | Teklif kabulü (müşteri) | Reddedilir (403), doğrulama ekranına yönlendirilir |
-| Teklif verme (firma) | Reddedilir (403) |
+| Teklif verme (firma) | Kod **istenmez**: teklif için firmanın yönetimce onaylı (`VERIFIED`) olması yeterli. Onaysız firma zaten teklif veremez. |
 
 "Doğrulanmış" = e-posta doğrulandı **ve** telefon sağlayıcısı bağlıysa telefon da doğrulandı.
 Telefon sağlayıcısı bağlı değilken telefon doğrulaması istenmez.
+
+**Onaylı firma istisnası (2026-12-15):** yönetimin onayladığı firmanın sahibi kod girmemiş olsa da
+`AuthUser.verified = true` döner; panel kartı ve "Doğrula ve teklif ver" adımı görünmez. Firma yeniden
+incelemeye düşerse (vergi no / K3 no değişikliği) kod yine istenir. `emailVerified`/`phoneVerified` gerçek
+durumu göstermeye devam eder ve bildirimler hesaptaki adrese gider; bu adres doğrulanmamış olabilir.
+E-posta/telefon **değişikliğinde** kod kuralı aynıdır.
 
 ## E-posta ve telefon değişikliği
 

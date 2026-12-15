@@ -83,21 +83,26 @@ export function VerifySheet({
 
 /**
  * Doğrulanmamış firmaya panelin en üstünde gözden kaçmayan turuncu kart; düğme doğrulama penceresini açar.
- * Kullanıcı doğrulanmışsa hiçbir şey göstermez.
+ * Kullanıcı doğrulanmışsa ya da firması yönetimce onaylıysa (sunucu verified=true döner) hiçbir şey göstermez.
  */
 export function VerifyBanner() {
-  const { state } = useSession();
+  const { state, reload } = useSession();
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
   const unverified = state.status === 'signedIn' && !state.user.verified;
 
   useEffect(() => {
     if (!unverified) return;
+    // Oturum firma onayından önce açılmış olabilir: yönetimin onayladığı firma doğrulanmış sayılır, kart kalkar
+    api
+      .me()
+      .then((me) => (me.verified ? reload() : undefined))
+      .catch(() => undefined);
     api
       .request<ContactVerification>('/auth/verification')
       .then((s) => setTarget(codeTarget(s)))
       .catch(() => undefined);
-  }, [unverified]);
+  }, [unverified, reload]);
 
   if (!unverified) return null;
   return (

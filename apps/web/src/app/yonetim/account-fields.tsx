@@ -23,7 +23,7 @@ export function AccountFields({ nameLabel = "Ad soyad" }: { nameLabel?: string }
         <Field label="Cep telefonu" hint="Giriş bu numarayla yapılır.">
           <Input name="phone" type="tel" inputMode="tel" placeholder="0532 123 45 67" autoComplete="off" required />
         </Field>
-        <Field label="E-posta" hint="Teklif vermek ve kabul etmek için doğrulanmış e-posta gerekir.">
+        <Field label="E-posta" hint="Müşterinin talep yayını ve teklif kabulü için doğrulanmış e-posta gerekir. Onaylı firma teklif için kod girmez.">
           <Input name="email" type="email" maxLength={200} autoComplete="off" required />
         </Field>
         <div>
