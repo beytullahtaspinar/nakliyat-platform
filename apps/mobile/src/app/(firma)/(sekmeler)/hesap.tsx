@@ -11,7 +11,7 @@ import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
-import { PanelScreen, Section, useSignOutPrompt } from '@/components/panel';
+import { LoadState, PanelScreen, Section, useSignOutPrompt } from '@/components/panel';
 import { AppText, Badge, Button, Notice } from '@/components/ui';
 import { LEGAL_PAGES, openSupportMail, openWebPage, SUPPORT_EMAIL } from '@/lib/legal';
 import { formatCredits, type Tone } from '@/lib/requests';
@@ -30,7 +30,7 @@ const VERIFICATION: Record<VerificationStatus, { label: string; tone: Tone }> = 
 export default function AccountScreen() {
   const user = useUser();
   const confirmSignOut = useSignOutPrompt();
-  const { data: profile, error, reload } = useApi<CompanyProfile>('/company/profile');
+  const { data: profile, error, loading, reload } = useApi<CompanyProfile>('/company/profile');
   const { data: reviews, reload: reloadReviews } = useApi<CompanyReviews>('/company/reviews?limit=1');
   const { data: documents, reload: reloadDocuments } = useApi<CompanyDocumentSummary>('/company/documents');
   const { data: credits, reload: reloadCredits } = useApi<CompanyCreditSummary>('/company/credits');
@@ -44,7 +44,7 @@ export default function AccountScreen() {
 
   return (
     <PanelScreen title="Hesap" onRefresh={() => Promise.all([reload(), reloadReviews(), reloadDocuments(), reloadCredits(), reloadVehicles()])}>
-      {error ? <Notice>{error}</Notice> : null}
+      <LoadState loading={loading} error={error} hasData={profile !== null} onRetry={() => void reload()} />
       {profile && status ? (
         <View style={{ gap: 6 }}>
           <AppText weight="bold" style={{ fontSize: 18 }}>
@@ -131,14 +131,15 @@ function Row({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        paddingVertical: 10,
+        minHeight: 52,
+        paddingVertical: 8,
         opacity: pressed ? 0.6 : 1,
       })}
     >
       <Ionicons name={icon} size={22} color={colors.brand700} />
       <View style={{ flex: 1 }}>
         <AppText weight="medium">{label}</AppText>
-        {hint ? <AppText style={{ color: colors.accent700, fontSize: 13, lineHeight: 18 }}>{hint}</AppText> : null}
+        {hint ? <AppText style={{ color: colors.accent700, fontSize: 14, lineHeight: 20 }}>{hint}</AppText> : null}
       </View>
       {value ? <AppText numberOfLines={1} style={{ color: colors.zinc600, maxWidth: '45%' }}>{value}</AppText> : null}
       <Ionicons name={external ? 'open-outline' : 'chevron-forward'} size={18} color={colors.zinc500} />

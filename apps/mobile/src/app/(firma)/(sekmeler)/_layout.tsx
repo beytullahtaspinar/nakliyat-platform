@@ -3,6 +3,7 @@ import type { CompanyOverview, CompanyReviews, UnreadMessages } from '@nakliyat/
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApi } from '@/lib/use-api';
 import { colors, fonts } from '@/theme';
 
@@ -16,6 +17,7 @@ const icon =
 
 /** Sitedeki firma panelinin menüsü. Rozetler: teklif vermediğin talepler, okunmamış mesajlar, yanıt bekleyen yorumlar */
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
   const { data, reload } = useApi<CompanyOverview>('/company/overview');
   const { data: unread, reload: reloadUnread } = useApi<UnreadMessages>('/messages/unread');
   const { data: reviews, reload: reloadReviews } = useApi<CompanyReviews>('/company/reviews?limit=1&reply=unanswered');
@@ -36,7 +38,16 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.brand700,
         tabBarInactiveTintColor: colors.zinc500,
-        tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.zinc200 },
+        // Okunaklı etiket ve büyük dokunma alanı (teknolojiye yatkın olmayan kullanıcılar için):
+        // varsayılan çubuk 11 punto etiketle ~49 px; 13 punto etikete yer açmak için yükseklik elle verilir
+        tabBarStyle: {
+          backgroundColor: colors.white,
+          borderTopColor: colors.zinc200,
+          height: 68 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: insets.bottom + 6,
+        },
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 20 },
         tabBarBadgeStyle: { backgroundColor: colors.accent500, color: colors.white, fontFamily: fonts.semibold, fontSize: 11 },
         sceneStyle: { backgroundColor: colors.zinc50 },
       }}
