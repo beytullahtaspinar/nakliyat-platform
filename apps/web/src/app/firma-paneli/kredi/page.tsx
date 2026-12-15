@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BonusTiers } from "@/components/credits/bonus-tiers";
 import { CopyButton } from "@/components/credits/copy-button";
 import { CreditTable } from "@/components/credits/credit-table";
 import { ConfirmButton } from "@/components/forms/confirm-button";
@@ -86,15 +87,35 @@ export default async function CompanyCreditsPage({ searchParams }: PageProps<"/f
 
       {paymentId && <PaymentResult payment={payment} />}
 
+      {summary.bonusTiers && !summary.card && summary.transfer && (
+        <PanelSection
+          id="kampanya"
+          title="Yükleme kampanyası"
+          description="Tutar büyüdükçe bonus artar. Bonus kredi, yüklemen onaylanınca ayrı bir hareket olarak eklenir."
+          className="mb-6"
+        >
+          <BonusTiers tiers={summary.bonusTiers} creditValueTry={summary.creditValueTry} minTry={summary.transfer.minTopupTry} href="#yukleme" />
+        </PanelSection>
+      )}
+
       {summary.card && (
         <PanelSection
           id="kart"
           title="Kartla kredi yükle"
-          description="Ödeme onaylanınca kredin hemen yüklenir."
+          description={
+            summary.bonusTiers
+              ? "Ödeme onaylanınca kredin ve kampanya bonusun hemen yüklenir."
+              : "Ödeme onaylanınca kredin hemen yüklenir."
+          }
           className="mb-6"
           actions={summary.card.sandbox ? <Badge tone="warning">Deneme ortamı</Badge> : undefined}
         >
-          <CardForm minTry={summary.card.minTry} maxTry={summary.card.maxTry} creditValueTry={summary.creditValueTry} />
+          <CardForm
+            minTry={summary.card.minTry}
+            maxTry={summary.card.maxTry}
+            creditValueTry={summary.creditValueTry}
+            bonusTiers={summary.bonusTiers}
+          />
         </PanelSection>
       )}
 
@@ -135,6 +156,7 @@ export default async function CompanyCreditsPage({ searchParams }: PageProps<"/f
               minTopupTry={summary.transfer.minTopupTry}
               creditValueTry={summary.creditValueTry}
               defaultSender={profile.legalName}
+              bonusTiers={summary.bonusTiers}
             />
           </div>
         </PanelSection>
@@ -170,7 +192,12 @@ export default async function CompanyCreditsPage({ searchParams }: PageProps<"/f
                       {t.approvedAmountTry && t.approvedAmountTry !== t.amountTry && (
                         <div className="text-xs text-slate-500">Bildirilen: {formatTryExact(t.amountTry)}</div>
                       )}
-                      {t.credits !== null && <div className="text-xs font-medium text-green-800">+{formatCredits(t.credits)}</div>}
+                      {t.credits !== null && (
+                        <div className="text-xs font-medium text-green-800">
+                          +{formatCredits(t.credits)}
+                          {t.bonusCredits ? ` +${t.bonusCredits.toLocaleString("tr-TR")} bonus` : ""}
+                        </div>
+                      )}
                     </td>
                     <td className={td}>
                       <Badge tone={status.tone}>{status.label}</Badge>
@@ -262,7 +289,8 @@ function PaymentResult({ payment }: { payment: CardPayment | null }) {
   if (payment.status === "SUCCESS") {
     return (
       <p role="status" className={`${box} border-green-200 bg-green-50 text-green-900`}>
-        <strong>Ödemen alındı.</strong> {formatTryExact(payment.amountTry)} karşılığı {formatCredits(payment.credits)} hesabına yüklendi.
+        <strong>Ödemen alındı.</strong> {formatTryExact(payment.amountTry)} karşılığı {formatCredits(payment.credits)}
+        {payment.bonusCredits > 0 ? ` ve ${formatCredits(payment.bonusCredits)} kampanya bonusu` : ""} hesabına yüklendi.
       </p>
     );
   }

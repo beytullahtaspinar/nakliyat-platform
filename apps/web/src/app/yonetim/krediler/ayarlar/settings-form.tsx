@@ -4,7 +4,7 @@ import { FormError } from "@/components/forms/fields";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
 import { updateCreditSettings } from "@/lib/actions/admin";
-import { CREDIT_SETTING_FIELDS, MAX_BANK_ACCOUNTS, formatIban, type CreditSettings } from "@/lib/credits";
+import { CREDIT_SETTING_FIELDS, MAX_BANK_ACCOUNTS, MAX_BONUS_TIERS, formatIban, type CreditSettings } from "@/lib/credits";
 
 const cardClass = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5";
 const input =
@@ -87,6 +87,45 @@ export function CreditSettingsForm({
               : "Canlı iyzico anahtarları tanımlı."}
         </p>
       </div>
+
+      <fieldset id="kampanya" className={`${cardClass} scroll-mt-20`}>
+        <legend className="sr-only">Yükleme kampanyası</legend>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" name="bonusEnabled" defaultChecked={settings.bonusEnabled} className="mt-1 h-5 w-5 accent-brand-700" />
+          <span>
+            <span className="block text-base font-semibold text-slate-900">Yükleme kampanyası açık (bonus kredi)</span>
+            <span className="block text-sm text-slate-600">
+              Açıkken firmanın kredi sayfasında kademe kartları görünür; kart ve havale yüklemelerine tutara göre bonus kredi eklenir.
+              Bonus, defterde &quot;Kampanya bonusu&quot; olarak ayrı satırdır. Kartta bonus ödeme başlarken, havalede bildirim ya da
+              onay anındaki kampanyadan firmanın lehine olanla hesaplanır.
+            </span>
+          </span>
+        </label>
+        <p className="mt-4 text-sm text-slate-600">
+          Kademeler: tutar en az yazdığın TL ise yüklenen kredinin yüzde kaçı bonus olarak eklenir. Kademeyi kaldırmak için iki alanı da
+          boşalt.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: MAX_BONUS_TIERS }, (_, i) => {
+            const t = settings.bonusTiers[i];
+            return (
+              <div key={i} className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 rounded-lg bg-slate-50 p-3">
+                <label className="block min-w-0">
+                  <span className="text-sm font-medium text-slate-800">{i + 1}. kademe: en az (TL)</span>
+                  <input name={`bonusMin_${i}`} inputMode="numeric" defaultValue={t ? String(t.minTry) : ""} placeholder="Örnek: 5000" className={input} />
+                </label>
+                <label className="block min-w-0">
+                  <span className="text-sm font-medium text-slate-800">Bonus (%)</span>
+                  <input name={`bonusPercent_${i}`} inputMode="numeric" defaultValue={t ? String(t.percent) : ""} placeholder="10" className={input} />
+                </label>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Varsayılan: {defaults.bonusTiers.map((t) => `${t.minTry.toLocaleString("tr-TR")} TL → %${t.percent}`).join(", ")}
+        </p>
+      </fieldset>
 
       <fieldset id="banka-hesaplari" className={`${cardClass} scroll-mt-20`}>
         <legend className="sr-only">Havale/EFT hesapları</legend>

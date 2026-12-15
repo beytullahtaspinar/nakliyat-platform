@@ -1,4 +1,6 @@
 import {
+  bonusCredits,
+  bonusPercent,
   creditsForAmount,
   DEFAULT_CREDIT_SETTINGS,
   expiredRefund,
@@ -6,8 +8,10 @@ import {
   isValidTrIban,
   makeTransferCode,
   normalizeCreditSettings,
+  normalizeBonusTiers,
   quoteCost,
 } from './credit-rules.js';
+import { transferBonus } from './bank-transfers.service.js';
 
 describe('kredi kuralları', () => {
   it('kayıt yoksa ya da bozuksa varsayılanı verir', () => {
@@ -82,5 +86,46 @@ describe('teklif güncelleme ücreti', () => {
   it('açık ayar kaydedilir, bozuk değer varsayılana döner', () => {
     expect(normalizeCreditSettings({ chargeQuoteUpdates: true }).chargeQuoteUpdates).toBe(true);
     expect(normalizeCreditSettings({ chargeQuoteUpdates: 'evet' }).chargeQuoteUpdates).toBe(false);
+  });
+
+  describe('yükleme kampanyası', () => {
+    const tiers = [
+      { minTry: 2500, percent: 5 },
+      { minTry: 5000, percent: 10 },
+      { minTry: 10000, percent: 15 },
+    ];
+
+    it('tutara uyan en yüksek kademeyi seçer, kapalıyken 0', () => {
+      const on = { bonusEnabled: true, bonusTiers: tiers };
+      expect(bonusPercent(1000, on)).toBe(0);
+      expect(bonusPercent(2500, on)).toBe(5);
+      expect(bonusPercent(9999.99, on)).toBe(10);
+      expect(bonusPercent(50000, on)).toBe(15);
+      expect(bonusPercent(50000, { ...on, bonusEnabled: false })).toBe(0);
+    });
+
+    it('bonus krediyi aşağı yuvarlar', () => {
+      expect(bonusCredits(7500, 10)).toBe(750);
+      expect(bonusCredits(333, 5)).toBe(16);
+    });
+
+    it('kademeleri sıralar, geçersizi ve aynı tutarı atar', () => {
+      expect(
+        normalizeBonusTiers([{ minTry: 5000, percent: 10 }, { minTry: 2500, percent: 5 }, { minTry: 2500, percent: 7 }, { minTry: 0, percent: 5 }, { minTry: 100, percent: 150 }, 'x']),
+      ).toEqual([
+        { minTry: 2500, percent: 5 },
+        { minTry: 5000, percent: 10 },
+      ]);
+      expect(normalizeCreditSettings({ bonusEnabled: true, bonusTiers: [] })).toMatchObject({ bonusEnabled: true, bonusTiers: [] });
+      expect(DEFAULT_CREDIT_SETTINGS.bonusEnabled).toBe(false);
+    });
+
+    it('havalede bildirim ve onay anındaki kampanyadan firmanın lehine olanı alır', () => {
+      const off = { bonusEnabled: false, bonusTiers: tiers };
+      expect(transferBonus(6000, tiers, off)).toBe(10);
+      expect(transferBonus(6000, null, { ...off, bonusEnabled: true })).toBe(10);
+      expect(transferBonus(6000, [{ minTry: 1000, percent: 20 }], { ...off, bonusEnabled: true })).toBe(20);
+      expect(transferBonus(6000, null, off)).toBe(0);
+    });
   });
 });

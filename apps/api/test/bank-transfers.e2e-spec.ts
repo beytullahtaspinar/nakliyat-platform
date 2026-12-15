@@ -235,6 +235,35 @@ describe('Havale bildirimi (e2e)', () => {
     expect((await http().get('/v1/company/credits').set(auth('companyB')).expect(200)).body.balance).toBe(100);
   });
 
+  it('kampanya: bildirimde açıksa onayda kapalı olsa da bonus yüklenir; ayrı defter satırı', async () => {
+    const saved = overrides;
+    overrides = { ...overrides, creditValueTry: 1, bonusEnabled: true, bonusTiers: [{ minTry: 1000, percent: 10 }] };
+    const balance = async () => (await http().get('/v1/company/credits').set(auth('companyA')).expect(200)).body.balance as number;
+    const before = await balance();
+    const created = (await report('companyA', { amountTry: 1200 })).body;
+    overrides = { ...overrides, bonusEnabled: false };
+    const list = await http().get('/v1/admin/credits/transfers').query({ status: 'PENDING' }).set(auth('admin')).expect(200);
+    expect(list.body.items.find((t: { id: string }) => t.id === created.id)).toMatchObject({ expectedCredits: 1200, bonusTiers: [{ minTry: 1000, percent: 10 }] });
+
+    const approved = await http().post(`/v1/admin/credits/transfers/${created.id}/approve`).set(auth('admin')).send({}).expect(201);
+    expect(approved.body).toMatchObject({ credits: 1200, bonusCredits: 120 });
+    expect(await balance()).toBe(before + 1320);
+    const bonus = await prisma.creditTransaction.findFirst({ where: { companyId: companyIds.companyA, type: 'TOPUP_BONUS' } });
+    expect(bonus).toMatchObject({ amount: 120, idempotencyKey: `bonus:transfer:${created.id}`, note: 'Kampanya bonusu %10 (havale/EFT 1.200,00 TL)' });
+
+    await app.get(DomainEvents).drain();
+    const note = await prisma.notification.findFirst({ where: { user: { phone: phones.companyA }, type: 'CREDIT_TOPUP' }, orderBy: { createdAt: 'desc' } });
+    expect(note?.title).toBe('Havalen onaylandı: 1.320 kredi yüklendi');
+    overrides = saved;
+  });
+
+  it('kampanya ayarında aynı tutarlı ya da geçersiz kademe reddedilir', async () => {
+    const send = (bonusTiers: unknown) => http().patch('/v1/admin/credits/settings').set(auth('admin')).send({ bonusTiers }).expect(400);
+    await send([{ minTry: 1000, percent: 5 }, { minTry: 1000, percent: 10 }]);
+    await send([{ minTry: 1000, percent: 0 }]);
+    await send(Array.from({ length: 7 }, (_, i) => ({ minTry: 1000 + i, percent: 5 })));
+  });
+
   it('ayarlarda geçersiz IBAN ve fazla hesap reddedilir', async () => {
     const send = (bankAccounts: unknown) => http().patch('/v1/admin/credits/settings').set(auth('admin')).send({ bankAccounts }).expect(400);
     await send([{ bank: 'Ziraat', holder: 'Örnek', iban: 'TR340006100519786457841326' }]);

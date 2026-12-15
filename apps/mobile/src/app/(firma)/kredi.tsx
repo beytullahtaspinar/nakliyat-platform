@@ -1,9 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { CompanyCreditSummary, CreditTransaction, CreditTransactionType, Paginated } from '@nakliyat/api-client';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { DetailScreen, EmptyState, Section } from '@/components/panel';
-import { AppText, Notice } from '@/components/ui';
+import { AppText, Button, Notice } from '@/components/ui';
 import { formatDate } from '@/lib/format';
 import { formatCredits } from '@/lib/requests';
+import { CAN_LINK_TO_TOPUP, openTopupPage, topupCredits } from '@/lib/topup';
 import { useApi } from '@/lib/use-api';
 import { colors } from '@/theme';
 
@@ -15,13 +17,14 @@ const TYPE_LABELS: Record<CreditTransactionType, string> = {
   WELCOME: 'Hoş geldin kredisi',
   TRANSFER_TOPUP: 'Havale/EFT',
   CARD_TOPUP: 'Kartla ödeme',
+  TOPUP_BONUS: 'Kampanya bonusu',
 };
 
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('tr-TR')}`;
 
 /**
- * Kredi bakiyesi, teklif ücretleri ve hareketler. Kredi yükleme uygulamada yok: mağazaların dijital
- * ürün kuralları nedeniyle uygulama içinde satış ya da satış sayfasına yönlendirme yapılmaz.
+ * Kredi bakiyesi, teklif ücretleri ve hareketler. Ödeme uygulamada alınmaz; siteye
+ * "Kredi yükle" bağlantısı ve kampanya kademeleri görünür (lib/topup.ts).
  */
 export default function CreditsScreen() {
   const { data: summary, error, reload } = useApi<CompanyCreditSummary>('/company/credits');
@@ -51,7 +54,16 @@ export default function CreditsScreen() {
               {formatCredits(summary.balance)}
             </AppText>
             {low ? <AppText weight="medium" style={{ color: colors.amber900 }}>Bakiyen azaldı.</AppText> : null}
+            {CAN_LINK_TO_TOPUP ? (
+              <View style={{ marginTop: 12, gap: 6 }}>
+                <Button title="Kredi yükle" kind="accent" icon="open-outline" onPress={openTopupPage} />
+                <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
+                  Ödeme sitemizde kartla ya da havaleyle yapılır, kredin bu hesaba yüklenir.
+                </AppText>
+              </View>
+            ) : null}
           </View>
+          {CAN_LINK_TO_TOPUP && summary.bonusTiers ? <BonusTiers tiers={summary.bonusTiers} creditValueTry={summary.creditValueTry} /> : null}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Cost label="Şehir içi teklif" value={summary.quoteCostLocal} />
             <Cost label="Şehirler arası teklif" value={summary.quoteCostIntercity} />
@@ -87,6 +99,48 @@ export default function CreditsScreen() {
         </Section>
       ) : null}
     </DetailScreen>
+  );
+}
+
+/** Yükleme kampanyası kademeleri; dokununca sitedeki kredi sayfası açılır */
+function BonusTiers({ tiers, creditValueTry }: { tiers: NonNullable<CompanyCreditSummary['bonusTiers']>; creditValueTry: number }) {
+  return (
+    <Section title="Yükleme kampanyası" description="Tutar büyüdükçe bonus artar. Bonus, yüklemenle birlikte ayrı hareket olarak eklenir.">
+      {tiers.map((t) => {
+        const { credits, bonus } = topupCredits(t.minTry, creditValueTry, t.percent);
+        return (
+          <Pressable
+            key={t.minTry}
+            accessibilityRole="link"
+            accessibilityLabel={`${t.minTry.toLocaleString('tr-TR')} TL ve üzeri, yüzde ${t.percent} bonus`}
+            onPress={openTopupPage}
+            style={({ pressed }) => ({
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: colors.accent500,
+              backgroundColor: pressed ? colors.accent50 : colors.white,
+              padding: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+            })}
+          >
+            <View style={{ flex: 1 }}>
+              <AppText weight="bold" style={{ fontSize: 18 }}>
+                {t.minTry.toLocaleString('tr-TR')} TL<AppText style={{ color: colors.zinc600, fontSize: 14 }}> ve üzeri</AppText>
+              </AppText>
+              <AppText weight="semibold" style={{ color: colors.accent700 }}>
+                +%{t.percent} bonus
+              </AppText>
+              <AppText style={{ color: colors.zinc600, fontSize: 13, lineHeight: 18 }}>
+                {formatCredits(credits)} + {bonus.toLocaleString('tr-TR')} bonus = {formatCredits(credits + bonus)}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.zinc500} />
+          </Pressable>
+        );
+      })}
+    </Section>
   );
 }
 

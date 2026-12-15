@@ -1,0 +1,9 @@
+-- Yükleme kampanyası (bonus kredi)
+ALTER TABLE `CreditTransaction` MODIFY `type` ENUM('QUOTE', 'QUOTE_REFUND', 'ADMIN_CREDIT', 'ADMIN_DEBIT', 'WELCOME', 'TRANSFER_TOPUP', 'CARD_TOPUP', 'TOPUP_BONUS') NOT NULL;
+
+ALTER TABLE `CardPayment` ADD COLUMN `bonusPercent` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `bonusCredits` INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE `BankTransfer` ADD COLUMN `bonusTiers` JSON NULL,
+    ADD COLUMN `bonusPercent` INTEGER NULL,
+    ADD COLUMN `bonusCredits` INTEGER NULL;

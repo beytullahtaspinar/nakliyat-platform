@@ -198,6 +198,33 @@ describe('Kartla ödeme (e2e)', () => {
     expect(admin.body.last30Days.count).toBeGreaterThanOrEqual(1);
   });
 
+  it('kampanya: bonus ödeme başlarken sabitlenir, ayrı defter satırıyla bir kez yüklenir', async () => {
+    overrides = { ...overrides, bonusEnabled: true, bonusTiers: [{ minTry: 500, percent: 5 }, { minTry: 2000, percent: 10 }] };
+    const summary = (await http().get('/v1/company/credits').set(auth('company')).expect(200)).body;
+    expect(summary.bonusTiers).toEqual([{ minTry: 500, percent: 5 }, { minTry: 2000, percent: 10 }]);
+    const before = summary.balance as number;
+
+    const started = (await start('company', 2500)).body;
+    expect(started).toMatchObject({ credits: 2500, bonusCredits: 250 });
+    // Ödeme sürerken kampanya kapansa da firma gördüğü bonusu alır
+    overrides = { ...overrides, bonusEnabled: false };
+    const token = (await prisma.cardPayment.findUniqueOrThrow({ where: { id: started.id } })).token!;
+    results.set(token, success(started.id, '2500.0'));
+    await callback(token);
+    await callback(token);
+
+    expect((await http().get('/v1/company/credits').set(auth('company')).expect(200)).body.balance).toBe(before + 2750);
+    const bonus = await prisma.creditTransaction.findMany({ where: { companyId: companyIds.company, type: 'TOPUP_BONUS' } });
+    expect(bonus).toHaveLength(1);
+    expect(bonus[0]).toMatchObject({ amount: 250, idempotencyKey: `bonus:card:${started.id}`, note: 'Kampanya bonusu %10 (kartla 2.500,00 TL)' });
+    const own = await http().get(`/v1/company/credits/card-payments/${started.id}`).set(auth('company')).expect(200);
+    expect(own.body).toMatchObject({ credits: 2500, bonusCredits: 250 });
+
+    await app.get(DomainEvents).drain();
+    const note = await prisma.notification.findFirst({ where: { user: { phone: phones.company }, type: 'CREDIT_TOPUP' }, orderBy: { createdAt: 'desc' } });
+    expect(note?.title).toBe('Ödemen alındı: 2.750 kredi yüklendi');
+  });
+
   it('tutar ya da sepet uyuşmazsa, ödeme reddedilirse kredi yüklenmez', async () => {
     const before = (await http().get('/v1/company/credits').set(auth('company')).expect(200)).body.balance;
 

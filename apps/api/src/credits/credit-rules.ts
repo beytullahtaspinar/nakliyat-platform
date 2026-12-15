@@ -27,7 +27,20 @@ export interface CreditSettings {
   cardEnabled: boolean;
   /** Açıkken her teklif güncellemesi, teklifin ilk kredisi kadar düşer. Kapalıyken güncelleme ücretsizdir. */
   chargeQuoteUpdates: boolean;
+  /** Yükleme kampanyası: açıkken kart ve havale yüklemelerine tutara göre bonus kredi eklenir */
+  bonusEnabled: boolean;
+  /** Bonus kademeleri: tutar en az `minTry` ise `percent` kadar bonus; artan tutara göre sıralı */
+  bonusTiers: BonusTier[];
 }
+
+export type BonusTier = {
+  /** Bu tutar ve üstü (TL) */
+  minTry: number;
+  /** Yüklenen kredinin yüzde kaçı bonus (1-100) */
+  percent: number;
+};
+
+export const MAX_BONUS_TIERS = 6;
 
 export type BankAccount = {
   bank: string;
@@ -36,7 +49,7 @@ export type BankAccount = {
   iban: string;
 };
 
-export type CreditSettingKey = keyof Omit<CreditSettings, 'enabled' | 'bankAccounts' | 'cardEnabled' | 'chargeQuoteUpdates'>;
+export type CreditSettingKey = keyof Omit<CreditSettings, 'enabled' | 'bankAccounts' | 'cardEnabled' | 'chargeQuoteUpdates' | 'bonusEnabled' | 'bonusTiers'>;
 
 export const CREDIT_SETTING_LIMITS: Record<CreditSettingKey, { min: number; max: number; integer: boolean }> = {
   creditValueTry: { min: 0.01, max: 10_000, integer: false },
@@ -63,6 +76,12 @@ export const DEFAULT_CREDIT_SETTINGS: CreditSettings = {
   bankAccounts: [],
   cardEnabled: false,
   chargeQuoteUpdates: false,
+  bonusEnabled: false,
+  bonusTiers: [
+    { minTry: 2_500, percent: 5 },
+    { minTry: 5_000, percent: 10 },
+    { minTry: 10_000, percent: 15 },
+  ],
 };
 
 /** Kartla tek seferde en fazla yükleme (TL) */
@@ -79,9 +98,35 @@ export function normalizeCreditSettings(raw: unknown): CreditSettings {
     const v = src[key];
     if (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!integer || Number.isInteger(v))) out[key] = v;
   }
+  if (typeof src.bonusEnabled === 'boolean') out.bonusEnabled = src.bonusEnabled;
+  if (Array.isArray(src.bonusTiers)) out.bonusTiers = normalizeBonusTiers(src.bonusTiers);
   if (Array.isArray(src.bankAccounts)) out.bankAccounts = src.bankAccounts.flatMap((a) => normalizeBankAccount(a) ?? []).slice(0, MAX_BANK_ACCOUNTS);
   return out;
 }
+
+/** Geçersiz kademeyi atar, tutara göre sıralar; aynı tutardan ikincisini almaz */
+export function normalizeBonusTiers(raw: unknown[]): BonusTier[] {
+  const tiers = raw.flatMap((t) => {
+    if (!t || typeof t !== 'object') return [];
+    const { minTry, percent } = t as Record<string, unknown>;
+    if (typeof minTry !== 'number' || !Number.isInteger(minTry) || minTry < 1 || minTry > 1_000_000) return [];
+    if (typeof percent !== 'number' || !Number.isInteger(percent) || percent < 1 || percent > 100) return [];
+    return [{ minTry, percent }];
+  });
+  tiers.sort((a, b) => a.minTry - b.minTry);
+  return tiers.filter((t, i) => i === 0 || t.minTry !== tiers[i - 1].minTry).slice(0, MAX_BONUS_TIERS);
+}
+
+/** Tutara uyan en yüksek kademenin yüzdesi; kampanya kapalıysa ya da kademe yoksa 0 */
+export function bonusPercent(amountTry: number, settings: Pick<CreditSettings, 'bonusEnabled' | 'bonusTiers'>): number {
+  if (!settings.bonusEnabled) return 0;
+  let percent = 0;
+  for (const t of settings.bonusTiers) if (amountTry >= t.minTry) percent = t.percent;
+  return percent;
+}
+
+/** Bonus kredi: yüklenen kredinin yüzdesi, aşağı yuvarlanır */
+export const bonusCredits = (credits: number, percent: number) => Math.floor((credits * percent) / 100);
 
 function normalizeBankAccount(raw: unknown): BankAccount | null {
   if (!raw || typeof raw !== 'object') return null;

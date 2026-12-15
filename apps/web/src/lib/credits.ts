@@ -1,6 +1,6 @@
 /** Kredi defteri: türler, etiketler ve biçimler (API: /company/credits, /admin/credits) */
 
-export type CreditTransactionType = "QUOTE" | "QUOTE_REFUND" | "ADMIN_CREDIT" | "ADMIN_DEBIT" | "WELCOME" | "TRANSFER_TOPUP" | "CARD_TOPUP";
+export type CreditTransactionType = "QUOTE" | "QUOTE_REFUND" | "ADMIN_CREDIT" | "ADMIN_DEBIT" | "WELCOME" | "TRANSFER_TOPUP" | "CARD_TOPUP" | "TOPUP_BONUS";
 
 export const CREDIT_TYPE_LABELS: Record<CreditTransactionType, string> = {
   QUOTE: "Teklif",
@@ -10,6 +10,7 @@ export const CREDIT_TYPE_LABELS: Record<CreditTransactionType, string> = {
   WELCOME: "Hoş geldin kredisi",
   TRANSFER_TOPUP: "Havale/EFT",
   CARD_TOPUP: "Kartla ödeme",
+  TOPUP_BONUS: "Kampanya bonusu",
 };
 
 /** Liste süzgeçleri: adres çubuğundaki değer → API türü */
@@ -18,6 +19,7 @@ export const CREDIT_FILTERS: { value: string; label: string; type?: CreditTransa
   { value: "teklif", label: "Teklif", type: "QUOTE" },
   { value: "kart", label: "Kart", type: "CARD_TOPUP" },
   { value: "havale", label: "Havale/EFT", type: "TRANSFER_TOPUP" },
+  { value: "bonus", label: "Bonus", type: "TOPUP_BONUS" },
   { value: "iade", label: "İade", type: "QUOTE_REFUND" },
   { value: "eklenen", label: "Yönetim ekledi", type: "ADMIN_CREDIT" },
   { value: "dusulen", label: "Yönetim düştü", type: "ADMIN_DEBIT" },
@@ -39,6 +41,24 @@ export type CreditTransaction = {
 
 export type BankAccount = { bank: string; holder: string; iban: string };
 
+/** Yükleme kampanyası kademesi: tutar en az `minTry` TL ise yüklenen kredinin `percent`'i kadar bonus */
+export type BonusTier = { minTry: number; percent: number };
+
+export const MAX_BONUS_TIERS = 6;
+
+/** Tutara uyan en yüksek kademenin yüzdesi (API ile aynı) */
+export function bonusPercentFor(amountTry: number, tiers: BonusTier[] | null | undefined) {
+  let percent = 0;
+  for (const t of tiers ?? []) if (amountTry >= t.minTry) percent = t.percent;
+  return percent;
+}
+
+/** Bonus kredi (API ile aynı: aşağı yuvarlanır) */
+export const bonusCreditsFor = (credits: number, percent: number) => Math.floor((credits * percent) / 100);
+
+/** TL tutarı kuruşsuz: 7.500 TL */
+export const formatTryWhole = (n: number) => `${n.toLocaleString("tr-TR")} TL`;
+
 export type CompanyCreditSummary = {
   enabled: boolean;
   balance: number;
@@ -46,6 +66,8 @@ export type CompanyCreditSummary = {
   quoteCostLocal: number;
   quoteCostIntercity: number;
   lowBalanceThreshold: number;
+  /** Yükleme kampanyası açıksa bonus kademeleri (artan tutara göre) */
+  bonusTiers: BonusTier[] | null;
   /** Banka hesabı tanımlı değilse null: havale bildirimi kapalı */
   transfer: { code: string; minTopupTry: number; bankAccounts: BankAccount[] } | null;
   /** Kartla ödeme kapalıysa ya da iyzico anahtarları yoksa null */
@@ -67,6 +89,8 @@ export type CreditSettings = {
   bankAccounts: BankAccount[];
   cardEnabled: boolean;
   chargeQuoteUpdates: boolean;
+  bonusEnabled: boolean;
+  bonusTiers: BonusTier[];
 };
 
 export type AdminCreditSettings = {
@@ -95,7 +119,7 @@ export type AdminCompanyCredits = {
   recent: { items: CreditTransaction[]; total: number };
 };
 
-type NumberKey = Exclude<keyof CreditSettings, "enabled" | "bankAccounts" | "cardEnabled" | "chargeQuoteUpdates">;
+type NumberKey = Exclude<keyof CreditSettings, "enabled" | "bankAccounts" | "cardEnabled" | "chargeQuoteUpdates" | "bonusEnabled" | "bonusTiers">;
 
 /** Yönetim ayar formu: alanlar, birimleri ve sınırları (API ile aynı) */
 export const CREDIT_SETTING_FIELDS: { key: NumberKey; label: string; unit: string; hint: string; min: number; max: number; decimal?: boolean }[] = [
@@ -161,6 +185,8 @@ export type BankTransfer = {
   amountTry: string;
   approvedAmountTry: string | null;
   credits: number | null;
+  /** Onaylanan bildirimde yüklenen kampanya bonusu */
+  bonusCredits: number | null;
   senderName: string;
   transferDate: string;
   /** Dörtlü gruplanmış */
@@ -177,6 +203,8 @@ export type AdminBankTransfer = BankTransfer & {
   transferCode: string | null;
   reviewedBy: { id: string; fullName: string } | null;
   expectedCredits: number | null;
+  /** Bekleyen bildirimde: bildirim anında kampanya açıksa kademeleri */
+  bonusTiers: BonusTier[] | null;
 };
 
 export type AdminBankTransferList = {
@@ -225,6 +253,8 @@ export type CardPayment = {
   status: CardPaymentStatus;
   amountTry: string;
   credits: number;
+  /** Ödeme başlarken sabitlenen kampanya bonusu */
+  bonusCredits: number;
   sandbox: boolean;
   providerPaymentId: string | null;
   errorMessage: string | null;

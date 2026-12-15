@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { CompanyProfile, CompanyRequestDetail } from '@nakliyat/api-client';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useDialog } from '@/components/dialog';
 import { MediaStrip } from '@/components/booking-bits';
 import { DetailScreen, Section } from '@/components/panel';
-import { QuoteForm } from '@/components/quote-form';
+import { QuoteSheet } from '@/components/quote-form';
 import { AppText, Badge, Button, Notice } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -54,13 +54,31 @@ function flagHint(flag: RequestFlag, request: CompanyRequestDetail): string | nu
 /** Sitedeki /firma-paneli/talepler/[id]: talep ayrıntısı ve teklif formu */
 export default function RequestScreen() {
   const dialog = useDialog();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // teklif=1: listedeki "Teklif ver" düğmesinden gelindi, teklif ekranı hemen açılır
+  const { id, teklif } = useLocalSearchParams<{ id: string; teklif?: string }>();
   const { data: request, error, reload } = useApi<CompanyRequestDetail>(`/company/requests/${encodeURIComponent(id)}`);
   const { data: profile, reload: reloadProfile } = useApi<CompanyProfile>('/company/profile');
   const [notice, setNotice] = useState<string | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [autoOpened, setAutoOpened] = useState(false);
 
   const refresh = () => Promise.all([reload(), reloadProfile()]);
+
+  const canQuote = Boolean(
+    request &&
+      profile?.verificationStatus === 'VERIFIED' &&
+      request.status === 'OPEN' &&
+      new Date(request.expiresAt) > new Date() &&
+      (request.myQuote ? request.myQuote.status === 'PENDING' : !request.quoteLimitReached),
+  );
+
+  useEffect(() => {
+    if (teklif === '1' && canQuote && !autoOpened && !request?.myQuote) {
+      setAutoOpened(true);
+      setSheetOpen(true);
+    }
+  }, [teklif, canQuote, autoOpened, request?.myQuote]);
 
   if (!request) {
     return (
@@ -128,7 +146,20 @@ export default function RequestScreen() {
   }
 
   return (
-    <DetailScreen backLabel="Talepler" onRefresh={refresh}>
+    <DetailScreen
+      backLabel="Talepler"
+      onRefresh={refresh}
+      footer={
+        canQuote && !quote ? (
+          <Button
+            title={request.credit.enabled && request.credit.cost > 0 ? `Teklif ver (${formatCredits(request.credit.cost)})` : 'Teklif ver'}
+            kind="accent"
+            icon="paper-plane-outline"
+            onPress={() => setSheetOpen(true)}
+          />
+        ) : undefined
+      }
+    >
       <View style={{ gap: 8 }}>
         <AppText weight="bold" accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, letterSpacing: -0.3 }}>
           {route(request)}
@@ -252,8 +283,17 @@ export default function RequestScreen() {
           <AppText style={{ color: colors.zinc600 }}>Firman doğrulandıktan sonra bu talebe teklif verebilirsin.</AppText>
         ) : (
           <>
-            {/* Kayıttan sonra form yeni değerlerle açılsın */}
-            <QuoteForm key={quote ? `${quote.id}:${quote.priceTry}:${quote.vehicleType}:${quote.crewSize}` : 'yeni'} request={request} quote={quote} onSaved={saved} />
+            {quote ? (
+              <AppText>
+                {formatMoney(quote.priceTry)} · {VEHICLE_LABELS[quote.vehicleType]} · {quote.crewSize} kişi
+              </AppText>
+            ) : (
+              <AppText style={{ color: colors.zinc600 }}>
+                Fiyatı yaz, gönder: araç, ekip ve müşterinin istediği hizmetler önceden seçili gelir.
+                {request.credit.enabled && request.credit.cost > 0 ? ` Bu teklif ${formatCredits(request.credit.cost)}.` : ''}
+              </AppText>
+            )}
+            <Button title={quote ? 'Teklifi düzenle' : 'Teklif ver'} kind={quote ? 'secondary' : 'primary'} icon="create-outline" onPress={() => setSheetOpen(true)} />
             {quote ? (
               <View style={{ borderTopWidth: 1, borderTopColor: colors.zinc200, paddingTop: 12 }}>
                 <Button title="Teklifi geri çek" kind="secondary" loading={withdrawing} onPress={() => confirmWithdraw(quote.id, quote.creditCost)} />
@@ -262,6 +302,17 @@ export default function RequestScreen() {
           </>
         )}
       </Section>
+      {canQuote ? (
+        // Kayıttan sonra form yeni değerlerle açılsın
+        <QuoteSheet
+          key={quote ? `${quote.id}:${quote.priceTry}:${quote.vehicleType}:${quote.crewSize}` : 'yeni'}
+          visible={sheetOpen}
+          request={request}
+          quote={quote}
+          onClose={() => setSheetOpen(false)}
+          onSaved={saved}
+        />
+      ) : null}
     </DetailScreen>
   );
 }

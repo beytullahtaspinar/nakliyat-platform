@@ -1,19 +1,24 @@
-import type { CompanyOverview } from '@nakliyat/api-client';
+import type { CompanyCreditSummary, CompanyOverview } from '@nakliyat/api-client';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { PanelScreen } from '@/components/panel';
 import { PushPrompt } from '@/components/push-prompt';
 import { AppText, Card, Notice } from '@/components/ui';
 import { formatTry } from '@/lib/format';
+import { formatCredits } from '@/lib/requests';
+import { CAN_LINK_TO_TOPUP } from '@/lib/topup';
 import { useApi } from '@/lib/use-api';
 import { colors } from '@/theme';
 
 /** Firma panosu: sitedeki /firma-paneli özetinin mobil karşılığı */
 export default function CompanyHome() {
   const { data, error, reload } = useApi<CompanyOverview>('/company/overview');
+  const { data: credits, reload: reloadCredits } = useApi<CompanyCreditSummary>('/company/credits');
+  const showCredits = credits ? credits.enabled || credits.balance > 0 : false;
+  const low = credits ? credits.enabled && credits.balance < credits.lowBalanceThreshold : false;
 
   return (
-    <PanelScreen title="Pano" onRefresh={reload}>
+    <PanelScreen title="Pano" onRefresh={() => Promise.all([reload(), reloadCredits()])}>
       <PushPrompt text="Yeni talep geldiğinde ve müşteri mesaj yazdığında telefonuna bildirim düşsün." />
       {error ? <Notice>{error}</Notice> : null}
       {data ? (
@@ -28,6 +33,34 @@ export default function CompanyHome() {
             />
             <Stat label="Bekleyen teklif" value={data.quotes.pending} onPress={() => router.navigate('/teklifler')} />
           </View>
+          {credits && showCredits ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Kredi bakiyesi ve hareketlerini açar"
+              onPress={() => router.push('/kredi')}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                borderRadius: 16,
+                padding: 16,
+                borderWidth: low ? 2 : 1,
+                borderColor: low ? colors.amber300 : colors.zinc200,
+                backgroundColor: pressed ? colors.zinc100 : colors.white,
+              })}
+            >
+              <View style={{ flex: 1 }}>
+                <AppText style={{ color: colors.zinc600 }}>Kredi bakiyen</AppText>
+                <AppText weight="bold" style={{ fontSize: 22, lineHeight: 28 }}>
+                  {formatCredits(credits.balance)}
+                </AppText>
+                {low ? <AppText weight="medium" style={{ color: colors.amber900 }}>Bakiyen azaldı</AppText> : null}
+              </View>
+              <AppText weight="semibold" style={{ color: colors.brand700 }}>
+                {CAN_LINK_TO_TOPUP ? 'Kredi yükle' : 'Ayrıntı'}
+              </AppText>
+            </Pressable>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Stat label="Planlı iş" value={data.bookings.scheduled} hint={`${data.bookings.next7Days} tanesi 7 gün içinde`} />
             <Stat label="Tamamlanan" value={data.bookings.completed} />

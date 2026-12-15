@@ -23,7 +23,7 @@ import { BankTransferStatus, CardPaymentStatus, CreditTransactionType } from '..
 import { DOCUMENT_RULES } from '../../media/company-document-rules.js';
 import { STORAGE_KEY_PATTERN } from '../../media/media-rules.js';
 import { PaginationDto } from '../../requests/dto/list-requests.dto.js';
-import { CREDIT_SETTING_LIMITS as L, MAX_BANK_ACCOUNTS, normalizeIban, type BankAccount, type CreditSettings } from '../credit-rules.js';
+import { CREDIT_SETTING_LIMITS as L, MAX_BANK_ACCOUNTS, MAX_BONUS_TIERS, normalizeIban, type BankAccount, type BonusTier, type CreditSettings } from '../credit-rules.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const iban = ({ value }: { value: unknown }) => (typeof value === 'string' ? normalizeIban(value) : value);
@@ -46,6 +46,20 @@ export class BankAccountDto implements BankAccount {
   @IsString()
   @Matches(/^TR\d{24}$/, { message: 'IBAN TR ile başlamalı ve 26 karakter olmalı' })
   iban!: string;
+}
+
+export class BonusTierDto implements BonusTier {
+  @ApiProperty({ example: 5000, description: 'Bu tutar ve üstü (TL)' })
+  @IsInt({ message: 'Kademe tutarı tam sayı olmalı' })
+  @Min(1, { message: 'Kademe tutarı 1 TL ya da üstü olmalı' })
+  @Max(1_000_000, { message: 'Kademe tutarı en fazla 1.000.000 TL olabilir' })
+  minTry!: number;
+
+  @ApiProperty({ example: 10, description: 'Bonus yüzdesi (1-100)' })
+  @IsInt({ message: 'Bonus yüzdesi tam sayı olmalı' })
+  @Min(1, { message: 'Bonus yüzdesi 1 ile 100 arasında olmalı' })
+  @Max(100, { message: 'Bonus yüzdesi 1 ile 100 arasında olmalı' })
+  percent!: number;
 }
 
 /** Değiştirilecek kredi ayarları; gönderilmeyen alan aynı kalır */
@@ -121,6 +135,19 @@ export class UpdateCreditSettingsDto implements Partial<CreditSettings> {
   @ValidateNested({ each: true })
   @Type(() => BankAccountDto)
   bankAccounts?: BankAccountDto[];
+
+  @ApiPropertyOptional({ description: 'Yükleme kampanyası açık: kart ve havale yüklemelerine kademeye göre bonus kredi' })
+  @IsOptional()
+  @IsBoolean()
+  bonusEnabled?: boolean;
+
+  @ApiPropertyOptional({ type: [BonusTierDto], description: `Bonus kademeleri (en fazla ${MAX_BONUS_TIERS}); tutara göre sıralanır` })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_BONUS_TIERS, { message: `En fazla ${MAX_BONUS_TIERS} kademe eklenebilir` })
+  @ValidateNested({ each: true })
+  @Type(() => BonusTierDto)
+  bonusTiers?: BonusTierDto[];
 }
 
 export class AdjustCreditDto {
