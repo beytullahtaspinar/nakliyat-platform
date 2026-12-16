@@ -17,6 +17,7 @@ import { completeBooking } from "@/lib/actions/reviews";
 import { companyPath, formatRating } from "@/lib/reviews";
 import { floorLabel, formatDate, formatMoney, formatMonth, formatPhone, place } from "@/lib/format";
 import { CheckIcon, ShieldCheckIcon } from "@/components/ui/icons";
+import { QuoteContact } from "@/components/quote-contact";
 import { REQUEST_STATUS, VEHICLE_LABELS, homeTypeLabel } from "@/lib/request-options";
 import { getAccessToken, getCurrentUser, homeFor, verificationPath } from "@/lib/session";
 import { CompanyLogo } from "@/components/company-logo";
@@ -163,7 +164,7 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
           title="Fotoğraf ve videolar"
           description={
             acceptable || draft
-              ? "Eşyalarını görmek firmaların daha doğru fiyat vermesini sağlar. Firmalar yalnızca bu dosyaları görür, adres ve iletişim bilgilerini görmez."
+              ? "Eşyalarını görmek firmaların daha doğru fiyat vermesini sağlar. Firmalar bu dosyaları görür; açık adresini yalnızca kabul ettiğin firma görür."
               : undefined
           }
         >
@@ -273,8 +274,8 @@ function PlatformAssurance() {
     <div className="mb-4 flex items-start gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">
       <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
       <p>
-        <span className="font-semibold">Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı.</span> Bir teklifi
-        kabul edene kadar iletişim bilgilerin firmalarla paylaşılmaz; mesajlaşma ve iş takibi platform üzerinden yürür.
+        <span className="font-semibold">Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı.</span> Teklif veren
+        firma adını ve telefonunu görür, sen de onun telefonunu görürsün; açık adresin yalnızca kabul ettiğin firmayla paylaşılır.
       </p>
     </div>
   );
@@ -356,12 +357,22 @@ function QuoteCard({
         <p className="mt-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm">{quote.message}</p>
       )}
 
+      {quote.company.contactName && quote.company.contactPhone && quote.status === "PENDING" && (
+        <QuoteContact
+          label="Firma yetkilisi"
+          name={quote.company.contactName}
+          phone={quote.company.contactPhone}
+          hint="Teklifi sormak ya da pazarlık etmek için firmayı arayabilirsin."
+          className="mt-4"
+        />
+      )}
+
       {canAccept && (
         <div className="mt-4">
           <ConfirmButton
             action={acceptQuote.bind(null, requestId, quote.id)}
             label="Bu teklifi kabul et"
-            confirmText={`${quote.company.displayName} firmasının ${formatMoney(quote.priceTry)} teklifini kabul ediyorsun. Diğer teklifler kapanacak, firmayla iletişim bilgilerin paylaşılacak.`}
+            confirmText={`${quote.company.displayName} firmasının ${formatMoney(quote.priceTry)} teklifini kabul ediyorsun. Diğer teklifler kapanacak, açık adresin bu firmayla paylaşılacak.`}
             confirmLabel="Evet, kabul et"
           />
         </div>
@@ -410,7 +421,7 @@ function BookingCard({ booking, justAccepted }: { booking: CustomerBooking; just
       </p>
       {booking.status === "SCHEDULED" && (
         <p className="mt-3 text-sm">
-          Firma da senin iletişim bilgilerini ve açık adresini artık görebiliyor. Taşınma gününü ve
+          Firma da senin telefonunu ve açık adresini artık görebiliyor. Taşınma gününü ve
           detayları aşağıdaki mesajlardan ya da telefonla firmayla netleştirebilirsin.
           {!booking.canComplete && !booking.disputedAt && " Taşınma günü geldiğinde işi tamamlandı olarak işaretleyip firmayı değerlendirebileceksin."}
         </p>

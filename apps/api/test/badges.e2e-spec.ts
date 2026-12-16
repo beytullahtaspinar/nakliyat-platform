@@ -131,8 +131,8 @@ describe('Firma rozetleri (e2e)', () => {
     expect(fast).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 1, servesCityName: null });
     expect(slow).toMatchObject({ verifiedDocuments: all, verifiedVehicles: 0 });
     expect(Number.isNaN(Date.parse(slow.memberSince))).toBe(false);
-    // İletişim bilgisi teklif kartına sızmaz
-    expect(JSON.stringify(res.body)).not.toMatch(/contactPhone|ownerId|taxNumber/);
+    // Firmanın gizli bilgileri teklif kartına sızmaz; telefon yalnız teklifle açılan yetkili telefonu (contactPhone)
+    expect(JSON.stringify(res.body)).not.toMatch(/ownerId|taxNumber|"owner"/);
   });
 
   it('herkese açık firma sayfasında rozetler görünür', async () => {

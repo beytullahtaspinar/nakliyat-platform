@@ -225,7 +225,8 @@ export type CustomerQuote = {
   message: string | null;
   validUntil: string;
   isExpired: boolean;
-  company: PublicCompany;
+  /** Teklif bekliyorken ya da kabul edildiyse firmanın yetkili adı ve telefonu; değilse null */
+  company: PublicCompany & { contactName: string | null; contactPhone: string | null };
 };
 
 /** Müşterinin ve firmanın kendi ekranında gördüğü değerlendirme */
@@ -509,10 +510,17 @@ export type CompanyRequest = CompanyRequestView & {
   myQuote: OwnQuote | null;
 };
 
-/** Firma talep ayrıntısı: müşterinin eklediği fotoğraf ve videolarla */
-export type CompanyRequestDetail = CompanyRequest & { media: RequestMedia[]; credit: RequestCredit };
+/** Teklif veren firmaya açılan müşteri adı ve telefonu (açık adres kabulden sonra) */
+export type CustomerContact = { fullName: string; phone: string };
 
-export type CompanyQuote = OwnQuote & { request: CompanyRequestView };
+/** Firma talep ayrıntısı: müşterinin eklediği fotoğraf ve videolarla */
+export type CompanyRequestDetail = CompanyRequest & {
+  media: RequestMedia[];
+  credit: RequestCredit;
+  customerContact: CustomerContact | null;
+};
+
+export type CompanyQuote = OwnQuote & { request: CompanyRequestView; customerContact: CustomerContact | null };
 
 type BookingPlace = {
   cityName: string | null;

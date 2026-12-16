@@ -1,9 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { CompanyQuote, Paginated } from '@nakliyat/api-client';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { EmptyState, LoadState, PanelScreen } from '@/components/panel';
 import { AppText, Badge, Segmented } from '@/components/ui';
+import { formatPhone } from '@/lib/bookings';
 import { formatDate } from '@/lib/format';
 import { formatMoney, QUOTE_STATUS, route, VEHICLE_LABELS } from '@/lib/requests';
 import { useApi } from '@/lib/use-api';
@@ -74,6 +77,38 @@ function QuoteCard({ quote: q }: { quote: CompanyQuote }) {
         Taşınma {formatDate(q.request.moveDate)} · {VEHICLE_LABELS[q.vehicleType]} · {q.crewSize} kişi
       </AppText>
       <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>Teklif tarihi {formatDate(q.createdAt)}</AppText>
+      {q.customerContact ? <CallCustomer {...q.customerContact} /> : null}
+    </Pressable>
+  );
+}
+
+/** Bekleyen ve kabul edilen teklifte müşteri tek dokunuşla aranır (teklifle açılan iletişim) */
+function CallCustomer({ fullName, phone }: { fullName: string; phone: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${fullName} ara, ${formatPhone(phone)}`}
+      onPress={() => void Linking.openURL(`tel:${phone}`)}
+      style={({ pressed }) => ({
+        marginTop: 4,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.green700,
+        backgroundColor: pressed ? colors.zinc100 : colors.green50,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+      })}
+    >
+      <Ionicons name="call" size={18} color={colors.green700} />
+      <AppText weight="semibold" style={{ flex: 1, color: colors.green700 }}>
+        {fullName} · {formatPhone(phone)}
+      </AppText>
+      <AppText weight="semibold" style={{ color: colors.green700 }}>
+        Ara
+      </AppText>
     </Pressable>
   );
 }

@@ -145,10 +145,17 @@ export type RequestMedia = {
 export type RequestCredit = { enabled: boolean; cost: number; balance: number };
 
 /** GET /company/requests/:id */
-export type CompanyRequestDetail = CompanyRequest & { media: RequestMedia[]; credit: RequestCredit };
+/** Teklif veren firmaya açılan müşteri adı ve telefonu (açık adres kabulden sonra) */
+export type CustomerContact = { fullName: string; phone: string };
+
+export type CompanyRequestDetail = CompanyRequest & {
+  media: RequestMedia[];
+  credit: RequestCredit;
+  customerContact: CustomerContact | null;
+};
 
 /** GET /company/quotes */
-export type CompanyQuote = OwnQuote & { requestId: string; request: CompanyRequestView };
+export type CompanyQuote = OwnQuote & { requestId: string; request: CompanyRequestView; customerContact: CustomerContact | null };
 
 /** POST /company/requests/:id/quotes, PATCH /company/quotes/:id */
 export type QuoteInput = {
@@ -543,7 +550,8 @@ export type CustomerQuote = {
   message: string | null;
   validUntil: string;
   isExpired: boolean;
-  company: PublicCompany;
+  /** Teklif bekliyorken ya da kabul edildiyse firmanın yetkili adı ve telefonu; değilse null */
+  company: PublicCompany & { contactName: string | null; contactPhone: string | null };
 };
 
 /** GET /bookings: teklif kabulünden sonra firma iletişim bilgisi açılır */

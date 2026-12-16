@@ -39,7 +39,7 @@ const STEPS = [
   },
   {
     title: "Firmayla anlaş, taşın",
-    text: "Teklifi kabul ettiğinde iş kesinleşir. Açık adresin ve telefonun ancak bu aşamada yalnızca seçtiğin firmayla paylaşılır. Taşınma gününe kadar firmayla platform üzerinden mesajlaşabilirsin.",
+    text: "Teklif veren firma adını ve telefonunu görür, sen de onun telefonunu görür, arayıp soru sorabilirsin. Teklifi kabul ettiğinde iş kesinleşir; açık adresin yalnızca seçtiğin firmayla paylaşılır. Taşınma gününe kadar firmayla platform üzerinden mesajlaşabilirsin.",
   },
   {
     title: "Firmayı değerlendir",

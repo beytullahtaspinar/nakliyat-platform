@@ -24,7 +24,7 @@ export function ShowcaseForm({ showcase, nextHref }: { showcase: CompanyShowcase
     <form {...formProps} className="space-y-5">
       <Field
         label="Tanıtım yazısı"
-        hint={`Kaç yıldır çalıştığınız, araçlarınız, ekibiniz, sigorta, hangi işlerde deneyimli olduğunuz… Telefon, e-posta ve web adresi yazılamaz; müşteri teklifini kabul edince iletişim bilgilerin ona iletilir. ${length}/${DESCRIPTION_MAX} karakter${length < minDescription ? `, Google için en az ${minDescription}` : ""}.`}
+        hint={`Kaç yıldır çalıştığınız, araçlarınız, ekibiniz, sigorta, hangi işlerde deneyimli olduğunuz… Telefon, e-posta ve web adresi yazılamaz; teklif verdiğinde telefonun o müşteriye görünür. ${length}/${DESCRIPTION_MAX} karakter${length < minDescription ? `, Google için en az ${minDescription}` : ""}.`}
       >
         <textarea
           name="description"

@@ -12,7 +12,7 @@ import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, View } from 'react-native';
-import { CancelForm, DisputeForm, MediaStrip, QuickAction, Row } from '@/components/booking-bits';
+import { CancelForm, DisputeForm, MediaStrip, QuickAction, QuoteContact, Row } from '@/components/booking-bits';
 import { useDialog } from '@/components/dialog';
 import { RouteMapView } from '@/components/map';
 import { DetailScreen, Section } from '@/components/panel';
@@ -83,7 +83,7 @@ export default function RequestScreen() {
     void dialog
       .confirm({
         title: 'Teklif kabul edilsin mi?',
-        message: `${q.company.displayName} firmasının ${formatMoney(q.priceTry)} teklifini kabul ediyorsun. Diğer teklifler kapanacak, firmayla iletişim bilgilerin paylaşılacak.`,
+        message: `${q.company.displayName} firmasının ${formatMoney(q.priceTry)} teklifini kabul ediyorsun. Diğer teklifler kapanacak, açık adresin bu firmayla paylaşılacak.`,
         confirmLabel: 'Evet, kabul et',
         icon: 'checkmark-circle-outline',
         action: () => api.request(`/quotes/${encodeURIComponent(q.id)}/accept`, { method: 'POST' }),
@@ -167,8 +167,8 @@ export default function RequestScreen() {
           <>
             {acceptable ? (
               <Notice tone="info">
-                Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı. Bir teklifi kabul edene kadar iletişim
-                bilgilerin firmalarla paylaşılmaz; mesajlaşma ve iş takibi platform üzerinden yürür.
+                Teklif veren her firmanın belgeleri ekibimizce incelenip onaylandı. Teklif veren firma adını ve telefonunu
+                görür, sen de onun telefonunu görürsün; açık adresin yalnızca kabul ettiğin firmayla paylaşılır.
               </Notice>
             ) : null}
             {list.map((q, i) => (
@@ -368,6 +368,14 @@ function QuoteBlock({ quote, cheapest, onAccept }: { quote: CustomerQuote; cheap
           <AppText style={{ fontSize: 14, lineHeight: 20 }}>{quote.message}</AppText>
         </View>
       ) : null}
+      {quote.status === 'PENDING' && quote.company.contactName && quote.company.contactPhone ? (
+        <QuoteContact
+          label="Firma yetkilisi"
+          name={quote.company.contactName}
+          phone={quote.company.contactPhone}
+          hint="Teklifi sormak ya da pazarlık etmek için firmayı arayabilirsin."
+        />
+      ) : null}
       {onAccept ? <Button title="Bu teklifi kabul et" onPress={onAccept} /> : null}
     </View>
   );
@@ -439,7 +447,7 @@ function BookingCard({
         </AppText>
         {booking.status === 'SCHEDULED' ? (
           <AppText style={{ fontSize: 14, lineHeight: 20, color: colors.zinc600 }}>
-            Firma da senin iletişim bilgilerini ve açık adresini artık görebiliyor. Detayları mesajlardan ya da telefonla netleştirebilirsin.
+            Firma da senin telefonunu ve açık adresini artık görebiliyor. Detayları mesajlardan ya da telefonla netleştirebilirsin.
             {booking.canComplete || booking.disputedAt ? '' : ' Taşınma günü geldiğinde işi tamamlandı olarak işaretleyip firmayı değerlendirebileceksin.'}
           </AppText>
         ) : null}
@@ -633,7 +641,7 @@ function PhotosSection({
     <Section
       title="Fotoğraf ve videolar"
       description={
-        editable ? 'Eşyalarını görmek firmaların daha doğru fiyat vermesini sağlar. Firmalar adres ve iletişim bilgilerini görmez.' : undefined
+        editable ? 'Eşyalarını görmek firmaların daha doğru fiyat vermesini sağlar. Açık adresini yalnızca kabul ettiğin firma görür.' : undefined
       }
     >
       {media.length ? (
