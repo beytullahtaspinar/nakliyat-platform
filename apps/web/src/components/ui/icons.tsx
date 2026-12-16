@@ -281,6 +281,14 @@ export const PencilIcon = (p: P) => (
 );
 
 /** Telefon: ara düğmesi */
+/** Akıllı telefon (mobil uygulama) */
+export const SmartphoneIcon = (p: P) => (
+  <Icon {...p}>
+    <rect x="6.5" y="2.5" width="11" height="19" rx="2.2" />
+    <path d="M10.5 18.5h3" />
+  </Icon>
+);
+
 export const PhoneIcon = (p: P) => (
   <Icon {...p}>
     <path d="M5 4.5h3.2l1.6 4-2 1.3a10.5 10.5 0 0 0 6.4 6.4l1.3-2 4 1.6V19a1.5 1.5 0 0 1-1.6 1.5A15.6 15.6 0 0 1 3.5 6.1 1.5 1.5 0 0 1 5 4.5Z" />

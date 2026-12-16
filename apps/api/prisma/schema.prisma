@@ -1015,6 +1015,15 @@ model SiteSettings {
   updatedAt   DateTime @updatedAt
 }
 
+/// Mobil uygulama sürüm uyarısı (tek satır, id = 1): uygulama + platform bazında mağazadaki son sürüm,
+/// zorunlu en düşük sürüm ve "yeni sürüm mağazada" anahtarı. Şekli app-versions/app-versions.ts'te.
+model AppVersionSettings {
+  id          Int      @id @default(1)
+  settings    Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String

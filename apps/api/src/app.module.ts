@@ -4,6 +4,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { AppVersionsModule } from './app-versions/app-versions.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BlogModule } from './blog/blog.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
@@ -55,6 +56,7 @@ import { ReviewsModule } from './reviews/reviews.module.js';
     ReviewsModule,
     PricingModule,
     SiteSettingsModule,
+    AppVersionsModule,
     BlogModule,
     AdminModule,
     NotificationsModule,
