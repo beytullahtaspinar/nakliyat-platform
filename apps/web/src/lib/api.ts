@@ -135,7 +135,15 @@ export type MovingRequest = {
   expiresAt: string;
   createdAt: string;
   quoteCount: number;
+  /** "Taşındın mı, hangi firmayla?" yanıtı (teklif seçilmeden taşınma günü geçen talepte) */
+  moveOutcome: MoveOutcome | null;
+  moveOutcomeCompanyId: string | null;
+  moveOutcomeAt: string | null;
+  /** Soru yanıtlanabilir (ya da yanıt değiştirilebilir) durumda mı */
+  moveOutcomeOpen: boolean;
 };
+
+export type MoveOutcome = "PLATFORM_COMPANY" | "OTHER_COMPANY" | "NOT_MOVED" | "GAVE_UP";
 
 export type RequestMedia = {
   id: string;
@@ -713,16 +721,34 @@ export type AdminStats = {
     quoted: number;
     booked: number;
     completed: number;
+    /** Teklif seçilmeden süresi dolan */
+    expired: number;
     quotedRate: number | null;
     bookedRate: number | null;
     completedRate: number | null;
+    expiredRate: number | null;
   };
   averages: { quotesPerRequest: number | null; acceptedPriceTry: string | null; acceptedTotalTry: string };
   ratings: { count: number; average: number | null; distribution: { rating: number; count: number }[] };
   /** Teklifle açılan telefonda "Ara" düğmesine basışlar */
   calls: { current: CallStats; previous: CallStats };
+  /** Teklif seçmeyen müşteriye "taşındın mı, hangi firmayla?" yanıtları */
+  moveOutcomes: MoveOutcomeStats;
   cities: { code: string; name: string; requests: number; booked: number }[];
   daily: { day: string; requests: number; quotes: number; bookings: number }[];
+};
+
+export type MoveOutcomeStats = {
+  asked: number;
+  answered: number;
+  platformCompany: number;
+  otherCompany: number;
+  notMoved: number;
+  gaveUp: number;
+  offPlatformRate: number | null;
+  offPlatformOfMovedRate: number | null;
+  responseRate: number | null;
+  topCompanies: { id: string; name: string; count: number }[];
 };
 
 export type CallStats = {

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { ApiError, apiFetch, type AuthResponse, type MovingRequest } from "@/lib/api";
+import { ApiError, apiFetch, type AuthResponse, type MoveOutcome, type MovingRequest } from "@/lib/api";
 import { consentPayload } from "@/lib/legal";
 import { getAccessToken, getCurrentUser, saveSession, verificationPath } from "@/lib/session";
 
@@ -140,4 +140,19 @@ export async function cancelRequest(requestId: string): Promise<RequestFormState
     return { error: err instanceof ApiError ? err.message : "Talep iptal edilemedi, lütfen tekrar deneyin." };
   }
   redirect(`/hesabim/talepler/${encodeURIComponent(requestId)}`);
+}
+
+/** "Taşındın mı, hangi firmayla?" yanıtı; "Platformdaki bir firmayla" yanıtında firma isteğe bağlı */
+export async function answerMoveOutcome(requestId: string, outcome: MoveOutcome, companyId?: string): Promise<RequestFormState> {
+  try {
+    await apiFetch(`/requests/${encodeURIComponent(requestId)}/move-outcome`, {
+      method: "POST",
+      token: await customerToken(),
+      body: { outcome, ...(companyId && { companyId }) },
+    });
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : "Yanıtın kaydedilemedi, lütfen tekrar deneyin." };
+  }
+  // Kart yanıtı kendisi gösterir; sayfa yönlendirilmez (kaydırma yeri kaybolmasın)
+  return {};
 }

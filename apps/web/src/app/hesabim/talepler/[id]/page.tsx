@@ -33,6 +33,7 @@ import { ReviewEditor } from "@/components/reviews/review-editor";
 import { ReviewExcerpt } from "@/components/reviews/review-excerpt";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RequestMediaManager } from "@/components/media/request-media-manager";
+import { MoveOutcomeCard } from "@/components/requests/move-outcome-card";
 import { RouteOverview } from "@/components/map/route-overview";
 import { routeText } from "@/lib/geo";
 import { dative } from "@/lib/local-seo";
@@ -110,6 +111,15 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
           Talebin oluşturuldu, ancak bazı fotoğraf veya videolar yüklenemedi. Aşağıdan tekrar
           ekleyebilirsin.
         </p>
+      )}
+
+      {request.moveOutcomeOpen && (
+        <MoveOutcomeCard
+          requestId={request.id}
+          outcome={request.moveOutcome}
+          companyId={request.moveOutcomeCompanyId}
+          companies={quotes.map((q) => ({ id: q.company.id, name: q.company.displayName }))}
+        />
       )}
 
       {booking && <BookingCard booking={booking} justAccepted={kabul === "1"} />}
@@ -305,6 +315,7 @@ function QuoteCard({
     quote.includesInsurance && "Taşıma sigortası",
   ].filter(Boolean) as string[];
 
+  // Kapanan teklif soluk zeminle ayrılır; saydamlık yazı kontrastını düşürürdü (erişilebilirlik)
   return (
     <li
       className={`rounded-xl border p-5 ${
@@ -313,7 +324,7 @@ function QuoteCard({
           : isCheapest
             ? "border-brand-300 ring-1 ring-brand-300"
             : "border-slate-200"
-      } ${note && quote.status !== "ACCEPTED" ? "opacity-60" : ""}`}
+      } ${note && quote.status !== "ACCEPTED" ? "bg-slate-50" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <CompanyLine company={quote.company} />

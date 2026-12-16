@@ -40,6 +40,11 @@ export const NOTIFICATION_TYPES = {
     description: 'Taşınma gününden sonra işin tamamlanıp tamamlanmadığı sorulduğunda, itiraz edildiğinde ya da sonuçlandığında',
     roles: [UserRole.CUSTOMER, UserRole.COMPANY],
   },
+  REQUEST_FOLLOW_UP: {
+    label: 'Teklif hatırlatması ve taşınma sorusu',
+    description: 'Gelen teklifleri bir gün içinde seçmediğinde ve taşınma tarihin geçince "taşındın mı?" diye sorulduğunda',
+    roles: [UserRole.CUSTOMER],
+  },
   REVIEW_REQUEST: {
     label: 'Değerlendirme hatırlatması',
     description: 'Taşınman tamamlandığında firmayı değerlendirmen için',

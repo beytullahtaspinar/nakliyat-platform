@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { UserRole } from '../generated/prisma/enums.js';
+import { MoveOutcomeDto } from './dto/move-outcome.dto.js';
 import { CreateRequestDto } from './dto/create-request.dto.js';
 import { PaginationDto } from './dto/list-requests.dto.js';
 import { UpdateRequestDto } from './dto/update-request.dto.js';
@@ -39,5 +40,12 @@ export class RequestsController {
   @HttpCode(HttpStatus.OK)
   cancel(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.requests.cancel(user.id, id);
+  }
+
+  /** Teklif seçmeden taşınma günü geçen talepte "taşındın mı, hangi firmayla?" yanıtı (değiştirilebilir) */
+  @Post(':id/move-outcome')
+  @HttpCode(HttpStatus.OK)
+  answerMoveOutcome(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: MoveOutcomeDto) {
+    return this.requests.answerMoveOutcome(user.id, id, dto);
   }
 }

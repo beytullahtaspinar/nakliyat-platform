@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getAdminContext } from "@/lib/admin";
 import { apiFetch, type AdminStats } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -56,7 +57,17 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
     { label: "Teklif alan", value: f.quoted, rate: f.quotedRate, note: "talebin" },
     { label: "Firma seçilen", value: f.booked, rate: f.bookedRate, note: "talebin" },
     { label: "Tamamlanan", value: f.completed, rate: f.completedRate, note: "seçilen işin" },
+    { label: "Seçilmeden süresi doldu", value: f.expired, rate: f.expiredRate, note: "talebin" },
   ];
+
+  const mo = stats.moveOutcomes;
+  const outcomeRows = [
+    { label: "Platformdaki bir firmayla", value: mo.platformCompany, strong: true },
+    { label: "Başka bir firmayla", value: mo.otherCompany, strong: false },
+    { label: "Henüz taşınmadım", value: mo.notMoved, strong: false },
+    { label: "Vazgeçtim", value: mo.gaveUp, strong: false },
+  ];
+  const maxOutcome = Math.max(0, ...outcomeRows.map((o) => o.value));
 
   const maxCity = Math.max(0, ...stats.cities.map((c) => c.requests));
   const maxRating = Math.max(0, ...stats.ratings.distribution.map((r) => r.count));
@@ -168,6 +179,54 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
           <span className="tabular-nums">{formatNumber(calls.current.web)}</span>, uygulamada{" "}
           <span className="tabular-nums">{formatNumber(calls.current.app)}</span> basış.
         </p>
+      </section>
+
+      <section aria-labelledby="tasinma-sonucu" className={`mt-6 ${card}`}>
+        <h2 id="tasinma-sonucu" className="font-semibold text-slate-900">Teklif seçmeyenler nasıl taşındı?</h2>
+        <p className="mt-0.5 text-sm text-slate-600">
+          Teklif alıp seçmeyen müşteriye taşınma tarihi (esneklik dahil) geçince sorulan &quot;Taşındın mı, hangi firmayla?&quot; yanıtları.
+          &quot;Platformdaki bir firmayla&quot; diyen, teklif veren firmayla platform dışında anlaşmıştır.
+        </p>
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <ul className="space-y-2.5">
+            {outcomeRows.map((o) => (
+              <li key={o.label} className="grid grid-cols-[11rem_1fr_2.5rem] items-center gap-3 text-sm">
+                <span className={o.strong ? "font-semibold text-slate-900" : "text-slate-700"}>{o.label}</span>
+                <Bar value={o.value} max={maxOutcome} label={`${o.label}: ${o.value}`} />
+                <span className="text-right text-slate-900 tabular-nums">{formatNumber(o.value)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-lg bg-slate-50 p-3 lg:grid-cols-1">
+            <div>
+              <dt className="text-sm text-slate-600">Platform dışı anlaşma oranı</dt>
+              <dd className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums">{formatPercent(mo.offPlatformRate)}</dd>
+              <dd className="text-xs text-slate-600">yanıt verenlerin · taşınanların {formatPercent(mo.offPlatformOfMovedRate)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-slate-600">Yanıt</dt>
+              <dd className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums">{formatNumber(mo.answered)}</dd>
+              <dd className="text-xs text-slate-600">
+                {formatNumber(mo.asked)} soru gönderildi · yanıt oranı {formatPercent(mo.responseRate)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        {mo.topCompanies.length > 0 && (
+          <>
+            <h3 className="mt-5 text-sm font-semibold text-slate-800">Dışarıda anlaşıldığı söylenen firmalar</h3>
+            <ul className="mt-2 divide-y divide-slate-100 text-sm">
+              {mo.topCompanies.map((c) => (
+                <li key={c.id} className="flex items-center justify-between py-1.5">
+                  <Link href={`/yonetim/firmalar/${encodeURIComponent(c.id)}`} className="font-medium text-brand-700 hover:underline">
+                    {c.name}
+                  </Link>
+                  <span className="tabular-nums text-slate-900">{formatNumber(c.count)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section aria-labelledby="gunluk" className="mt-6">

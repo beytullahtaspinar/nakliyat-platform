@@ -40,7 +40,15 @@ export type MovingRequest = {
   expiresAt: string;
   createdAt: string;
   quoteCount: number;
+  /** "Taşındın mı, hangi firmayla?" yanıtı (teklif seçilmeden taşınma günü geçen talepte) */
+  moveOutcome?: MoveOutcome | null;
+  moveOutcomeCompanyId?: string | null;
+  moveOutcomeAt?: string | null;
+  /** Soru yanıtlanabilir (ya da yanıt değiştirilebilir) durumda mı; eski API'de yok */
+  moveOutcomeOpen?: boolean;
 };
+
+export type MoveOutcome = 'PLATFORM_COMPANY' | 'OTHER_COMPANY' | 'NOT_MOVED' | 'GAVE_UP';
 
 /** GET /company/overview: firma panosu */
 export type CompanyOverview = {

@@ -3,7 +3,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { getCityByCode } from '@nakliyat/locations';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { BookingStatus, QuoteStatus, RequestStatus, UserRole } from '../generated/prisma/enums.js';
+import { BookingStatus, MoveOutcome, QuoteStatus, RequestStatus, UserRole } from '../generated/prisma/enums.js';
+import { MOVE_OUTCOMES } from '../requests/request-rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fillDays, ratio, statsRange } from './admin-stats.js';
 import { AdminStatsDto } from './dto/admin-stats.dto.js';
@@ -26,11 +27,12 @@ export class AdminStatsController {
   @Get()
   async stats(@Query() { days }: AdminStatsDto) {
     const { from, to, previousFrom } = statsRange(days);
-    const [current, previous, calls, previousCalls] = await Promise.all([
+    const [current, previous, calls, previousCalls, moveOutcomes] = await Promise.all([
       this.totals(from, to),
       this.totals(previousFrom, from),
       this.calls(from, to),
       this.calls(previousFrom, from),
+      this.moveOutcomes(from, to),
     ]);
     const [funnel, quotesForCohort, accepted, ratings, ratingRows, cities, citiesBooked, daily] = await Promise.all([
       this.funnel(from, to),
@@ -77,6 +79,7 @@ export class AdminStatsController {
         quotedRate: ratio(funnel.quoted, funnel.requests),
         bookedRate: ratio(funnel.booked, funnel.requests),
         completedRate: ratio(funnel.completed, funnel.booked),
+        expiredRate: ratio(funnel.expired, funnel.requests),
       },
       averages: {
         quotesPerRequest: funnel.requests > 0 ? Math.round((quotesForCohort / funnel.requests) * 10) / 10 : null,
@@ -89,6 +92,7 @@ export class AdminStatsController {
         distribution: [5, 4, 3, 2, 1].map((rating) => ({ rating, count: ratingCounts.get(rating) ?? 0 })),
       },
       calls: { current: calls, previous: previousCalls },
+      moveOutcomes,
       cities: cities.map((c) => ({
         code: c.fromCityCode,
         name: getCityByCode(c.fromCityCode)?.name ?? c.fromCityCode,
@@ -139,16 +143,67 @@ export class AdminStatsController {
     };
   }
 
+  /**
+   * Teklif seçmeden taşınma tarihi geçen müşterilere sorulan "taşındın mı, hangi firmayla?": dönemde kaç soru gitti,
+   * dönemde verilen yanıtlar ve "platformdaki bir firmayla" diyenlerin adını verdiği firmalar. Platform firmasıyla
+   * dışarıda anlaşma oranı, teklif sonrası telefonların açılmasının (PR #148) etkisini izlemek içindir.
+   */
+  private async moveOutcomes(from: Date, to: Date) {
+    const answeredIn = { moveOutcomeAt: { gte: from, lt: to }, deletedAt: null };
+    const askedIn = { moveOutcomeAskedAt: { gte: from, lt: to } };
+    const [asked, askedAnswered, rows, named] = await Promise.all([
+      this.prisma.movingRequest.count({ where: askedIn }),
+      this.prisma.movingRequest.count({ where: { ...askedIn, moveOutcome: { not: null } } }),
+      this.prisma.movingRequest.groupBy({ by: ['moveOutcome'], where: answeredIn, orderBy: { moveOutcome: 'asc' }, _count: { _all: true } }),
+      this.prisma.movingRequest.groupBy({
+        by: ['moveOutcomeCompanyId'],
+        where: { ...answeredIn, moveOutcome: MoveOutcome.PLATFORM_COMPANY, moveOutcomeCompanyId: { not: null } },
+        orderBy: { _count: { moveOutcomeCompanyId: 'desc' } },
+        take: 5,
+        _count: { moveOutcomeCompanyId: true },
+      }),
+    ]);
+    const count = new Map(rows.map((r) => [r.moveOutcome, r._count._all]));
+    const by = (o: MoveOutcome) => count.get(o) ?? 0;
+    const answered = MOVE_OUTCOMES.reduce((sum, o) => sum + by(o), 0);
+    const moved = by(MoveOutcome.PLATFORM_COMPANY) + by(MoveOutcome.OTHER_COMPANY);
+    const companies = await this.prisma.company.findMany({
+      where: { id: { in: named.map((n) => n.moveOutcomeCompanyId!) } },
+      select: { id: true, displayName: true },
+    });
+    const names = new Map(companies.map((c) => [c.id, c.displayName]));
+    return {
+      asked,
+      answered,
+      platformCompany: by(MoveOutcome.PLATFORM_COMPANY),
+      otherCompany: by(MoveOutcome.OTHER_COMPANY),
+      notMoved: by(MoveOutcome.NOT_MOVED),
+      gaveUp: by(MoveOutcome.GAVE_UP),
+      /** Yanıt verenlerden platform firmasıyla dışarıda anlaşanların oranı */
+      offPlatformRate: ratio(by(MoveOutcome.PLATFORM_COMPANY), answered),
+      /** Taşınanlar (iki firma yanıtı) içinde platform firmasıyla dışarıda anlaşanların oranı */
+      offPlatformOfMovedRate: ratio(by(MoveOutcome.PLATFORM_COMPANY), moved),
+      /** Dönemde soru gidenlerden bugüne kadar yanıtlayanlar (müşteri soru gelmeden de yanıtlayabilir) */
+      responseRate: ratio(askedAnswered, asked),
+      topCompanies: named.map((n) => ({
+        id: n.moveOutcomeCompanyId!,
+        name: names.get(n.moveOutcomeCompanyId!) ?? 'Silinmiş firma',
+        count: n._count.moveOutcomeCompanyId,
+      })),
+    };
+  }
+
   /** Dönemde açılan taleplerin bugüne kadar nereye ulaştığı (kohort) */
   private async funnel(from: Date, to: Date) {
     const cohort = requestsIn(from, to);
-    const [requests, quoted, booked, completed] = await Promise.all([
+    const [requests, quoted, booked, completed, expired] = await Promise.all([
       this.prisma.movingRequest.count({ where: cohort }),
       this.prisma.movingRequest.count({ where: { ...cohort, quotes: { some: {} } } }),
       this.prisma.movingRequest.count({ where: { ...cohort, booking: { isNot: null } } }),
       this.prisma.movingRequest.count({ where: { ...cohort, booking: { is: { status: BookingStatus.COMPLETED } } } }),
+      this.prisma.movingRequest.count({ where: { ...cohort, status: RequestStatus.EXPIRED } }),
     ]);
-    return { requests, quoted, booked, completed };
+    return { requests, quoted, booked, completed, expired };
   }
 
   /** Günlük talep, teklif ve iş sayıları; gün sınırı Türkiye saatiyle */

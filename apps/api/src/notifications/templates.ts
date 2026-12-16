@@ -64,6 +64,36 @@ export const templates = {
     };
   },
 
+  /** Teklif gelmiş ama müşteri bir gündür seçmedi: bir kez hatırlatma */
+  quoteReminder(p: Route & { requestId: string; quoteCount: number; lowestPriceTry: string; closesOn: Date }): NotificationContent {
+    const many = p.quoteCount > 1;
+    return {
+      type: 'REQUEST_FOLLOW_UP',
+      title: many ? `${p.quoteCount} teklifi değerlendirdin mi?` : 'Gelen teklifi değerlendirdin mi?',
+      body: `${routeLine(p)} taşıman için ${many ? `${p.quoteCount} teklif var, en uygunu ${formatTry(p.lowestPriceTry)}` : `${formatTry(p.lowestPriceTry)} tutarında bir teklif var`}. Teklif toplama ${formatDate(p.closesOn)} günü sona eriyor; sana uyanı seçerek taşınmanı güvenceye al.`,
+      details: [
+        `Güzergâh: ${routeLine(p)}`,
+        `Taşınma tarihi: ${formatDate(p.moveDate)}`,
+        `${many ? 'En uygun teklif' : 'Teklif'}: ${formatTry(p.lowestPriceTry)}`,
+        `Son seçim günü: ${formatDate(p.closesOn)}`,
+      ],
+      path: `/hesabim/talepler/${p.requestId}#teklifler`,
+      actionLabel: 'Teklifleri karşılaştır',
+    };
+  },
+
+  /** Taşınma tarihi (esneklik dahil) geçti, teklif seçilmedi: "taşındın mı, hangi firmayla?" */
+  moveOutcomeQuestion(p: Route & { requestId: string; quoteCount: number }): NotificationContent {
+    return {
+      type: 'REQUEST_FOLLOW_UP',
+      title: 'Taşındın mı? Hangi firmayla?',
+      body: `${formatDate(p.moveDate)} tarihli ${routeLine(p)} taşıman için ${p.quoteCount} firma teklif vermişti, ama bir teklif seçmedin. Tek dokunuşla söyler misin: platformdaki bir firmayla mı, başka bir firmayla mı taşındın, yoksa henüz taşınmadın mı?`,
+      details: [`Güzergâh: ${routeLine(p)}`, `Taşınma tarihi: ${formatDate(p.moveDate)}`, `Gelen teklif: ${p.quoteCount}`],
+      path: `/hesabim/talepler/${p.requestId}#tasinma-sorusu`,
+      actionLabel: 'Yanıtla',
+    };
+  },
+
   quoteAcceptedForCustomer(p: Route & { requestId: string; companyName: string; priceTry: string }): NotificationContent {
     return {
       type: 'QUOTE_ACCEPTED',

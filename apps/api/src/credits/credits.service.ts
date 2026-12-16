@@ -245,7 +245,8 @@ export class CreditsService {
         creditRefundedAt: null,
         status: { in: [QuoteStatus.PENDING, QuoteStatus.EXPIRED] },
         request: {
-          status: RequestStatus.OPEN,
+          // Süre dolumu işi talebi EXPIRED yapar; henüz yapmadıysa OPEN görünür
+          status: { in: [RequestStatus.OPEN, RequestStatus.EXPIRED] },
           expiresAt: { lt: now, gte: new Date(now.getTime() - EXPIRED_REFUND_WINDOW_DAYS * DAY_MS) },
           booking: { is: null },
         },

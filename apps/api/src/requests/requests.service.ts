@@ -9,7 +9,9 @@ import type { MovingRequest } from '../generated/prisma/client.js';
 import { CreditsService } from '../credits/credits.service.js';
 import { MediaService } from '../media/media.service.js';
 import { DomainEvents } from '../events/domain-events.js';
-import { RequestStatus } from '../generated/prisma/enums.js';
+import { MoveOutcome, QuoteStatus, RequestStatus } from '../generated/prisma/enums.js';
+import { canAnswerMoveOutcome, requestExpiresAt } from './request-rules.js';
+import type { MoveOutcomeDto } from './dto/move-outcome.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateRequestDto } from './dto/create-request.dto.js';
 import type { PaginationDto } from './dto/list-requests.dto.js';
@@ -26,8 +28,6 @@ function assertNoCustomerContact(dto: { notes?: string | null; specialItems?: st
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Teklif toplama süresi: taşınma tarihine kadar, en fazla 30 gün */
-const MAX_OPEN_DAYS = 30;
 
 /** Türkiye saatine göre bugünün tarihi, YYYY-MM-DD */
 const todayInTurkey = (now: Date) =>
@@ -94,7 +94,8 @@ export class RequestsService {
           distanceKm,
           routeMinutes: route?.minutes,
         }),
-        expiresAt: new Date(Math.min(dto.moveDate.getTime(), now.getTime() + MAX_OPEN_DAYS * DAY_MS)),
+        // Teklif toplama taşınma gününün sonuna (esnek tarihte birkaç gün sonrasına) kadar, en fazla 30 gün
+        expiresAt: requestExpiresAt(dto.moveDate, dto.isDateFlexible ?? false, now),
       },
     });
     if (verified) this.events.emit('request.created', { requestId: request.id });
@@ -165,6 +166,10 @@ export class RequestsService {
         distanceKm: distanceKm ?? null,
         ...routeFields(route),
         ...estimateMove({ ...merged, distanceKm, routeMinutes: route?.minutes }),
+        // Tarih ya da esneklik değişince teklif toplama süresi de yeniden hesaplanır
+        ...((dto.moveDate !== undefined || dto.isDateFlexible !== undefined) && {
+          expiresAt: requestExpiresAt(dto.moveDate ?? current.moveDate, dto.isDateFlexible ?? current.isDateFlexible, new Date()),
+        }),
       },
     });
     return toRequestResponse(request, 0);
@@ -182,6 +187,31 @@ export class RequestsService {
     // Teklif veren firmaların kredisi iade edilir (geri çekilmiş teklifler hariç)
     await this.credits.refundCancelledRequests([id]);
     return toRequestResponse(request, _count.quotes);
+  }
+
+  /**
+   * Teklif seçmeden taşınma günü geçen müşterinin "taşındın mı, hangi firmayla?" yanıtı. Yanıt değiştirilebilir.
+   * "Platformdaki bir firmayla" yanıtında firma isteğe bağlıdır; verilirse bu talebe teklif vermiş olmalı.
+   */
+  async answerMoveOutcome(customerId: string, id: string, dto: MoveOutcomeDto) {
+    const request = await this.prisma.movingRequest.findFirst({
+      where: { id, customerId, deletedAt: null },
+      include: { _count: { select: { quotes: { where: { status: { not: QuoteStatus.WITHDRAWN } } } } } },
+    });
+    if (!request) throw new NotFoundException('Talep bulunamadı');
+    if (!canAnswerMoveOutcome(request, request._count.quotes)) {
+      throw new ConflictException('Bu talep için taşınma sorusu yanıtlanamaz');
+    }
+    const companyId = dto.outcome === MoveOutcome.PLATFORM_COMPANY ? (dto.companyId ?? null) : null;
+    if (companyId) {
+      const quoted = await this.prisma.quote.count({ where: { requestId: id, companyId } });
+      if (!quoted) throw new BadRequestException('Seçilen firma bu talebe teklif vermemiş');
+    }
+    const updated = await this.prisma.movingRequest.update({
+      where: { id },
+      data: { moveOutcome: dto.outcome, moveOutcomeCompanyId: companyId, moveOutcomeAt: new Date() },
+    });
+    return toRequestResponse(updated, request._count.quotes);
   }
 
   /** Başkasının talebi de "bulunamadı" döner; talep kimlikleri tahmin edilerek bilgi sızdırılamaz. */
@@ -235,5 +265,7 @@ export function toRequestResponse(request: MovingRequest, quoteCount: number) {
     toCityName: to?.name ?? null,
     toDistrictName: (to && getDistrict(to, request.toDistrict)?.name) ?? null,
     quoteCount,
+    /** "Taşındın mı, hangi firmayla?" kartı gösterilsin mi (yanıtlandıysa da değiştirmek için true) */
+    moveOutcomeOpen: canAnswerMoveOutcome(request, quoteCount),
   };
 }

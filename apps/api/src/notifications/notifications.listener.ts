@@ -7,6 +7,7 @@ import {
   BankTransferStatus,
   BookingActor,
   BookingStatus,
+  QuoteStatus,
   RequestStatus,
   UserRole,
   UserStatus,
@@ -52,6 +53,8 @@ export class NotificationsListener implements OnModuleInit {
 
   onModuleInit() {
     this.events.on('request.created', ({ requestId }) => this.onRequestCreated(requestId));
+    this.events.on('request.quote_reminder_due', ({ requestId }) => this.onQuoteReminderDue(requestId));
+    this.events.on('request.move_outcome_due', ({ requestId }) => this.onMoveOutcomeDue(requestId));
     this.events.on('quote.created', ({ quoteId }) => this.onQuoteCreated(quoteId));
     this.events.on('quote.accepted', ({ quoteId }) => this.onQuoteAccepted(quoteId));
     this.events.on('message.sent', ({ messageId }) => this.onMessageSent(messageId));
@@ -119,6 +122,41 @@ export class NotificationsListener implements OnModuleInit {
         requestId,
         homeTypeLabel: HOME_TYPE_LABELS[request.homeType] ?? request.homeType,
       }),
+    );
+  }
+
+  /** Seçim yapılmamış açık talep: geçerli tekliflerle müşteriye hatırlatma */
+  async onQuoteReminderDue(requestId: string) {
+    const now = new Date();
+    const request = await this.prisma.movingRequest.findUnique({
+      where: { id: requestId },
+      include: { quotes: { where: { status: QuoteStatus.PENDING, validUntil: { gt: now } }, select: { priceTry: true } } },
+    });
+    if (!request || request.status !== RequestStatus.OPEN || request.deletedAt || !request.quotes.length) return;
+    const lowest = request.quotes.reduce((min, q) => (q.priceTry.lessThan(min) ? q.priceTry : min), request.quotes[0]!.priceTry);
+    await this.notifications.notify(
+      request.customerId,
+      templates.quoteReminder({
+        ...route(request),
+        requestId,
+        quoteCount: request.quotes.length,
+        lowestPriceTry: lowest.toString(),
+        closesOn: request.expiresAt,
+      }),
+    );
+  }
+
+  /** Teklif seçilmeden taşınma tarihi geçti: "taşındın mı, hangi firmayla?" */
+  async onMoveOutcomeDue(requestId: string) {
+    const request = await this.prisma.movingRequest.findUnique({
+      where: { id: requestId },
+      include: { _count: { select: { quotes: { where: { status: { not: QuoteStatus.WITHDRAWN } } } } } },
+    });
+    if (!request || request.deletedAt || request.moveOutcome || !request._count.quotes) return;
+    if (request.status !== RequestStatus.OPEN && request.status !== RequestStatus.EXPIRED) return;
+    await this.notifications.notify(
+      request.customerId,
+      templates.moveOutcomeQuestion({ ...route(request), requestId, quoteCount: request._count.quotes }),
     );
   }
 

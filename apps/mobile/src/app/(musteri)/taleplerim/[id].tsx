@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type {
   CustomerBooking,
   CustomerQuote,
+  MoveOutcome,
   MovingRequestDetail,
   Paginated,
   PublicCompany,
@@ -139,6 +140,16 @@ export default function RequestScreen() {
           </AppText>
           <Button title="Şimdi doğrula" onPress={() => router.push('/dogrulama')} />
         </View>
+      ) : null}
+
+      {request.moveOutcomeOpen ? (
+        <MoveOutcomeCard
+          requestId={request.id}
+          outcome={request.moveOutcome ?? null}
+          companyId={request.moveOutcomeCompanyId ?? null}
+          companies={list.map((q) => ({ id: q.company.id, name: q.company.displayName }))}
+          onSaved={refresh}
+        />
       ) : null}
 
       {booking ? (
@@ -673,6 +684,103 @@ function StopInfo({ address, floor, elevator }: { address: string; floor: number
         <Badge icon="layers-outline">{floorLabel(floor)}</Badge>
         <Badge icon={elevator ? 'arrow-up-circle-outline' : 'walk-outline'}>{elevator ? 'Asansörlü' : 'Asansörsüz'}</Badge>
       </Badges>
+    </View>
+  );
+}
+
+const MOVE_OUTCOMES: { value: MoveOutcome; label: string; hint: string }[] = [
+  { value: 'PLATFORM_COMPANY', label: 'Platformdaki bir firmayla', hint: 'Teklif veren firmalardan biriyle' },
+  { value: 'OTHER_COMPANY', label: 'Başka bir firmayla', hint: 'Burada teklif vermeyen bir firmayla' },
+  { value: 'NOT_MOVED', label: 'Henüz taşınmadım', hint: 'Taşınmam ileri bir tarihte' },
+  { value: 'GAVE_UP', label: 'Vazgeçtim', hint: 'Taşınmayacağım' },
+];
+
+/** Sitedeki MoveOutcomeCard: teklif seçmeden taşınma günü geçince "taşındın mı, hangi firmayla?" (tek dokunuş) */
+function MoveOutcomeCard({
+  requestId,
+  outcome,
+  companyId,
+  companies,
+  onSaved,
+}: {
+  requestId: string;
+  outcome: MoveOutcome | null;
+  companyId: string | null;
+  companies: { id: string; name: string }[];
+  onSaved: () => Promise<unknown>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const asking = editing || outcome === null;
+  const companyName = companies.find((c) => c.id === companyId)?.name;
+
+  async function save(value: MoveOutcome, company?: string) {
+    setSaving(company ?? value);
+    setError(null);
+    try {
+      await api.request(`/requests/${encodeURIComponent(requestId)}/move-outcome`, {
+        method: 'POST',
+        body: { outcome: value, ...(company ? { companyId: company } : {}) },
+      });
+      setEditing(false);
+      await onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Yanıtın kaydedilemedi, tekrar dene.');
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  return (
+    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: colors.accent100, backgroundColor: colors.accent50, padding: 16, gap: 12 }}>
+      <AppText weight="bold" accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24 }}>
+        Taşındın mı? Hangi firmayla?
+      </AppText>
+      {asking ? (
+        <>
+          <AppText style={{ color: colors.zinc600 }}>
+            Taşınma tarihin geçti ve bir teklif seçmedin. Tek dokunuşla söylersen hizmetimizi senin için iyileştiririz.
+          </AppText>
+          {MOVE_OUTCOMES.map((o) => (
+            <Button
+              key={o.value}
+              title={o.label}
+              kind={outcome === o.value ? 'primary' : 'secondary'}
+              loading={saving === o.value}
+              disabled={saving !== null}
+              accessibilityHint={o.hint}
+              onPress={() => void save(o.value)}
+            />
+          ))}
+        </>
+      ) : (
+        <>
+          <AppText>
+            {`Yanıtın: ${MOVE_OUTCOMES.find((o) => o.value === outcome)?.label ?? ''}${companyName ? ` (${companyName})` : ''}. Teşekkürler!`}
+          </AppText>
+          {outcome === 'PLATFORM_COMPANY' && !companyId && companies.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <AppText weight="semibold">Hangi firmayla taşındın? (isteğe bağlı)</AppText>
+              {companies.map((c) => (
+                <Button
+                  key={c.id}
+                  title={c.name}
+                  kind="secondary"
+                  loading={saving === c.id}
+                  disabled={saving !== null}
+                  onPress={() => void save('PLATFORM_COMPANY', c.id)}
+                />
+              ))}
+            </View>
+          ) : null}
+          {outcome === 'NOT_MOVED' ? (
+            <Button title="Yeni tarih için talep oluştur" kind="accent" icon="add-circle-outline" onPress={() => router.push('/teklif-al')} />
+          ) : null}
+          <Button title="Yanıtı değiştir" kind="secondary" onPress={() => setEditing(true)} />
+        </>
+      )}
+      {error ? <Notice>{error}</Notice> : null}
     </View>
   );
 }
