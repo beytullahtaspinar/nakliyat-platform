@@ -66,7 +66,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
           current={activity.value}
           options={ACTIVITY_FILTERS.map((f) => ({ value: f.value, label: f.label, href: href(filter.value, 1, f.value) }))}
         />
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-slate-600">
           Son görülme: firma yetkilisinin siteye ya da firma uygulamasına girişi veya açık oturumla kullanımı (saatte bir
           güncellenir). Yönetici görüntülemesi sayılmaz.
         </p>

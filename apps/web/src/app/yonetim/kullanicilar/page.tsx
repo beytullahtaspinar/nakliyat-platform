@@ -93,7 +93,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/yonet
           current={activity.value}
           options={ACTIVITY_FILTERS.map((f) => ({ value: f.value, label: f.label, href: href(filter.value, 1, f.value) }))}
         />
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-slate-600">
           Son görülme: siteye ya da uygulamaya giriş veya açık oturumla kullanım (saatte bir güncellenir). Yönetici
           görüntülemesi sayılmaz. Süzgeç seçiliyken en son görülen üstte.
         </p>
