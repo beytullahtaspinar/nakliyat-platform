@@ -180,6 +180,8 @@ model Company {
   media         CompanyMedia[]
   vehicles      Vehicle[]
   quotes        Quote[]
+  /// Teklif seçilmeyen talepte müşterinin "bu firmayla taşındım" dediği talepler
+  moveOutcomeRequests MovingRequest[] @relation("MoveOutcomeCompany")
   bookings      Booking[]
   reviews       Review[]
   nameChanges   CompanyNameChange[]
@@ -373,6 +375,18 @@ enum RequestStatus {
   EXPIRED
 }
 
+/// Teklif seçilmeden kapanan talepte müşterinin "taşındın mı?" yanıtı
+enum MoveOutcome {
+  /// Teklif veren platform firmalarından biriyle (platform dışında) anlaştı
+  PLATFORM_COMPANY
+  /// Platformda olmayan başka bir firmayla taşındı
+  OTHER_COMPANY
+  /// Henüz taşınmadı
+  NOT_MOVED
+  /// Taşınmaktan vazgeçti
+  GAVE_UP
+}
+
 model MovingRequest {
   id         String        @id @default(cuid())
   customerId String
@@ -416,7 +430,18 @@ model MovingRequest {
   routeKm           Int?
   routeMinutes      Int?
 
+  /// Teklif toplama ve kabulün kapandığı an: taşınma gününün sonu (esnek tarihte +FLEXIBLE_DATE_DAYS gün), en fazla 30 gün.
+  /// Geçince ve teklif seçilmediyse talep EXPIRED olur (bkz. requests/request-rules.ts)
   expiresAt   DateTime
+  /// Teklif gelip seçim yapılmayan müşteriye "teklifleri değerlendirdin mi?" hatırlatmasının gittiği an (bir kez)
+  quoteReminderSentAt DateTime?
+  /// Taşınma tarihi (esneklik dahil) geçince "taşındın mı, hangi firmayla?" sorusunun gittiği an (bir kez)
+  moveOutcomeAskedAt  DateTime?
+  /// Müşterinin yanıtı; teklif seçilmeden kapanan talepte platform dışı anlaşmayı ölçmek için
+  moveOutcome         MoveOutcome?
+  /// "Platformdaki bir firmayla" dediyse isteğe bağlı olarak seçtiği, teklif vermiş firma
+  moveOutcomeCompanyId String?
+  moveOutcomeAt       DateTime?
   /// Talebin firmalara açıldığı an (taslak talep doğrulama bitince yayına girer). Yanıt süresi buradan ölçülür.
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -428,8 +453,11 @@ model MovingRequest {
   quotes   Quote[]
   booking  Booking?
   credits  CreditTransaction[]
+  moveOutcomeCompany Company? @relation("MoveOutcomeCompany", fields: [moveOutcomeCompanyId], references: [id], onDelete: SetNull)
 
   @@index([status, fromCityCode])
+  @@index([status, expiresAt])
+  @@index([moveOutcomeAt])
   @@index([status, toCityCode])
   @@index([customerId])
 }

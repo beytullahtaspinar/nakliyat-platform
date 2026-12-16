@@ -12,6 +12,10 @@ import { ErrorReporterService } from '../observability/error-reporter.service.js
 export interface DomainEventMap {
   /** Müşteri yeni bir taşıma talebi oluşturdu */
   'request.created': { requestId: string };
+  /** Teklif gelmiş açık talepte müşteri bir gündür seçim yapmadı; "teklifleri değerlendirdin mi?" hatırlatması zamanı */
+  'request.quote_reminder_due': { requestId: string };
+  /** Teklif seçilmeyen talebin taşınma tarihi (esneklik dahil) geçti; müşteriye "taşındın mı, hangi firmayla?" sorusu zamanı */
+  'request.move_outcome_due': { requestId: string };
   /** Firma bir talebe teklif verdi */
   'quote.created': { quoteId: string };
   /** Müşteri teklifi kabul etti, iş oluştu */
