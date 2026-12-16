@@ -204,11 +204,11 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
               <dd className="text-xs text-slate-600">yanıt verenlerin · taşınanların {formatPercent(mo.offPlatformOfMovedRate)}</dd>
             </div>
             <div>
-              <dt className="text-sm text-slate-600">Sorulan / yanıtlayan</dt>
-              <dd className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums">
-                {formatNumber(mo.asked)} / {formatNumber(mo.answered)}
+              <dt className="text-sm text-slate-600">Yanıt</dt>
+              <dd className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums">{formatNumber(mo.answered)}</dd>
+              <dd className="text-xs text-slate-600">
+                {formatNumber(mo.asked)} soru gönderildi · yanıt oranı {formatPercent(mo.responseRate)}
               </dd>
-              <dd className="text-xs text-slate-600">yanıt oranı {formatPercent(mo.responseRate)}</dd>
             </div>
           </dl>
         </div>

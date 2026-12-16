@@ -153,5 +153,6 @@ export async function answerMoveOutcome(requestId: string, outcome: MoveOutcome,
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Yanıtın kaydedilemedi, lütfen tekrar deneyin." };
   }
-  redirect(`/hesabim/talepler/${encodeURIComponent(requestId)}#tasinma-sorusu`);
+  // Kart yanıtı kendisi gösterir; sayfa yönlendirilmez (kaydırma yeri kaybolmasın)
+  return {};
 }

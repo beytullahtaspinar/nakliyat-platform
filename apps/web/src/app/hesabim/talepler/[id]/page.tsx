@@ -315,6 +315,7 @@ function QuoteCard({
     quote.includesInsurance && "Taşıma sigortası",
   ].filter(Boolean) as string[];
 
+  // Kapanan teklif soluk zeminle ayrılır; saydamlık yazı kontrastını düşürürdü (erişilebilirlik)
   return (
     <li
       className={`rounded-xl border p-5 ${
@@ -323,7 +324,7 @@ function QuoteCard({
           : isCheapest
             ? "border-brand-300 ring-1 ring-brand-300"
             : "border-slate-200"
-      } ${note && quote.status !== "ACCEPTED" ? "opacity-60" : ""}`}
+      } ${note && quote.status !== "ACCEPTED" ? "bg-slate-50" : ""}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <CompanyLine company={quote.company} />

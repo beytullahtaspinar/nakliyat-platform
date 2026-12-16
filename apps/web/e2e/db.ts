@@ -113,3 +113,18 @@ export function ageVerificationCodes(phone: string) {
     { PHONE: phone },
   );
 }
+
+/**
+ * Teklif seçilmemiş talebin taşınma gününü `days` gün öncesine çeker ve süre dolumu işinin yapacağını yapar:
+ * talep ve bekleyen teklifler "Süresi doldu" olur ("taşındın mı?" sorusu için).
+ */
+export function requestExpiredDaysAgo(requestId: string, days: number) {
+  runWithPrisma(
+    `const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+     const day = new Date(Date.parse(today) - Number(process.env.DAYS) * 86400000);
+     const id = process.env.REQUEST_ID;
+     await prisma.movingRequest.update({ where: { id }, data: { moveDate: day, expiresAt: new Date(Date.now() - 60000), status: 'EXPIRED' } });
+     await prisma.quote.updateMany({ where: { requestId: id, status: 'PENDING' }, data: { status: 'EXPIRED', validUntil: new Date(Date.now() - 60000) } });`,
+    { REQUEST_ID: requestId, DAYS: String(days) },
+  );
+}

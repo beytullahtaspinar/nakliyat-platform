@@ -150,8 +150,10 @@ export class AdminStatsController {
    */
   private async moveOutcomes(from: Date, to: Date) {
     const answeredIn = { moveOutcomeAt: { gte: from, lt: to }, deletedAt: null };
-    const [asked, rows, named] = await Promise.all([
-      this.prisma.movingRequest.count({ where: { moveOutcomeAskedAt: { gte: from, lt: to } } }),
+    const askedIn = { moveOutcomeAskedAt: { gte: from, lt: to } };
+    const [asked, askedAnswered, rows, named] = await Promise.all([
+      this.prisma.movingRequest.count({ where: askedIn }),
+      this.prisma.movingRequest.count({ where: { ...askedIn, moveOutcome: { not: null } } }),
       this.prisma.movingRequest.groupBy({ by: ['moveOutcome'], where: answeredIn, orderBy: { moveOutcome: 'asc' }, _count: { _all: true } }),
       this.prisma.movingRequest.groupBy({
         by: ['moveOutcomeCompanyId'],
@@ -181,7 +183,8 @@ export class AdminStatsController {
       offPlatformRate: ratio(by(MoveOutcome.PLATFORM_COMPANY), answered),
       /** Taşınanlar (iki firma yanıtı) içinde platform firmasıyla dışarıda anlaşanların oranı */
       offPlatformOfMovedRate: ratio(by(MoveOutcome.PLATFORM_COMPANY), moved),
-      responseRate: ratio(answered, asked),
+      /** Dönemde soru gidenlerden bugüne kadar yanıtlayanlar (müşteri soru gelmeden de yanıtlayabilir) */
+      responseRate: ratio(askedAnswered, asked),
       topCompanies: named.map((n) => ({
         id: n.moveOutcomeCompanyId!,
         name: names.get(n.moveOutcomeCompanyId!) ?? 'Silinmiş firma',

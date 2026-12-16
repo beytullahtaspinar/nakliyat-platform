@@ -25,8 +25,10 @@ const OPTIONS: { value: MoveOutcome; hint: string }[] = [
  * Teklif seçmeden taşınma günü geçen müşteriye "taşındın mı, hangi firmayla?" sorusu: tek dokunuşla yanıt.
  * "Platformdaki bir firmayla" yanıtından sonra firma isteğe bağlı sorulur. Yanıt değiştirilebilir.
  */
-export function MoveOutcomeCard({ requestId, outcome, companyId, companies }: Props) {
-  const [editing, setEditing] = useState(outcome === null);
+export function MoveOutcomeCard({ requestId, outcome: savedOutcome, companyId: savedCompanyId, companies }: Props) {
+  const [answer, setAnswer] = useState({ outcome: savedOutcome, companyId: savedCompanyId });
+  const { outcome, companyId } = answer;
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const [choosing, setChoosing] = useState<string | null>(null);
@@ -36,8 +38,11 @@ export function MoveOutcomeCard({ requestId, outcome, companyId, companies }: Pr
     setChoosing(company ?? value);
     startTransition(async () => {
       const result = await answerMoveOutcome(requestId, value, company);
-      // Başarılı olunca sayfa yenilenir; buraya yalnız hata döner
-      if (result?.error) setError(result.error);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setAnswer({ outcome: value, companyId: company ?? null });
       setEditing(false);
     });
   };
