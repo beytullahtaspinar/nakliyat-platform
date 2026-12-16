@@ -13,6 +13,8 @@ const VARIANTS = {
     slug: 'evdenevenakliyat-firma',
     scheme: 'evdenevenakliyat-firma',
     id: 'app.evdenevenakliyat.firma',
+    /** App Store kimliği: apps/web/src/lib/mobile-apps.ts ile aynı olmalı (güncelleme uyarısı mağazaya buradan gider) */
+    iosAppId: '6821928977',
     background: '#ff8a00',
     /** expo.dev'deki projenin kimliği (gizli değildir) */
     easProjectId: '084d903b-b052-4101-8a94-e6153827d0b7' as string | undefined,
@@ -26,6 +28,7 @@ const VARIANTS = {
     slug: 'evdenevenakliyat',
     scheme: 'evdenevenakliyat',
     id: 'app.evdenevenakliyat.musteri',
+    iosAppId: '6821929870',
     background: '#1b2f6e',
     easProjectId: '724e123c-2655-4a5a-8541-e3dae4cac277' as string | undefined,
     imagePicker: {
@@ -93,5 +96,5 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
   ],
   experiments: { typedRoutes: true },
-  extra: { variant, ...(v.easProjectId && { eas: { projectId: v.easProjectId } }) },
+  extra: { variant, store: { android: v.id, ios: v.iosAppId }, ...(v.easProjectId && { eas: { projectId: v.easProjectId } }) },
 });

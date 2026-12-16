@@ -545,3 +545,30 @@ export async function adjustCredits(companyId: string, _prev: AdminActionState, 
   revalidatePath("/yonetim/krediler");
   return { notice: `${amount > 0 ? "Eklendi" : "Düşüldü"}. Yeni bakiye: ${balance.toLocaleString("tr-TR")} kredi.` };
 }
+
+/** Mobil sürüm uyarısı (API: app-versions). Sürüm 1, 1.2 ya da 1.2.3 */
+const APP_VERSION_PATTERN = /^\d{1,3}(\.\d{1,3}){0,2}$/;
+
+export async function updateAppVersions(app: "musteri" | "firma", _prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const platforms = { ios: "iOS", android: "Android" } as const;
+  const body: Record<string, unknown> = { notes: String(formData.get("notes") ?? "").trim() };
+  for (const [platform, label] of Object.entries(platforms)) {
+    const latestVersion = String(formData.get(`${platform}.latestVersion`) ?? "").trim();
+    const minVersion = String(formData.get(`${platform}.minVersion`) ?? "").trim();
+    for (const v of [latestVersion, minVersion]) {
+      if (v && !APP_VERSION_PATTERN.test(v)) return { error: `${label}: sürüm 1.2.0 biçiminde olmalı.` };
+    }
+    body[platform] = {
+      enabled: formData.get(`${platform}.enabled`) === "on",
+      latestVersion: latestVersion || null,
+      minVersion: minVersion || null,
+    };
+  }
+  try {
+    await apiFetch(`/admin/app-versions/${app}`, { method: "PATCH", token: await adminToken(), body });
+  } catch (err) {
+    return failure(err, "Sürüm ayarları kaydedilemedi.");
+  }
+  revalidatePath("/yonetim/mobil-surum");
+  return { notice: "Kaydedildi. Uygulamalar bir sonraki açılışta yeni ayara göre davranır." };
+}

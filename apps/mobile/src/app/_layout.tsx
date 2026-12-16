@@ -12,6 +12,7 @@ import { View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { DialogProvider } from '@/components/dialog';
+import { UpdateGate } from '@/components/update-prompt';
 import { AppText, Button } from '@/components/ui';
 import { SessionProvider, useSession } from '@/lib/session';
 import { variant } from '@/lib/variant';
@@ -29,7 +30,14 @@ export default function RootLayout() {
       <KeyboardProvider>
         <StatusBar style="dark" />
         <DialogProvider>
-          <SessionProvider>{ready ? <RootStack /> : null}</SessionProvider>
+          <SessionProvider>
+            {/* Yeni sürüm uyarısı; zorunlu güncellemede uygulamanın yerine güncelleme ekranı */}
+            {ready ? (
+              <UpdateGate>
+                <RootStack />
+              </UpdateGate>
+            ) : null}
+          </SessionProvider>
         </DialogProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

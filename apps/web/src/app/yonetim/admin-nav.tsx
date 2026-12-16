@@ -1,7 +1,7 @@
 "use client";
 
 import { SideNav } from "@/components/panel/side-nav";
-import { BuildingIcon, CalculatorIcon, ChartIcon, ClipboardIcon, DocumentIcon, FlagIcon, GridIcon, MapPinIcon, PlateIcon, ScaleIcon, SearchIcon, ShieldCheckIcon, SlidersIcon, StarIcon, TagIcon, UsersIcon, WalletIcon } from "@/components/ui/icons";
+import { BuildingIcon, CalculatorIcon, ChartIcon, ClipboardIcon, DocumentIcon, FlagIcon, GridIcon, MapPinIcon, PlateIcon, ScaleIcon, SearchIcon, ShieldCheckIcon, SlidersIcon, SmartphoneIcon, StarIcon, TagIcon, UsersIcon, WalletIcon } from "@/components/ui/icons";
 
 export function AdminNav({
   pendingCompanies,
@@ -105,6 +105,10 @@ export function AdminNav({
             { href: "/yonetim/sayfalar", label: "Bölge sayfaları", icon: MapPinIcon },
             { href: "/yonetim/arama-motorlari", label: "Arama motorları", icon: SearchIcon },
           ],
+        },
+        {
+          title: "Uygulama",
+          items: [{ href: "/yonetim/mobil-surum", label: "Mobil uygulama sürümü", icon: SmartphoneIcon }],
         },
       ]}
     />
