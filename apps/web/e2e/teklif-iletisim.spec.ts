@@ -91,7 +91,7 @@ test("teklif verilince müşteri ve firma birbirinin telefonunu görür, adres g
 
   // Firma: talep ayrıntısında müşteri adı, telefonu ve Ara düğmesi; açık adres yok
   await page.reload();
-  const contact = page.locator("#teklif");
+  const contact = page.locator("#musteri-iletisim");
   await expect(contact.getByText("Ayşe Taşınan")).toBeVisible();
   await expect(contact.getByRole("link", { name: spaced(customerPhone) })).toHaveAttribute("href", `tel:+90${customerPhone.slice(1)}`);
   await expect(contact.getByRole("link", { name: "Ayşe Taşınan adlı kişiyi ara" })).toBeVisible();

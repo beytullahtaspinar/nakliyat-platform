@@ -122,6 +122,17 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
           </div>
         }
       />
+      {request.customerContact && quote && (
+        <QuoteContact
+          id="musteri-iletisim"
+          quoteId={quote.id}
+          label="Müşteri"
+          name={request.customerContact.fullName}
+          phone={request.customerContact.phone}
+          hint={quote.status === "ACCEPTED" ? undefined : "Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır."}
+          className="mb-6"
+        />
+      )}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-6">
           <dl className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
@@ -163,7 +174,7 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
             title="Çıkış ve varış"
             description={
               request.customerContact
-                ? "Müşterinin adı ve telefonu teklif bölümünde. Açık adres teklifini kabul ettiğinde İşlerim sayfasında açılır."
+                ? "Müşterinin adı ve telefonu sayfanın üstünde. Açık adres teklifini kabul ettiğinde İşlerim sayfasında açılır."
                 : "Teklif verdiğinde müşterinin adı ve telefonu açılır; açık adres teklifini kabul ettiğinde İşlerim sayfasında açılır."
             }
           >
@@ -253,16 +264,6 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
               ) : undefined
             }
           >
-            {request.customerContact && quote && (
-              <QuoteContact
-                quoteId={quote.id}
-                label="Müşteri"
-                name={request.customerContact.fullName}
-                phone={request.customerContact.phone}
-                hint={quote?.status === "ACCEPTED" ? undefined : "Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır."}
-                className="mb-4"
-              />
-            )}
             {quote && quote.status !== "PENDING" ? (
               <p className="text-sm text-slate-600">
                 {formatMoney(quote.priceTry)} · {VEHICLE_LABELS[quote.vehicleType]} · {quote.crewSize} kişi
