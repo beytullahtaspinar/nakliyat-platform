@@ -116,7 +116,7 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
                 href="#teklif"
                 className="rounded-lg bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800 xl:hidden"
               >
-                {quote ? "Teklifine git ↓" : "Teklif ver ↓"}
+                {quote ? "Teklifine git ↓" : "Hızlı teklif ver ↓"}
               </a>
             )}
           </div>

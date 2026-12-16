@@ -33,6 +33,18 @@ export const VEHICLE_LABELS: Record<string, string> = {
   TIR: "Tır",
 };
 
+/**
+ * Eşya hacmine göre önerilen araç. Teklif formunda araç sorulmaz (Beytullah, 2026-12-16): yeni teklifte bu
+ * değer gönderilir. Mobildeki karşılığı apps/mobile/src/components/quote-form.tsx suggestedVehicle.
+ */
+export function suggestedVehicle(volumeM3: number | null): string {
+  if (volumeM3 === null) return "KAMYONET";
+  if (volumeM3 <= 12) return "PANELVAN";
+  if (volumeM3 <= 30) return "KAMYONET";
+  if (volumeM3 <= 70) return "KAMYON";
+  return "TIR";
+}
+
 export const REQUEST_STATUS: Record<RequestStatus, { label: string; className: string }> = {
   DRAFT: { label: "Doğrulama bekliyor", className: "bg-amber-50 text-amber-900" },
   OPEN: { label: "Teklif bekliyor", className: "bg-blue-50 text-blue-800" },

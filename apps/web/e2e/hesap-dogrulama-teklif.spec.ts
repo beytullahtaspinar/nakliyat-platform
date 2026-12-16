@@ -108,7 +108,6 @@ test("onaysız firma doğrulama kartı görür; yönetim onaylayınca kod girmed
   await expect(page.getByTestId("quote-verify-hint")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Doğrula ve teklif ver" })).toHaveCount(0);
   await page.getByLabel("Toplam fiyat (TL, KDV dahil)").fill("17500");
-  await page.getByLabel("Araç").selectOption("KAMYON");
   await page.getByRole("button", { name: /^Teklifi gönder/ }).click();
   await expect(page.getByText("Teklifin müşteriye gönderildi.")).toBeVisible();
   await expectAccessible(page);
