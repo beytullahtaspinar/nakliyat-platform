@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { getAdminContext } from "@/lib/admin";
 import { ApiError, apiFetch, type AdminUserDetail, type RoleChangeCheck } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { PageHeader, ROLE_LABELS, VerificationBadge } from "../../admin-bits";
+import { LastSeen, PageHeader, ROLE_LABELS, VerificationBadge } from "../../admin-bits";
 import { ImpersonateCustomerButton } from "./impersonate-button";
 import { OnboardingCard } from "./onboarding-card";
 import { RoleChangeCard } from "./role-change-card";
@@ -68,6 +68,10 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
           <>
             {ROLE_LABELS[u.role]} · kayıt {formatDate(u.createdAt)}
             {u.role === "CUSTOMER" ? ` · ${u.requestCount} talep` : ""}
+            <span className="mt-2 flex items-center gap-2">
+              <span>Son görülme:</span>
+              <LastSeen at={u.lastSeenAt} />
+            </span>
           </>
         }
         actions={u.role === "CUSTOMER" && u.status === "ACTIVE" && <ImpersonateCustomerButton userId={u.id} />}

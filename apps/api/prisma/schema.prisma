@@ -43,6 +43,8 @@ model User {
   onboardingReminderStep Int       @default(0)
   /// Son hatırlatmanın zamanı (otomatik ya da yöneticinin gönderdiği)
   onboardingRemindedAt   DateTime?
+  /// Son görülme: giriş, oturum yenileme ya da oturumlu istek (saatte en fazla bir kez yazılır). Yönetici görüntülemesi saymaz.
+  lastSeenAt         DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
   deletedAt          DateTime?
@@ -62,6 +64,8 @@ model User {
   creditTransactions      CreditTransaction[]
   reviewedTransfers       BankTransfer[]
   cardPayments            CardPayment[]
+
+  @@index([lastSeenAt])
 }
 
 model RefreshToken {

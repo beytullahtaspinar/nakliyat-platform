@@ -271,6 +271,11 @@ export class AuthService {
       },
       select: { id: true },
     });
+    // Giriş ve oturum yenileme son görülmeyi günceller (yönetici görüntülemesi buradan geçmez).
+    // Ayrı ve hatası yutulan yazma: aynı anda gelen yenilemelerde ya da kayıtta kilit çakışması oturumu düşürmesin.
+    await this.prisma.user
+      .updateMany({ where: { id: user.id }, data: { lastSeenAt: new Date() } })
+      .catch(() => undefined);
     return { tokens: { accessToken: await this.jwt.signAsync(payload), refreshToken }, id };
   }
 

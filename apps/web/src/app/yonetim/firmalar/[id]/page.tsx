@@ -16,7 +16,7 @@ import {
   formatDay,
 } from "@/lib/company-documents";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
-import { PageHeader, VERIFICATION, VerificationBadge } from "../../admin-bits";
+import { LastSeen, PageHeader, VERIFICATION, VerificationBadge } from "../../admin-bits";
 import { NameChangeReview } from "../../name-change-review";
 import { CompanyDecision } from "./company-decision";
 import { CreditAdjust } from "./credit-adjust";
@@ -318,6 +318,12 @@ export default async function AdminCompanyPage({ params, searchParams }: PagePro
               </div>
               {c.owner.email && <Row label="E-posta" value={c.owner.email} />}
               <Row label="Hesap açılışı" value={formatDate(c.owner.createdAt)} />
+              <div>
+                <dt className="text-zinc-500">Son görülme</dt>
+                <dd className="mt-0.5">
+                  <LastSeen at={c.owner.lastSeenAt} />
+                </dd>
+              </div>
             </dl>
             <p className="mt-3 text-sm text-zinc-600">
               {c.quoteCount} teklif · {c.bookingCount} iş

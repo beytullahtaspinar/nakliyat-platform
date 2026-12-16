@@ -43,3 +43,25 @@ export function formatPhone(phone: string): string {
 
 export const place = (city: string | null, district: string | null) =>
   [city, district].filter(Boolean).join(", ");
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const istanbulDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" });
+const timeFormat = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
+
+/**
+ * Yönetimdeki "Son görülme": hiç görülmemiş, son 7 gün (aktif), 8-30 gün, 30 günden uzun (pasif).
+ * text: "Bugün 14:20", "Dün 09:05", "5 gün önce" ya da tarih. Saat Türkiye saatiyle.
+ */
+export function lastSeen(iso: string | null, now = new Date()) {
+  if (!iso) return { level: "never" as const, text: "Hiç görülmedi", label: "Hiç girmedi" };
+  const seen = new Date(iso);
+  const days = Math.round(
+    (Date.parse(istanbulDay.format(now)) - Date.parse(istanbulDay.format(seen))) / DAY_MS,
+  );
+  const ageMs = now.getTime() - seen.getTime();
+  const text =
+    days <= 0 ? `Bugün ${timeFormat.format(seen)}` : days === 1 ? `Dün ${timeFormat.format(seen)}` : days <= 30 ? `${days} gün önce` : formatDate(iso);
+  if (ageMs <= 7 * DAY_MS) return { level: "active" as const, text, label: "Aktif" };
+  if (ageMs <= 30 * DAY_MS) return { level: "recent" as const, text, label: "Az aktif" };
+  return { level: "passive" as const, text, label: "Pasif" };
+}

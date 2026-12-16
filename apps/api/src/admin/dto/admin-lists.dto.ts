@@ -1,3 +1,4 @@
+import { ACTIVITY_FILTERS, type ActivityFilter } from '../../common/last-seen.js';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
@@ -48,6 +49,11 @@ export class AdminListUsersDto extends PaginationDto {
   @IsOptional()
   @IsIn(['missing'])
   profile?: 'missing';
+
+  @ApiPropertyOptional({ enum: ACTIVITY_FILTERS, description: 'active7/active30: son 7/30 günde görülen; passive: 30 günden uzun süredir ya da hiç görülmeyen' })
+  @IsOptional()
+  @IsIn(ACTIVITY_FILTERS)
+  activity?: ActivityFilter;
 }
 
 export class AdminUpdateUserDto {

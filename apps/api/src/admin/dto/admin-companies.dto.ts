@@ -1,6 +1,7 @@
+import { ACTIVITY_FILTERS, type ActivityFilter } from '../../common/last-seen.js';
 import { ApiProperty, ApiPropertyOptional, IntersectionType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Length, MaxLength, IsIn } from 'class-validator';
 import { VerificationStatus } from '../../generated/prisma/enums.js';
 import { CreateCompanyProfileDto } from '../../companies/dto/company-profile.dto.js';
 import { PaginationDto } from '../../requests/dto/list-requests.dto.js';
@@ -18,6 +19,11 @@ export class ListCompaniesDto extends PaginationDto {
   @IsString()
   @MaxLength(100)
   q?: string;
+
+  @ApiPropertyOptional({ enum: ACTIVITY_FILTERS, description: 'Firma yetkilisinin son görülmesine göre: active7/active30/passive' })
+  @IsOptional()
+  @IsIn(ACTIVITY_FILTERS)
+  activity?: ActivityFilter;
 }
 
 export class RejectCompanyDto {
