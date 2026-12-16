@@ -10,7 +10,7 @@ import { codeSentence } from "@/components/verification/verify-banner";
 import { VerifyDialog } from "@/components/verification/verify-dialog";
 import type { CompanyRequestView, ContactVerification, OwnQuote } from "@/lib/api";
 import { formatCredits, type RequestCredit } from "@/lib/credits";
-import { VEHICLE_LABELS } from "@/lib/request-options";
+import { suggestedVehicle } from "@/lib/request-options";
 
 type Props = {
   request: CompanyRequestView;
@@ -88,6 +88,8 @@ export function QuoteForm({ request, quote, credit, minDate, maxDate, verificati
           </p>
         )}
         {quote && <input type="hidden" name="quoteId" value={quote.id} />}
+      <input type="hidden" name="vehicleType" value={quote?.vehicleType ?? suggestedVehicle(request.estimatedVolumeM3)} />
+      <input type="hidden" name="crewSize" value={quote?.crewSize ?? Math.min(20, Math.max(1, request.estimatedCrew ?? 2))} />
         <div className="grid grid-cols-2 gap-4">
           <Field label="Toplam fiyat (TL, KDV dahil)" className="col-span-2">
             <Input
@@ -100,21 +102,6 @@ export function QuoteForm({ request, quote, credit, minDate, maxDate, verificati
               defaultValue={quote ? Math.round(Number(quote.priceTry)) : undefined}
               required
             />
-          </Field>
-          <Field label="Araç">
-            <select name="vehicleType" required defaultValue={quote?.vehicleType ?? ""} className={inputClass}>
-              <option value="" disabled>
-                Seçin
-              </option>
-              {Object.entries(VEHICLE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Ekip (kişi)">
-            <Input name="crewSize" type="number" min={1} max={20} defaultValue={quote?.crewSize ?? request.estimatedCrew ?? 2} required />
           </Field>
           <Field label="Geçerlilik (isteğe bağlı)" hint="Boş bırakırsan talep kapanana kadar geçerli." className="col-span-2">
             <Input
