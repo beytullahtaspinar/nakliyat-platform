@@ -359,6 +359,7 @@ function QuoteCard({
 
       {quote.company.contactName && quote.company.contactPhone && quote.status === "PENDING" && (
         <QuoteContact
+          quoteId={quote.id}
           label="Firma yetkilisi"
           name={quote.company.contactName}
           phone={quote.company.contactPhone}

@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { CompanyQuote, Paginated } from '@nakliyat/api-client';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { callFromQuote } from '@/components/booking-bits';
 import { EmptyState, LoadState, PanelScreen } from '@/components/panel';
 import { AppText, Badge, Segmented } from '@/components/ui';
 import { formatPhone } from '@/lib/bookings';
@@ -77,18 +77,18 @@ function QuoteCard({ quote: q }: { quote: CompanyQuote }) {
         Taşınma {formatDate(q.request.moveDate)} · {VEHICLE_LABELS[q.vehicleType]} · {q.crewSize} kişi
       </AppText>
       <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>Teklif tarihi {formatDate(q.createdAt)}</AppText>
-      {q.customerContact ? <CallCustomer {...q.customerContact} /> : null}
+      {q.customerContact ? <CallCustomer quoteId={q.id} {...q.customerContact} /> : null}
     </Pressable>
   );
 }
 
 /** Bekleyen ve kabul edilen teklifte müşteri tek dokunuşla aranır (teklifle açılan iletişim) */
-function CallCustomer({ fullName, phone }: { fullName: string; phone: string }) {
+function CallCustomer({ quoteId, fullName, phone }: { quoteId: string; fullName: string; phone: string }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${fullName} ara, ${formatPhone(phone)}`}
-      onPress={() => void Linking.openURL(`tel:${phone}`)}
+      onPress={() => callFromQuote(quoteId, phone)}
       style={({ pressed }) => ({
         marginTop: 4,
         flexDirection: 'row',

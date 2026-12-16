@@ -113,4 +113,24 @@ test("teklif verilince müşteri ve firma birbirinin telefonunu görür, adres g
   await expect(card.getByRole("link", { name: "Kemal Yetkili adlı kişiyi ara" })).toBeVisible();
   if (SHOTS) await page.locator("#teklifler").screenshot({ path: path.join(SHOTS, `musteri-teklif-${testInfo.project.name}.png`) });
   await expectAccessible(page);
+
+  // "Ara" basışı istatistiğe yazılır (tel: bağlantısı tarayıcıda açılmaz, kayıt yine gider)
+  const recorded = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes(`/hesabim/talepler/${requestId}`));
+  await card.getByRole("link", { name: "Kemal Yetkili adlı kişiyi ara" }).click();
+  await recorded;
+  await expect
+    .poll(async () => {
+      const res = await request.get(`${API}/admin/stats?days=7`, { headers: adminHeaders });
+      return (await res.json()).calls.current.byCustomer;
+    })
+    .toBeGreaterThan(0);
+
+  // tel: bağlantısına basılan sekme yarım kalmış gezinmede kalabilir; yönetim yeni sekmede açılır
+  const adminPage = await page.context().newPage();
+  await login(adminPage, adminPhone);
+  await adminPage.goto("/yonetim/istatistikler?donem=7");
+  const calls = adminPage.locator("section").filter({ has: adminPage.getByRole("heading", { name: "Telefonla arama" }) });
+  await expect(calls.getByText("Müşteri firmayı aradı")).toBeVisible();
+  if (SHOTS) await calls.screenshot({ path: path.join(SHOTS, `yonetim-aramalar-${testInfo.project.name}.png`) });
+  await expectAccessible(adminPage);
 });

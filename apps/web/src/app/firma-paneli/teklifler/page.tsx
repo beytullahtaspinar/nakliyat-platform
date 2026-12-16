@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CallLink } from "@/components/call-link";
 import { DataTable, EmptyRow, FilterTabs, PageHeader, Pager, query, td, th } from "@/components/panel/panel-bits";
 import { apiFetch, type CompanyQuote, type OwnQuote, type Paginated } from "@/lib/api";
 import { getCompanyContext } from "@/lib/company";
@@ -87,9 +88,9 @@ export default async function CompanyQuotesPage({ searchParams }: PageProps<"/fi
                 {q.customerContact ? (
                   <>
                     <div className="font-medium text-slate-900">{q.customerContact.fullName}</div>
-                    <a href={`tel:${q.customerContact.phone}`} className="whitespace-nowrap text-brand-700 hover:underline">
+                    <CallLink quoteId={q.id} phone={q.customerContact.phone} className="whitespace-nowrap text-brand-700 hover:underline">
                       {formatPhone(q.customerContact.phone)}
-                    </a>
+                    </CallLink>
                   </>
                 ) : (
                   <span className="text-slate-500">—</span>

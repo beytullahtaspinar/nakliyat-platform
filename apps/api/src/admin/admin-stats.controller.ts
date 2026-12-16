@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { getCityByCode } from '@nakliyat/locations';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { BookingStatus, RequestStatus, UserRole } from '../generated/prisma/enums.js';
+import { BookingStatus, QuoteStatus, RequestStatus, UserRole } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fillDays, ratio, statsRange } from './admin-stats.js';
 import { AdminStatsDto } from './dto/admin-stats.dto.js';
@@ -26,7 +26,12 @@ export class AdminStatsController {
   @Get()
   async stats(@Query() { days }: AdminStatsDto) {
     const { from, to, previousFrom } = statsRange(days);
-    const [current, previous] = await Promise.all([this.totals(from, to), this.totals(previousFrom, from)]);
+    const [current, previous, calls, previousCalls] = await Promise.all([
+      this.totals(from, to),
+      this.totals(previousFrom, from),
+      this.calls(from, to),
+      this.calls(previousFrom, from),
+    ]);
     const [funnel, quotesForCohort, accepted, ratings, ratingRows, cities, citiesBooked, daily] = await Promise.all([
       this.funnel(from, to),
       this.prisma.quote.count({ where: { request: requestsIn(from, to) } }),
@@ -83,6 +88,7 @@ export class AdminStatsController {
         average: ratings._avg.rating === null ? null : Math.round(ratings._avg.rating * 100) / 100,
         distribution: [5, 4, 3, 2, 1].map((rating) => ({ rating, count: ratingCounts.get(rating) ?? 0 })),
       },
+      calls: { current: calls, previous: previousCalls },
       cities: cities.map((c) => ({
         code: c.fromCityCode,
         name: getCityByCode(c.fromCityCode)?.name ?? c.fromCityCode,
@@ -106,6 +112,31 @@ export class AdminStatsController {
       this.prisma.company.count({ where: { verifiedAt: { gte: from, lt: to }, deletedAt: null } }),
     ]);
     return { requests, quotes, bookings, completed, customers, companies, verifiedCompanies };
+  }
+
+  /**
+   * Teklifle açılan telefonda "Ara" düğmesine basışlar: kim aradı, hangi kanaldan, kaç teklif arandı ve aranan
+   * tekliflerden kaçı bugüne kadar kabul edildi. Arama gerçekleşti mi bilinmez, yalnız düğmeye basılması sayılır.
+   */
+  private async calls(from: Date, to: Date) {
+    const where = { createdAt: { gte: from, lt: to } };
+    const [byRole, byChannel, quotes] = await Promise.all([
+      this.prisma.quoteCall.groupBy({ by: ['callerRole'], where, orderBy: { callerRole: 'asc' }, _count: { _all: true } }),
+      this.prisma.quoteCall.groupBy({ by: ['channel'], where, orderBy: { channel: 'asc' }, _count: { _all: true } }),
+      this.prisma.quote.findMany({ where: { calls: { some: where } }, select: { status: true } }),
+    ]);
+    const role = new Map(byRole.map((r) => [r.callerRole, r._count._all]));
+    const channel = new Map(byChannel.map((c) => [c.channel, c._count._all]));
+    const accepted = quotes.filter((q) => q.status === QuoteStatus.ACCEPTED).length;
+    return {
+      byCustomer: role.get(UserRole.CUSTOMER) ?? 0,
+      byCompany: role.get(UserRole.COMPANY) ?? 0,
+      web: channel.get('web') ?? 0,
+      app: channel.get('app') ?? 0,
+      quotesCalled: quotes.length,
+      quotesCalledAccepted: accepted,
+      acceptedRate: ratio(accepted, quotes.length),
+    };
   }
 
   /** Dönemde açılan taleplerin bugüne kadar nereye ulaştığı (kohort) */

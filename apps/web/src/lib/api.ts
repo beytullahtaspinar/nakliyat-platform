@@ -719,8 +719,22 @@ export type AdminStats = {
   };
   averages: { quotesPerRequest: number | null; acceptedPriceTry: string | null; acceptedTotalTry: string };
   ratings: { count: number; average: number | null; distribution: { rating: number; count: number }[] };
+  /** Teklifle açılan telefonda "Ara" düğmesine basışlar */
+  calls: { current: CallStats; previous: CallStats };
   cities: { code: string; name: string; requests: number; booked: number }[];
   daily: { day: string; requests: number; quotes: number; bookings: number }[];
+};
+
+export type CallStats = {
+  byCustomer: number;
+  byCompany: number;
+  web: number;
+  app: number;
+  /** En az bir kez "Ara"ya basılan teklif sayısı */
+  quotesCalled: number;
+  /** Bunlardan bugüne kadar kabul edilen */
+  quotesCalledAccepted: number;
+  acceptedRate: number | null;
 };
 
 type CompanyOwner = { fullName: string; phone: string; email: string | null };

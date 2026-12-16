@@ -370,6 +370,7 @@ function QuoteBlock({ quote, cheapest, onAccept }: { quote: CustomerQuote; cheap
       ) : null}
       {quote.status === 'PENDING' && quote.company.contactName && quote.company.contactPhone ? (
         <QuoteContact
+          quoteId={quote.id}
           label="Firma yetkilisi"
           name={quote.company.contactName}
           phone={quote.company.contactPhone}

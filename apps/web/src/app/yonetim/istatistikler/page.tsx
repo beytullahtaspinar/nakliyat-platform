@@ -42,6 +42,14 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
     { label: "Onaylanan firma", key: "verifiedCompanies" },
   ] as const;
 
+  const calls = stats.calls;
+  const callTiles = [
+    { label: "Müşteri firmayı aradı", key: "byCustomer" },
+    { label: "Firma müşteriyi aradı", key: "byCompany" },
+    { label: "Aranan teklif", key: "quotesCalled" },
+    { label: "Aranıp kabul edilen", key: "quotesCalledAccepted" },
+  ] as const;
+
   const f = stats.funnel;
   const funnel = [
     { label: "Açılan talep", value: f.requests, rate: f.requests > 0 ? 1 : null, note: "" },
@@ -138,6 +146,29 @@ export default async function AdminStatsPage({ searchParams }: PageProps<"/yonet
           </ul>
         </section>
       </div>
+
+      <section aria-labelledby="aramalar" className={`mt-6 ${card}`}>
+        <h2 id="aramalar" className="font-semibold text-slate-900">Telefonla arama</h2>
+        <p className="mt-0.5 text-sm text-slate-600">
+          Teklif verilince açılan telefonda &quot;Ara&quot; düğmesine basılma sayısı. Görüşmenin gerçekleşip gerçekleşmediği bilinmez.
+        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {callTiles.map((t) => (
+            <li key={t.key} className="rounded-lg bg-slate-50 p-3">
+              <p className="text-2xl font-bold text-slate-900 tabular-nums">{formatNumber(calls.current[t.key])}</p>
+              <p className="mt-0.5 text-sm text-slate-600">{t.label}</p>
+              <Change current={calls.current[t.key]} previous={calls.previous[t.key]} days={days} />
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-slate-700">
+          Aranan tekliflerden bugüne kadar kabul edilen:{" "}
+          <strong className="tabular-nums">{formatNumber(calls.current.quotesCalledAccepted)}</strong>
+          {calls.current.acceptedRate !== null && ` (${formatPercent(calls.current.acceptedRate)})`} · Sitede{" "}
+          <span className="tabular-nums">{formatNumber(calls.current.web)}</span>, uygulamada{" "}
+          <span className="tabular-nums">{formatNumber(calls.current.app)}</span> basış.
+        </p>
+      </section>
 
       <section aria-labelledby="gunluk" className="mt-6">
         <h2 id="gunluk" className="mb-2 font-semibold text-slate-900">Günlük</h2>

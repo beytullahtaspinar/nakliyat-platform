@@ -253,8 +253,9 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
               ) : undefined
             }
           >
-            {request.customerContact && (
+            {request.customerContact && quote && (
               <QuoteContact
+                quoteId={quote.id}
                 label="Müşteri"
                 name={request.customerContact.fullName}
                 phone={request.customerContact.phone}

@@ -48,6 +48,7 @@ export function seedRegionQuotes(fromCityCode: string, toCityCode: string, price
     `const { FROM, TO, PREFIX } = process.env;
      const prices = JSON.parse(process.env.PRICES);
      const users = { phone: { startsWith: PREFIX } };
+     await prisma.quoteCall.deleteMany({ where: { quote: { company: { owner: users } } } });
      await prisma.quote.deleteMany({ where: { company: { owner: users } } });
      await prisma.movingRequest.deleteMany({ where: { customer: users } });
      await prisma.company.deleteMany({ where: { owner: users } });

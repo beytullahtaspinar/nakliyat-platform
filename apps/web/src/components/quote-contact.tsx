@@ -1,3 +1,4 @@
+import { CallLink } from "@/components/call-link";
 import { PhoneIcon } from "@/components/ui/icons";
 import { formatPhone } from "@/lib/format";
 
@@ -6,12 +7,15 @@ import { formatPhone } from "@/lib/format";
  * (kullanıcı kararı 2026-12-16). Açık adres yine yalnızca kabulden sonra açılır.
  */
 export function QuoteContact({
+  quoteId,
   label,
   name,
   phone,
   hint,
   className = "",
 }: {
+  /** "Ara" basışları bu teklife yazılır (istatistik) */
+  quoteId: string;
   label: string;
   name: string;
   phone: string;
@@ -25,18 +29,19 @@ export function QuoteContact({
           <span className="block text-xs font-semibold tracking-wide text-green-800 uppercase">{label}</span>
           <span className="font-semibold">{name}</span>
           {" · "}
-          <a href={`tel:${phone}`} className="font-semibold whitespace-nowrap underline">
+          <CallLink quoteId={quoteId} phone={phone} className="font-semibold whitespace-nowrap underline">
             {formatPhone(phone)}
-          </a>
+          </CallLink>
         </p>
-        <a
-          href={`tel:${phone}`}
+        <CallLink
+          quoteId={quoteId}
+          phone={phone}
           aria-label={`${name} adlı kişiyi ara`}
           className="inline-flex items-center gap-1.5 rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800"
         >
           <PhoneIcon className="h-4 w-4" />
           Ara
-        </a>
+        </CallLink>
       </div>
       {hint && <p className="mt-2 text-green-900">{hint}</p>}
     </div>

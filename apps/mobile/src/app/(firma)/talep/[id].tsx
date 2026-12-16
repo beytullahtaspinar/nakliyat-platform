@@ -216,8 +216,9 @@ export default function RequestScreen() {
         )}
       </View>
 
-      {request.customerContact ? (
+      {request.customerContact && quote ? (
         <QuoteContact
+          quoteId={quote.id}
           label="Müşteri"
           name={request.customerContact.fullName}
           phone={request.customerContact.phone}

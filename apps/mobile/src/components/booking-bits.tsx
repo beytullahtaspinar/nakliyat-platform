@@ -232,7 +232,19 @@ export function MediaStrip({ media, onRemove }: { media: RequestMedia[]; onRemov
  * Teklifle açılan iletişim (kullanıcı kararı 2026-12-16): firma teklif verince firma ile müşteri birbirinin adını ve
  * telefonunu görür. Açık adres yine yalnızca kabulden sonra açılır.
  */
-export function QuoteContact({ label, name, phone, hint }: { label: string; name: string; phone: string; hint?: string }) {
+export function QuoteContact({
+  quoteId,
+  label,
+  name,
+  phone,
+  hint,
+}: {
+  quoteId: string;
+  label: string;
+  name: string;
+  phone: string;
+  hint?: string;
+}) {
   return (
     <View style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.green700, backgroundColor: colors.green50, padding: 14, gap: 8 }}>
       <AppText style={{ fontSize: 13, color: colors.green700 }} weight="semibold">
@@ -242,8 +254,14 @@ export function QuoteContact({ label, name, phone, hint }: { label: string; name
         {name} · {formatPhone(phone)}
       </AppText>
       {hint ? <AppText style={{ fontSize: 14, lineHeight: 20, color: colors.zinc600 }}>{hint}</AppText> : null}
-      <Button title={`${name} ara`} icon="call" onPress={() => void Linking.openURL(`tel:${phone}`)} />
+      <Button title={`${name} ara`} icon="call" onPress={() => callFromQuote(quoteId, phone)} />
     </View>
   );
 }
 
+
+/** Teklifle açılan telefonu arar; basış istatistiğe yazılır, kayıt hatası aramayı engellemez */
+export function callFromQuote(quoteId: string, phone: string) {
+  void api.request(`/quotes/${encodeURIComponent(quoteId)}/calls`, { method: 'POST', body: { channel: 'app' } }).catch(() => undefined);
+  void Linking.openURL(`tel:${phone}`);
+}
