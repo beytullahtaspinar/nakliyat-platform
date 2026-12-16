@@ -190,6 +190,16 @@ export default function RequestScreen() {
         ) : null}
       </View>
 
+      {request.customerContact && quote ? (
+        <QuoteContact
+          quoteId={quote.id}
+          label="Müşteri"
+          name={request.customerContact.fullName}
+          phone={request.customerContact.phone}
+          hint={quote?.status === 'ACCEPTED' ? undefined : 'Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır.'}
+        />
+      ) : null}
+
       {/* Özet: teklif vermek için gereken her şey tek kartta, büyük yazıyla */}
       <View
         testID="talep-ozet"
@@ -215,16 +225,6 @@ export default function RequestScreen() {
           </AppText>
         )}
       </View>
-
-      {request.customerContact && quote ? (
-        <QuoteContact
-          quoteId={quote.id}
-          label="Müşteri"
-          name={request.customerContact.fullName}
-          phone={request.customerContact.phone}
-          hint={quote?.status === 'ACCEPTED' ? undefined : 'Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır.'}
-        />
-      ) : null}
 
       {attention.length > 0 ? (
         <View style={{ backgroundColor: colors.amber50, borderColor: colors.amber300, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 }}>

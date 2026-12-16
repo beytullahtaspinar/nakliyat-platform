@@ -245,20 +245,83 @@ export function QuoteContact({
   phone: string;
   hint?: string;
 }) {
+  const shown = displayName(name);
   return (
-    <View style={{ borderRadius: 14, borderWidth: 1, borderColor: colors.green700, backgroundColor: colors.green50, padding: 14, gap: 8 }}>
-      <AppText style={{ fontSize: 13, color: colors.green700 }} weight="semibold">
-        {label}
-      </AppText>
-      <AppText weight="semibold">
-        {name} · {formatPhone(phone)}
-      </AppText>
-      {hint ? <AppText style={{ fontSize: 14, lineHeight: 20, color: colors.zinc600 }}>{hint}</AppText> : null}
-      <Button title={`${name} ara`} icon="call" onPress={() => callFromQuote(quoteId, phone)} />
+    <View
+      style={{
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.brand100,
+        backgroundColor: colors.white,
+        overflow: 'hidden',
+      }}
+    >
+      <View style={{ padding: 14, gap: 12, backgroundColor: colors.brand50 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.brand700, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <AppText weight="bold" style={{ color: colors.white, fontSize: 16 }}>
+              {initials(shown)}
+            </AppText>
+            <View
+              style={{
+                position: 'absolute',
+                right: -2,
+                bottom: -2,
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                backgroundColor: colors.accent500,
+                borderWidth: 2,
+                borderColor: colors.white,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="call" size={10} color={colors.brand900} />
+            </View>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText weight="semibold" style={{ fontSize: 12, letterSpacing: 0.8, color: colors.brand600, textTransform: 'uppercase' }}>
+              {label}
+            </AppText>
+            <AppText weight="semibold" numberOfLines={1} style={{ fontSize: 16, color: colors.zinc900 }}>
+              {shown}
+            </AppText>
+            <AppText style={{ fontSize: 14, color: colors.zinc600, fontVariant: ['tabular-nums'] }}>{formatPhone(phone)}</AppText>
+          </View>
+        </View>
+        <Button title={`${shown} ara`} icon="call" onPress={() => callFromQuote(quoteId, phone)} />
+      </View>
+      {hint ? (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.brand100 }}>
+          <Ionicons name="shield-checkmark-outline" size={16} color={colors.brand600} style={{ marginTop: 2 }} />
+          <AppText style={{ flex: 1, fontSize: 14, lineHeight: 20, color: colors.zinc600 }}>{hint}</AppText>
+        </View>
+      ) : null}
     </View>
   );
 }
 
+/** Tamamı büyük harfle yazılmış adı Türkçe kurallarıyla "Halil Öztürk" yapar; karışık yazılmışa dokunmaz */
+function displayName(name: string): string {
+  const trimmed = name.trim().replace(/\s+/g, ' ');
+  if (trimmed !== trimmed.toLocaleUpperCase('tr-TR')) return trimmed;
+  return trimmed
+    .toLocaleLowerCase('tr-TR')
+    .split(' ')
+    .map((w) => w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1))
+    .join(' ');
+}
+
+function initials(name: string): string {
+  const words = name.split(' ').filter(Boolean);
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return letters.map((w) => w.charAt(0).toLocaleUpperCase('tr-TR')).join('') || '?';
+}
 
 /** Teklifle açılan telefonu arar; basış istatistiğe yazılır, kayıt hatası aramayı engellemez */
 export function callFromQuote(quoteId: string, phone: string) {
