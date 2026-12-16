@@ -84,7 +84,7 @@ const FAQ: FaqItem[] = [
   {
     question: "Platforma katılmak ücretli mi?",
     answer:
-      "Şu an firma kaydı ve teklif vermek ücretsizdir. İleride ücretli bir firma hizmeti sunulursa, ücret ve koşullar önceden ayrıca bildirilir; onayın olmadan sana ücret yansıtılmaz.",
+      "Firma kaydı ve belge onayı ücretsizdir. Teklif vermek ücretlidir: her teklifte firma panelindeki bakiyenden kredi düşer. Krediyi panelden kredi kartı ya da havale/EFT ile yüklersin. Bir teklifin kaç kredi olduğu teklif vermeden önce talep ekranında yazar; müşteri talebi iptal ederse kredin iade edilir.",
   },
   {
     question: "K3 veya L1 yetki belgem yoksa katılabilir miyim?",
