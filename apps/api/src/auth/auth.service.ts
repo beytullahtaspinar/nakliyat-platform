@@ -263,14 +263,18 @@ export class AuthService {
   private async createTokens(user: Pick<User, 'id' | 'role'>): Promise<{ tokens: AuthTokensDto; id: string }> {
     const payload: AccessTokenPayload = { sub: user.id, role: user.role };
     const refreshToken = randomBytes(48).toString('base64url');
-    const { id } = await this.prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash: hashToken(refreshToken),
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
-      },
-      select: { id: true },
-    });
+    const [{ id }] = await this.prisma.$transaction([
+      this.prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashToken(refreshToken),
+          expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        },
+        select: { id: true },
+      }),
+      // Giriş ve oturum yenileme son görülmeyi günceller (yönetici görüntülemesi buradan geçmez)
+      this.prisma.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() }, select: { id: true } }),
+    ]);
     return { tokens: { accessToken: await this.jwt.signAsync(payload), refreshToken }, id };
   }
 

@@ -6,6 +6,7 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { AccessTokenPayload } from '../../auth/auth.service.js';
 import { UserRole, UserStatus } from '../../generated/prisma/enums.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { shouldTouchLastSeen } from '../last-seen.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -37,7 +38,7 @@ export class JwtAuthGuard implements CanActivate {
     // veya hesabı askıya aldığında, açık oturumlar eski yetkiyle çalışmaya devam etmesin.
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { role: true, status: true, deletedAt: true },
+      select: { role: true, status: true, deletedAt: true, lastSeenAt: true },
     });
     if (!user || user.deletedAt || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Oturum süresi dolmuş veya geçersiz');
@@ -51,6 +52,12 @@ export class JwtAuthGuard implements CanActivate {
       if (!admin || admin.deletedAt || admin.status !== UserStatus.ACTIVE || admin.role !== UserRole.ADMIN) {
         throw new UnauthorizedException('Oturum süresi dolmuş veya geçersiz');
       }
+    }
+    if (!payload.imp && shouldTouchLastSeen(user.lastSeenAt)) {
+      // Son görülme (yönetimde aktif/pasif): saatte en fazla bir kez, isteği bekletmeden. Yönetici görüntülemesi saymaz.
+      void this.prisma.user
+        .update({ where: { id: payload.sub }, data: { lastSeenAt: new Date() }, select: { id: true } })
+        .catch(() => undefined);
     }
     request.user = { id: payload.sub, role: user.role, ...(payload.imp && { impersonatorId: payload.imp }) };
     return true;

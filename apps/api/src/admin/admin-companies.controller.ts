@@ -31,6 +31,7 @@ import { CompanyShowcaseService } from '../media/company-showcase.service.js';
 import { HideShowcaseMediaDto } from '../media/dto/company-showcase.dto.js';
 import { CompaniesService } from '../companies/companies.service.js';
 import { CompanyNameChangesService } from '../companies/company-name-changes.service.js';
+import { lastSeenWhere } from '../common/last-seen.js';
 import { CreditsService } from '../credits/credits.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AdminCreateCompanyDto, ListCompaniesDto, RejectCompanyDto, VerifyCompanyDto } from './dto/admin-companies.dto.js';
@@ -133,11 +134,12 @@ export class AdminCompaniesController {
   }
 
   @Get()
-  async list(@Query() { status, q, page, limit }: ListCompaniesDto) {
+  async list(@Query() { status, q, activity, page, limit }: ListCompaniesDto) {
     const digits = phoneDigits(q);
     const where: Prisma.CompanyWhereInput = {
       deletedAt: null,
       ...(status && { verificationStatus: status }),
+      ...(activity && { owner: lastSeenWhere(activity) }),
       ...(q && {
         OR: [
           { displayName: { contains: q } },
@@ -153,12 +155,15 @@ export class AdminCompaniesController {
       this.prisma.company.findMany({
         where,
         // Onay kuyruğunda en eski başvuru önce, diğer listelerde en yeni kayıt önce
-        orderBy: { createdAt: status === VerificationStatus.PENDING ? 'asc' : 'desc' },
+        // Etkinlik süzgecinde yetkilisi en son görülen önce
+        orderBy: activity
+          ? [{ owner: { lastSeenAt: { sort: 'desc', nulls: 'last' } } }, { createdAt: 'desc' }]
+          : { createdAt: status === VerificationStatus.PENDING ? 'asc' : 'desc' },
         skip: (page - 1) * limit,
         take: limit,
         include: {
           ...WITH_CITIES,
-          owner: { select: { fullName: true, phone: true, email: true } },
+          owner: { select: { fullName: true, phone: true, email: true, lastSeenAt: true } },
           _count: { select: { vehicles: { where: { status: VerificationStatus.VERIFIED } } } },
           documents: { select: { type: true, status: true } },
         },
@@ -187,7 +192,7 @@ export class AdminCompaniesController {
       where: { id, deletedAt: null },
       include: {
         ...WITH_CITIES,
-        owner: { select: { id: true, fullName: true, phone: true, email: true, createdAt: true } },
+        owner: { select: { id: true, fullName: true, phone: true, email: true, createdAt: true, lastSeenAt: true } },
         _count: { select: { quotes: true, bookings: true } },
       },
     });

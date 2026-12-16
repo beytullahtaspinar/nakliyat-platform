@@ -6,9 +6,11 @@ import { getAdminContext, oneParam, pageParam } from "@/lib/admin";
 import { apiFetch, type AdminUser, type Paginated, type UserRole } from "@/lib/api";
 import { formatDate, formatPhone } from "@/lib/format";
 import {
+  ACTIVITY_FILTERS,
   DataTable,
   EmptyRow,
   FilterTabs,
+  LastSeen,
   PageHeader,
   Pager,
   ROLE_LABELS,
@@ -35,13 +37,19 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/yonet
   const params = await searchParams;
   const filter = FILTERS.find((f) => f.value === oneParam(params.rol)) ?? FILTERS[0];
   const q = oneParam(params.ara)?.trim().slice(0, 100) || undefined;
+  const activity = ACTIVITY_FILTERS.find((f) => f.value === oneParam(params.etkinlik)) ?? ACTIVITY_FILTERS[0];
   const page = pageParam(params.sayfa);
   const { items, total } = await apiFetch<Paginated<AdminUser>>(
-    `/admin/users${query({ role: filter.role, profile: filter.profile, q, page, limit: LIMIT })}`,
+    `/admin/users${query({ role: filter.role, profile: filter.profile, activity: activity.activity, q, page, limit: LIMIT })}`,
     { token },
   );
-  const href = (rol: string, sayfa = 1) =>
-    `/yonetim/kullanicilar${query({ rol: rol === "tumu" ? undefined : rol, ara: q, sayfa })}`;
+  const href = (rol: string, sayfa = 1, etkinlik = activity.value) =>
+    `/yonetim/kullanicilar${query({
+      rol: rol === "tumu" ? undefined : rol,
+      etkinlik: etkinlik === "tumu" ? undefined : etkinlik,
+      ara: q,
+      sayfa,
+    })}`;
 
   return (
     <>
@@ -72,7 +80,23 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/yonet
           current={filter.value}
           options={FILTERS.map((f) => ({ value: f.value, label: f.label, href: href(f.value) }))}
         />
-        <SearchForm action="/yonetim/kullanicilar" q={q} placeholder="Ad, telefon veya e-posta" keep={{ rol: oneParam(params.rol) }} />
+        <SearchForm
+          action="/yonetim/kullanicilar"
+          q={q}
+          placeholder="Ad, telefon veya e-posta"
+          keep={{ rol: oneParam(params.rol), etkinlik: activity.activity && activity.value }}
+        />
+      </div>
+      <div className="mb-4">
+        <FilterTabs
+          label="Son görülme"
+          current={activity.value}
+          options={ACTIVITY_FILTERS.map((f) => ({ value: f.value, label: f.label, href: href(filter.value, 1, f.value) }))}
+        />
+        <p className="mt-2 text-xs text-slate-500">
+          Son görülme: siteye ya da uygulamaya giriş veya açık oturumla kullanım (saatte bir güncellenir). Yönetici
+          görüntülemesi sayılmaz. Süzgeç seçiliyken en son görülen üstte.
+        </p>
       </div>
 
       <DataTable label="Kullanıcılar">
@@ -84,11 +108,12 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/yonet
             <th scope="col" className={th}>E-posta</th>
             <th scope="col" className={th}>Firma / talep</th>
             <th scope="col" className={th}>Hesap</th>
+            <th scope="col" className={th}>Son görülme</th>
             <th scope="col" className={th}>Kayıt</th>
           </tr>
         </thead>
         <tbody>
-          {items.length === 0 && <EmptyRow colSpan={7}>Aramaya uyan kullanıcı yok.</EmptyRow>}
+          {items.length === 0 && <EmptyRow colSpan={8}>Aramaya uyan kullanıcı yok.</EmptyRow>}
           {items.map((u) => (
             <tr key={u.id} className="hover:bg-slate-50">
               <td className={td}>
@@ -125,6 +150,9 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/yonet
               </td>
               <td className={td}>
                 {u.status === "SUSPENDED" ? <Badge tone="warning">Askıda</Badge> : <Badge tone="success">Aktif</Badge>}
+              </td>
+              <td className={td}>
+                <LastSeen at={u.lastSeenAt} />
               </td>
               <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(u.createdAt)}</td>
             </tr>

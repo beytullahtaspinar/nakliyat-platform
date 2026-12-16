@@ -5,7 +5,7 @@ import { PencilIcon } from "@/components/ui/icons";
 import { getAdminContext, oneParam, pageParam } from "@/lib/admin";
 import { apiFetch, type AdminCompany, type Paginated, type VerificationStatus } from "@/lib/api";
 import { formatDate, formatPhone } from "@/lib/format";
-import { DataTable, EmptyRow, FilterTabs, PageHeader, Pager, SearchForm, VerificationBadge, query, td, th } from "../admin-bits";
+import { ACTIVITY_FILTERS, DataTable, EmptyRow, FilterTabs, LastSeen, PageHeader, Pager, SearchForm, VerificationBadge, query, td, th } from "../admin-bits";
 
 export const metadata: Metadata = { title: "Firmalar" };
 
@@ -22,13 +22,19 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
   const params = await searchParams;
   const q = oneParam(params.ara)?.trim().slice(0, 100) || undefined;
   const filter = FILTERS.find((f) => f.value === oneParam(params.durum)) ?? FILTERS[0];
+  const activity = ACTIVITY_FILTERS.find((f) => f.value === oneParam(params.etkinlik)) ?? ACTIVITY_FILTERS[0];
   const page = pageParam(params.sayfa);
   const { items, total } = await apiFetch<Paginated<AdminCompany>>(
-    `/admin/companies${query({ status: filter.status, q, page, limit: LIMIT })}`,
+    `/admin/companies${query({ status: filter.status, activity: activity.activity, q, page, limit: LIMIT })}`,
     { token },
   );
-  const href = (durum: string, sayfa = 1) =>
-    `/yonetim/firmalar${query({ durum: durum === "tumu" ? undefined : durum, ara: q, sayfa })}`;
+  const href = (durum: string, sayfa = 1, etkinlik = activity.value) =>
+    `/yonetim/firmalar${query({
+      durum: durum === "tumu" ? undefined : durum,
+      etkinlik: etkinlik === "tumu" ? undefined : etkinlik,
+      ara: q,
+      sayfa,
+    })}`;
 
   return (
     <>
@@ -51,8 +57,19 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
           action="/yonetim/firmalar"
           q={q}
           placeholder="Firma adı, unvan, vergi no, K3 veya telefon"
-          keep={{ durum: oneParam(params.durum) }}
+          keep={{ durum: oneParam(params.durum), etkinlik: activity.activity && activity.value }}
         />
+      </div>
+      <div className="mb-4">
+        <FilterTabs
+          label="Yetkilinin son görülmesi"
+          current={activity.value}
+          options={ACTIVITY_FILTERS.map((f) => ({ value: f.value, label: f.label, href: href(filter.value, 1, f.value) }))}
+        />
+        <p className="mt-2 text-xs text-slate-500">
+          Son görülme: firma yetkilisinin siteye ya da firma uygulamasına girişi veya açık oturumla kullanımı (saatte bir
+          güncellenir). Yönetici görüntülemesi sayılmaz.
+        </p>
       </div>
 
       <DataTable label="Firmalar">
@@ -64,6 +81,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
             <th scope="col" className={th}>Merkez</th>
             <th scope="col" className={th}>Yetkili</th>
             <th scope="col" className={th}>Durum</th>
+            <th scope="col" className={th}>Son görülme</th>
             <th scope="col" className={th}>Başvuru</th>
             <th scope="col" className={th}>
               <span className="sr-only">İşlem</span>
@@ -71,7 +89,7 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
           </tr>
         </thead>
         <tbody>
-          {items.length === 0 && <EmptyRow colSpan={8}>Bu süzgece uyan firma yok.</EmptyRow>}
+          {items.length === 0 && <EmptyRow colSpan={9}>Bu süzgece uyan firma yok.</EmptyRow>}
           {items.map((c) => (
             <tr key={c.id} className="hover:bg-slate-50">
               <td className={td}>
@@ -96,6 +114,9 @@ export default async function AdminCompaniesPage({ searchParams }: PageProps<"/y
                   <div className="mt-1 text-xs text-amber-800">Eksik belge: {c.missingDocuments.join(", ")}</div>
                 )}
                 {c.verifiedVehicles === 0 && <div className="mt-1 text-xs text-zinc-500">Onaylı araç yok</div>}
+              </td>
+              <td className={td}>
+                <LastSeen at={c.owner.lastSeenAt} />
               </td>
               <td className={`${td} whitespace-nowrap text-slate-600`}>{formatDate(c.createdAt)}</td>
               <td className={`${td} text-right`}>

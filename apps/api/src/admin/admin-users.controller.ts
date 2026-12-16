@@ -32,6 +32,7 @@ import {
   onboardingIncompleteWhere,
   onboardingMissing,
 } from '../companies/onboarding-rules.js';
+import { lastSeenWhere } from '../common/last-seen.js';
 import { DomainEvents } from '../events/domain-events.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { IMPERSONATION_TTL_SECONDS } from './admin-companies.controller.js';
@@ -56,6 +57,7 @@ const USER_FIELDS = {
   phoneVerifiedAt: true,
   onboardingReminderStep: true,
   onboardingRemindedAt: true,
+  lastSeenAt: true,
   createdAt: true,
   company: { select: { id: true, displayName: true, ...ONBOARDING_COMPANY_SELECT } },
   _count: { select: { requests: true } },
@@ -83,14 +85,19 @@ export class AdminUsersController {
     private readonly events: DomainEvents,
   ) {}
 
-  /** Kullanıcılar, en yenisi önce. */
+  /** Kullanıcılar, en yenisi önce; etkinlik süzgecinde en son görülen önce. */
   @Get()
-  async list(@Query() { role, q, profile, page, limit }: AdminListUsersDto) {
+  async list(@Query() { role, q, profile, activity, page, limit }: AdminListUsersDto) {
     const digits = phoneDigits(q);
     const where: Prisma.UserWhereInput = {
       deletedAt: null,
       ...(role && { role }),
-      ...(profile === 'missing' && { AND: [onboardingIncompleteWhere()] }),
+      ...((profile === 'missing' || activity) && {
+        AND: [
+          ...(profile === 'missing' ? [onboardingIncompleteWhere()] : []),
+          ...(activity ? [lastSeenWhere(activity)] : []),
+        ],
+      }),
       ...(q && {
         OR: [
           { fullName: { contains: q } },
@@ -102,7 +109,9 @@ export class AdminUsersController {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.user.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: activity
+          ? [{ lastSeenAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }]
+          : { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
         select: USER_FIELDS,

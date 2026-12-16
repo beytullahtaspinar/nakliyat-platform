@@ -737,7 +737,8 @@ export type CallStats = {
   acceptedRate: number | null;
 };
 
-type CompanyOwner = { fullName: string; phone: string; email: string | null };
+/** lastSeenAt: son giriş / oturum yenileme / oturumlu istek (saatte bir yazılır); hiç yoksa null */
+type CompanyOwner = { fullName: string; phone: string; email: string | null; lastSeenAt: string | null };
 
 export type AdminCompany = CompanyProfile & {
   serviceCities: { code: string; name: string | null }[];
@@ -894,6 +895,8 @@ export type AdminUser = {
   onboardingReminderStep: number;
   /** Son kayıt hatırlatması (otomatik ya da yöneticinin gönderdiği) */
   onboardingRemindedAt: string | null;
+  /** Son görülme: giriş, oturum yenileme ya da oturumlu istek (saatte bir yazılır); hiç yoksa null */
+  lastSeenAt: string | null;
   createdAt: string;
   company: { id: string; displayName: string; verificationStatus: VerificationStatus } | null;
   requestCount: number;
