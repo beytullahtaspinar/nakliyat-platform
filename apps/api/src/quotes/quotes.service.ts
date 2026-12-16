@@ -21,6 +21,7 @@ import { DomainEvents } from '../events/domain-events.js';
 import { MediaService } from '../media/media.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { latestReviewExcerpts } from '../reviews/review-snippets.js';
+import { contactView, quoteOpensContact } from './quote-contact.js';
 import { servedRequestCity } from './quote-trust.js';
 import { COUNTED_QUOTE } from './quote-settings.js';
 import { QuoteSettingsService } from './quote-settings.service.js';
@@ -101,11 +102,12 @@ export class QuotesService {
       },
       include: {
         quotes: { where: { companyId: company.id } },
+        customer: { select: { fullName: true, phone: true } },
         _count: { select: { quotes: { where: COUNTED_QUOTE }, media: true } },
       },
     });
     if (!request) throw new NotFoundException('Talep bulunamadı');
-    const { quotes, _count, ...r } = request;
+    const { quotes, _count, customer, ...r } = request;
     const { settings } = await this.quoteSettings.get();
     return {
       ...toCompanyRequestView(r),
@@ -113,12 +115,14 @@ export class QuotesService {
       ...quoteLimitView(_count.quotes, settings.maxQuotesPerRequest),
       mediaCount: _count.media,
       myQuote: quotes[0] ?? null,
+      // Teklif veren firma müşteriyi arayabilir (açık adres yine kabulden sonra)
+      customerContact: quotes[0] && quoteOpensContact(quotes[0], r) ? contactView(customer) : null,
       media: await this.media.listForRequest(r.id),
     };
   }
 
   async createQuote(ownerId: string, requestId: string, dto: CreateQuoteDto) {
-    // Kabulden önce müşteriye giden metin: platform dışında anlaşma için iletişim bilgisi yazılamaz
+    // Teklif metnine telefon/e-posta yazılmaz: iletişim, teklif verilince platformun gösterdiği numarayla kurulur
     assertNoContactInfo(dto.message, 'Teklif mesajı');
     // Yönetimin onayladığı firma (VERIFIED) teklif için ayrıca e-posta/telefon kodu girmez
     // (kullanıcı kararı 2026-12-15); onaysız firma zaten burada durur.
@@ -228,12 +232,16 @@ export class QuotesService {
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
-        include: { request: true },
+        include: { request: { include: { customer: { select: { fullName: true, phone: true } } } } },
       }),
       this.prisma.quote.count({ where }),
     ]);
     return {
-      items: items.map(({ request, ...q }) => ({ ...q, request: toCompanyRequestView(request) })),
+      items: items.map(({ request: { customer, ...request }, ...q }) => ({
+        ...q,
+        request: toCompanyRequestView(request),
+        customerContact: quoteOpensContact(q, request) ? contactView(customer) : null,
+      })),
       total,
       page,
       limit,
@@ -250,7 +258,11 @@ export class QuotesService {
     const quotes = await this.prisma.quote.findMany({
       where: { requestId, status: { not: QuoteStatus.WITHDRAWN } },
       orderBy: { priceTry: 'asc' },
-      include: { company: { include: { serviceCities: { select: { cityCode: true } } } } },
+      include: {
+        company: {
+          include: { serviceCities: { select: { cityCode: true } }, owner: { select: { fullName: true, phone: true } } },
+        },
+      },
     });
     const now = new Date();
     const [badges, trust, reviews] = await Promise.all([
@@ -259,19 +271,25 @@ export class QuotesService {
       // Karar anında güven: firmanın en yeni yazılı yorumu teklifin üstünde görünür
       latestReviewExcerpts(this.prisma, quotes.map((q) => q.companyId)),
     ]);
-    return quotes.map(({ company: { serviceCities, ...company }, ...q }) => ({
-      ...q,
-      isExpired: q.validUntil < now,
-      company: {
-        ...toPublicCompany(company),
-        badges: badges.get(company.id) ?? [],
-        latestReview: reviews.get(company.id) ?? null,
-        ...trust.get(company.id)!,
-        // Yeni firma "Henüz yorum yok" yerine platformdaki süresiyle tanıtılır
-        memberSince: (company.verifiedAt ?? company.createdAt).toISOString(),
-        servesCityName: servedRequestCity(company.cityCode, serviceCities, request),
-      },
-    }));
+    return quotes.map(({ company: { serviceCities, owner, ...company }, ...q }) => {
+      // Teklif veren firmayı müşteri de arayabilir (kullanıcı kararı 2026-12-16)
+      const contact = quoteOpensContact(q, request) ? contactView(owner) : null;
+      return {
+        ...q,
+        isExpired: q.validUntil < now,
+        company: {
+          ...toPublicCompany(company),
+          contactName: contact?.fullName ?? null,
+          contactPhone: contact?.phone ?? null,
+          badges: badges.get(company.id) ?? [],
+          latestReview: reviews.get(company.id) ?? null,
+          ...trust.get(company.id)!,
+          // Yeni firma "Henüz yorum yok" yerine platformdaki süresiyle tanıtılır
+          memberSince: (company.verifiedAt ?? company.createdAt).toISOString(),
+          servesCityName: servedRequestCity(company.cityCode, serviceCities, request),
+        },
+      };
+    });
   }
 
   /**
@@ -320,7 +338,6 @@ export class QuotesService {
       booking,
       company: {
         ...toPublicCompany(quote.company),
-        // İletişim bilgisi yalnızca kabulden sonra açılır
         contactName: quote.company.owner.fullName,
         contactPhone: quote.company.owner.phone,
       },

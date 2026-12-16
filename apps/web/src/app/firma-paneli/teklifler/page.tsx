@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CallLink } from "@/components/call-link";
 import { DataTable, EmptyRow, FilterTabs, PageHeader, Pager, query, td, th } from "@/components/panel/panel-bits";
 import { apiFetch, type CompanyQuote, type OwnQuote, type Paginated } from "@/lib/api";
 import { getCompanyContext } from "@/lib/company";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatPhone } from "@/lib/format";
 import { oneParam, pageParam } from "@/lib/params";
 import { VEHICLE_LABELS, homeTypeLabel } from "@/lib/request-options";
 import { QuoteBadge, route } from "../request-bits";
@@ -36,7 +37,7 @@ export default async function CompanyQuotesPage({ searchParams }: PageProps<"/fi
 
   return (
     <>
-      <PageHeader title="Tekliflerim" description="Verdiğin teklifler ve sonuçları, en yeni önce." />
+      <PageHeader title="Tekliflerim" description="Verdiğin teklifler ve sonuçları, en yeni önce. Bekleyen teklifte müşteriyi arayıp teklifini anlatabilirsin." />
       <div className="mb-4">
         <FilterTabs
           label="Teklif durumu"
@@ -49,6 +50,7 @@ export default async function CompanyQuotesPage({ searchParams }: PageProps<"/fi
         <thead>
           <tr>
             <th scope="col" className={th}>Güzergâh</th>
+            <th scope="col" className={th}>Müşteri</th>
             <th scope="col" className={th}>Taşınma</th>
             <th scope="col" className={th}>Teklif</th>
             <th scope="col" className={th}>Ekip ve araç</th>
@@ -59,7 +61,7 @@ export default async function CompanyQuotesPage({ searchParams }: PageProps<"/fi
         </thead>
         <tbody>
           {items.length === 0 && (
-            <EmptyRow colSpan={7}>
+            <EmptyRow colSpan={8}>
               {filter.value === "tumu" ? (
                 <>
                   Henüz teklif vermedin.{" "}
@@ -80,6 +82,19 @@ export default async function CompanyQuotesPage({ searchParams }: PageProps<"/fi
                   {route(q.request)}
                 </Link>
                 <div className="text-xs text-slate-500">{homeTypeLabel(q.request.homeType)}</div>
+              </td>
+              <td className={td}>
+                {/* Bekleyen ve kabul edilen teklifte müşteri aranabilir */}
+                {q.customerContact ? (
+                  <>
+                    <div className="font-medium text-slate-900">{q.customerContact.fullName}</div>
+                    <CallLink quoteId={q.id} phone={q.customerContact.phone} className="whitespace-nowrap text-brand-700 hover:underline">
+                      {formatPhone(q.customerContact.phone)}
+                    </CallLink>
+                  </>
+                ) : (
+                  <span className="text-slate-500">—</span>
+                )}
               </td>
               <td className={`${td} whitespace-nowrap`}>{formatDate(q.request.moveDate)}</td>
               <td className={`${td} whitespace-nowrap font-semibold tabular-nums`}>{formatMoney(q.priceTry)}</td>

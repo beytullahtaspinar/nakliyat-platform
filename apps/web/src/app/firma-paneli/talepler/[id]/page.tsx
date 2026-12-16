@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ConfirmButton } from "@/components/forms/confirm-button";
 import { PageHeader, PanelSection } from "@/components/panel/panel-bits";
 import { Badge } from "@/components/ui/card";
+import { QuoteContact } from "@/components/quote-contact";
 import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 import { withdrawQuote } from "@/lib/actions/company";
 import { ApiError, apiFetch, type CompanyRequestDetail } from "@/lib/api";
@@ -160,7 +161,11 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
           <PanelSection
             id="adresler"
             title="Çıkış ve varış"
-            description="Müşterinin adı, telefonu ve açık adresi teklifini kabul ettiğinde İşlerim sayfasında açılır."
+            description={
+              request.customerContact
+                ? "Müşterinin adı ve telefonu teklif bölümünde. Açık adres teklifini kabul ettiğinde İşlerim sayfasında açılır."
+                : "Teklif verdiğinde müşterinin adı ve telefonu açılır; açık adres teklifini kabul ettiğinde İşlerim sayfasında açılır."
+            }
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {ends.map((e) => {
@@ -248,6 +253,16 @@ export default async function CompanyRequestPage({ params }: PageProps<"/firma-p
               ) : undefined
             }
           >
+            {request.customerContact && quote && (
+              <QuoteContact
+                quoteId={quote.id}
+                label="Müşteri"
+                name={request.customerContact.fullName}
+                phone={request.customerContact.phone}
+                hint={quote?.status === "ACCEPTED" ? undefined : "Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır."}
+                className="mb-4"
+              />
+            )}
             {quote && quote.status !== "PENDING" ? (
               <p className="text-sm text-slate-600">
                 {formatMoney(quote.priceTry)} · {VEHICLE_LABELS[quote.vehicleType]} · {quote.crewSize} kişi

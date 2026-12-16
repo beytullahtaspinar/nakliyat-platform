@@ -37,6 +37,7 @@ describe('Pazaryeri akışı (e2e)', () => {
     // Silinen hesapların telefonu değiştiği için kimlikle de bulunur
     const users = { OR: [{ phone: { in: allPhones } }, { id: { in: deletedUserIds } }] };
     await prisma.booking.deleteMany({ where: { request: { customer: users } } });
+    await prisma.quoteCall.deleteMany({ where: { quote: { request: { customer: users } } } });
     await prisma.quote.deleteMany({ where: { request: { customer: users } } });
     await prisma.movingRequest.deleteMany({ where: { customer: users } });
     await prisma.company.deleteMany({ where: { owner: users } });
@@ -198,12 +199,46 @@ describe('Pazaryeri akışı (e2e)', () => {
     expect(revisions.map((r) => r.priceTry.toString())).toEqual(['20000', '19000']);
   });
 
-  it('müşteri teklifleri fiyata göre sıralı ve firma gizli bilgileri olmadan görür', async () => {
+  it('müşteri teklifleri fiyata göre sıralı görür; teklif veren firmanın telefonu açılır, gizli bilgileri açılmaz', async () => {
     const res = await http().get(`/v1/requests/${requestId}/quotes`).set(auth('customer')).expect(200);
     expect(res.body.map((q: { id: string }) => q.id)).toEqual([quoteB, quoteA]);
-    expect(res.body[0].company).toMatchObject({ displayName: 'companyB Nakliyat', verified: true });
+    expect(res.body[0].company).toMatchObject({
+      displayName: 'companyB Nakliyat',
+      verified: true,
+      contactName: 'Test companyB',
+      contactPhone: phones.companyB,
+    });
     expect(res.body[0].company.taxNumber).toBeUndefined();
-    expect(res.body[0].company.contactPhone).toBeUndefined();
+  });
+
+  it('teklif veren firma müşterinin adını ve telefonunu görür; açık adres ve konum kabulden önce gizli', async () => {
+    const detail = await http().get(`/v1/company/requests/${requestId}`).set(auth('companyA')).expect(200);
+    expect(detail.body.customerContact).toEqual({ fullName: 'Test customer', phone: phones.customer });
+    expect(JSON.stringify(detail.body)).not.toMatch(/Moda Cad|40\.9862|29\.0254/);
+    const quotes = await http().get('/v1/company/quotes').set(auth('companyA')).expect(200);
+    expect(quotes.body.items.find((q: { id: string }) => q.id === quoteA).customerContact).toEqual({
+      fullName: 'Test customer',
+      phone: phones.customer,
+    });
+    // Teklif vermeyen firma müşteriyi görmez
+    const other = await http().get(`/v1/company/requests/${requestId}`).set(auth('companyC')).expect(404);
+    expect(other.body.customerContact).toBeUndefined();
+  });
+
+  it('"Ara" basışları istatistiğe yazılır; yalnız teklifin tarafları kaydedebilir', async () => {
+    await http().post(`/v1/quotes/${quoteB}/calls`).set(auth('customer')).send({ channel: 'web' }).expect(204);
+    await http().post(`/v1/quotes/${quoteA}/calls`).set(auth('companyA')).send({ channel: 'app' }).expect(204);
+    await http().post(`/v1/quotes/${quoteA}/calls`).set(auth('companyB')).send({ channel: 'app' }).expect(404);
+    await http().post(`/v1/quotes/${quoteA}/calls`).set(auth('companyA')).send({ channel: 'faks' }).expect(400);
+    const calls = await prisma.quoteCall.findMany({ where: { quoteId: { in: [quoteA, quoteB] } }, orderBy: { createdAt: 'asc' } });
+    expect(calls.map((c) => [c.quoteId, c.callerRole, c.channel])).toEqual([
+      [quoteB, 'CUSTOMER', 'web'],
+      [quoteA, 'COMPANY', 'app'],
+    ]);
+    const stats = await http().get('/v1/admin/stats?days=7').set(auth('admin')).expect(200);
+    expect(stats.body.calls.current.byCustomer).toBeGreaterThanOrEqual(1);
+    expect(stats.body.calls.current.byCompany).toBeGreaterThanOrEqual(1);
+    expect(stats.body.calls.current.quotesCalled).toBeGreaterThanOrEqual(2);
   });
 
   it('başka firmanın müşteri teklif listesine erişimi yok', () => {
@@ -221,6 +256,18 @@ describe('Pazaryeri akışı (e2e)', () => {
     ]);
     expect(req.status).toBe('BOOKED');
     expect(other.status).toBe('REJECTED');
+  });
+
+  it('seçilmeyen firmada müşterinin telefonu kapanır, seçilende açık kalır', async () => {
+    const lost = await http().get(`/v1/company/requests/${requestId}`).set(auth('companyB')).expect(200);
+    expect(lost.body.customerContact).toBeNull();
+    const won = await http().get(`/v1/company/requests/${requestId}`).set(auth('companyA')).expect(200);
+    expect(won.body.customerContact).toMatchObject({ phone: phones.customer });
+    const list = await http().get(`/v1/requests/${requestId}/quotes`).set(auth('customer')).expect(200);
+    const rejected = list.body.find((q: { id: string }) => q.id === quoteB);
+    expect(rejected.company.contactPhone).toBeNull();
+    // Telefonu kapanan teklifte "Ara" basışı da kaydedilmez
+    await http().post(`/v1/quotes/${quoteB}/calls`).set(auth('companyB')).send({ channel: 'web' }).expect(404);
   });
 
   it('ikinci kabul ve kapanmış talebe teklif reddedilir', async () => {

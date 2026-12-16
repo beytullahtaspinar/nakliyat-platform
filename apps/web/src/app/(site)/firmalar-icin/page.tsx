@@ -94,7 +94,7 @@ const FAQ: FaqItem[] = [
   {
     question: "Müşterinin telefonunu ne zaman görürüm?",
     answer:
-      "Teklif aşamasında talebin il, ilçe ve taşınma bilgilerini görürsün; müşterinin adı, telefonu ve açık adresi gizlidir. Müşteri senin teklifini kabul ettiğinde iletişim bilgileri ve açık adres sana açılır.",
+      "Teklif vermeden önce talebin il, ilçe ve taşınma bilgilerini görürsün. Teklif verdiğinde müşterinin adı ve telefonu sana açılır, müşteriyi arayıp teklifini anlatabilirsin; senin telefonun da müşteriye görünür. Açık adres müşteri teklifini kabul ettiğinde açılır.",
   },
   {
     question: "Verdiğim teklifi değiştirebilir miyim?",

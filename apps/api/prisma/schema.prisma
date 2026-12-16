@@ -503,6 +503,7 @@ model Quote {
   messages  Message[]
   revisions QuoteRevision[]
   credits   CreditTransaction[]
+  calls     QuoteCall[]
 
   // Bir firma bir talebe yalnızca bir teklif verebilir
   @@unique([requestId, companyId])
@@ -949,6 +950,23 @@ model PricingSettings {
 
 /// Teklif kuralları (tek satır, id = 1): şimdilik bir talebe en fazla kaç firmanın teklif verebileceği.
 /// Şekli quotes/quote-settings.ts'te; değişiklikler AuditLog'a yazılır.
+/// "Ara" düğmesine basış: teklifle açılan telefonun ne kadar kullanıldığını ölçer (kullanıcı isteği 2026-12-16).
+/// Arama gerçekleşti mi bilinmez; yalnız düğmeye basıldığı kaydedilir. callerRole kimin aradığını söyler.
+model QuoteCall {
+  id         String   @id @default(cuid())
+  quoteId    String
+  callerId   String
+  callerRole UserRole
+  /// web | app
+  channel    String   @db.VarChar(8)
+  createdAt  DateTime @default(now())
+
+  quote Quote @relation(fields: [quoteId], references: [id])
+
+  @@index([createdAt])
+  @@index([quoteId])
+}
+
 model QuoteSettings {
   id          Int      @id @default(1)
   settings    Json

@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useDialog } from '@/components/dialog';
-import { MediaStrip } from '@/components/booking-bits';
+import { MediaStrip, QuoteContact } from '@/components/booking-bits';
 import { DetailScreen, Section } from '@/components/panel';
 import { QuoteSheet } from '@/components/quote-form';
 import { AppText, Badge, Button, Notice } from '@/components/ui';
@@ -209,10 +209,22 @@ export default function RequestScreen() {
           />
         ))}
         <SummaryRow icon="chatbox-ellipses-outline" label="Müşteri notu" value={request.notes || 'Not yok'} muted={!request.notes} long />
-        <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
-          Müşterinin adı, telefonu ve açık adresi teklifini kabul ettiğinde açılır.
-        </AppText>
+        {request.customerContact ? null : (
+          <AppText style={{ color: colors.zinc600, fontSize: 14, lineHeight: 20 }}>
+            Teklif verdiğinde müşterinin adı ve telefonu açılır; açık adres teklifini kabul ettiğinde açılır.
+          </AppText>
+        )}
       </View>
+
+      {request.customerContact && quote ? (
+        <QuoteContact
+          quoteId={quote.id}
+          label="Müşteri"
+          name={request.customerContact.fullName}
+          phone={request.customerContact.phone}
+          hint={quote?.status === 'ACCEPTED' ? undefined : 'Müşteriyi arayıp teklifini anlatabilirsin. Açık adres kabulden sonra açılır.'}
+        />
+      ) : null}
 
       {attention.length > 0 ? (
         <View style={{ backgroundColor: colors.amber50, borderColor: colors.amber300, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 }}>

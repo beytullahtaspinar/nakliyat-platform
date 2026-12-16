@@ -44,8 +44,8 @@ export default function PrivacyPage() {
         <li>Bilgilerinizi yalnızca taşınmanız için teklif alabilmeniz ve hizmetin güvenliği için kullanırız.</li>
         <li>Bilgilerinizi satmayız, reklam için kullanmayız, reklam veya takip çerezi kullanmayız.</li>
         <li>
-          Telefonunuz, açık adresiniz ve harita konumunuz, siz bir teklifi kabul edene kadar hiçbir firmaya
-          gösterilmez.
+          Adınızı ve telefonunuzu yalnızca talebinize teklif veren firmalar görür. Açık adresiniz ve harita konumunuz,
+          siz bir teklifi kabul edene kadar hiçbir firmaya gösterilmez.
         </li>
         <li>İzin vermediğiniz sürece size kampanya veya reklam iletisi göndermeyiz.</li>
       </ul>
@@ -57,9 +57,16 @@ export default function PrivacyPage() {
         eşya ve not bilgilerini ve eklediğiniz fotoğraf/videoları görür. Adınız, telefonunuz ve açık adresiniz
         gösterilmez.
       </p>
+      <h3>Bir firma teklif verdiğinde</h3>
+      <p>
+        Talebinize teklif veren firma, teklifi hakkında sizinle konuşabilmesi için adınızı ve telefonunuzu görür; siz de
+        o firmanın yetkili adını ve telefonunu görürsünüz. Açık adresiniz ve harita konumunuz bu aşamada da gösterilmez.
+        Başka bir teklifi kabul ettiğinizde ya da talebinizi iptal ettiğinizde diğer firmaların ekranında telefonunuz
+        kapanır. Firmalar bu bilgiyi yalnızca o talep için sizinle görüşmek amacıyla kullanabilir.
+      </p>
       <h3>Teklif kabul edildikten sonra</h3>
       <p>
-        Yalnızca teklifini kabul ettiğiniz firma adınızı, telefonunuzu, açık adresinizi ve harita konumunuzu görür; siz de firmanın
+        Teklifini kabul ettiğiniz firma adınız ve telefonunuzla birlikte açık adresinizi ve harita konumunuzu da görür; siz de firmanın
         yetkili adını ve telefonunu görürsünüz. Firma bu bilgileri yalnızca sizin taşımanız için kullanabilir.
       </p>
       <h3>Platform ekibi</h3>

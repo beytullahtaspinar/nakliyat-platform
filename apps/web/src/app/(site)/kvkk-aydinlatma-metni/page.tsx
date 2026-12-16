@@ -198,9 +198,10 @@ export default function KvkkPage() {
       <p>
         Talebiniz, hizmet bölgesi uyan ve Platform tarafından doğrulanmış nakliyat firmalarına iletilir. Teklif
         aşamasında firmalar yalnızca il/ilçe, mesafe, kat, asansör, ev tipi, tarih, eşya bilgileri, notlar ve eklediğiniz
-        fotoğraf/videoları görür; adınız, telefonunuz ve açık adresiniz gösterilmez. Bir teklifi kabul ettiğinizde ad
-        soyad, telefon, açık adresiniz ve harita konumunuz yalnızca o firmayla, taşıma işinin yapılması için paylaşılır (Kanun md. 8/2-a,
-        5/2-c). Kabul ettiğiniz firmanın yetkili adı ve telefonu da size gösterilir.
+        fotoğraf/videoları görür. Talebinize teklif veren firmayla, teklif hakkında sizinle görüşebilmesi için ad soyad ve
+        telefonunuz paylaşılır; o firmanın yetkili adı ve telefonu da size gösterilir (Kanun md. 8/2-a, 5/2-c). Başka bir
+        teklifi kabul ettiğinizde ya da talebi iptal ettiğinizde diğer firmalara gösterilmez. Bir teklifi kabul ettiğinizde
+        açık adresiniz ve harita konumunuz yalnızca o firmayla, taşıma işinin yapılması için paylaşılır.
       </p>
       <h3>Hizmet sağlayıcılar (veri işleyenler)</h3>
       <TableScroll label="Hizmet sağlayıcılar">
