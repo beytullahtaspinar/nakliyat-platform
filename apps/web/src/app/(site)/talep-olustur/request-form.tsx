@@ -158,7 +158,7 @@ export function RequestForm({ cities, userName, defaults, minDate, maxDate }: Pr
         ) : null}
         <SubmitButton pending={busy || picker.processing}>Ücretsiz teklif iste</SubmitButton>
         <p className="text-center text-xs text-zinc-500">
-          Açık adresin ve telefonun yalnızca teklifini kabul ettiğin firmayla paylaşılır.
+          Telefonun yalnızca teklif veren firmalara, açık adresin yalnızca teklifini kabul ettiğin firmaya açılır.
         </p>
       </div>
     </form>

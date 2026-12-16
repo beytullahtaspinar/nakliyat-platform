@@ -118,7 +118,7 @@ export default function TermsPage() {
           kimlik, belge, banka kartı veya benzeri bilgiler görünmemelidir.
         </li>
         <li>
-          Bir teklifi kabul ettiğinizde adınız, telefonunuz ve açık adresiniz yalnızca o firmayla paylaşılır. Fiyat,
+          Talebinize teklif veren firma, teklifi hakkında sizinle görüşebilmesi için adınızı ve telefonunuzu görür. Bir teklifi kabul ettiğinizde açık adresiniz yalnızca o firmayla paylaşılır. Fiyat,
           ödeme şekli, tarih ve hizmet kapsamının yazılı teyidini firmadan almanızı öneririz.
         </li>
         <li>
