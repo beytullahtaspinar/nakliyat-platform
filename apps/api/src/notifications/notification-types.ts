@@ -15,11 +15,6 @@ export const NOTIFICATION_TYPES = {
     description: 'Bir firma taşıma talebine teklif verdiğinde',
     roles: [UserRole.CUSTOMER],
   },
-  REQUEST_FOLLOW_UP: {
-    label: 'Teklif hatırlatması ve taşınma sorusu',
-    description: 'Gelen teklifleri bir gün içinde seçmediğinde ve taşınma tarihin geçince "taşındın mı?" diye sorulduğunda',
-    roles: [UserRole.CUSTOMER],
-  },
   QUOTE_ACCEPTED: {
     label: 'Teklif kabulü',
     description: 'Bir teklif kabul edilip iş kesinleştiğinde',
@@ -44,6 +39,11 @@ export const NOTIFICATION_TYPES = {
     label: 'Taşınma sonrası',
     description: 'Taşınma gününden sonra işin tamamlanıp tamamlanmadığı sorulduğunda, itiraz edildiğinde ya da sonuçlandığında',
     roles: [UserRole.CUSTOMER, UserRole.COMPANY],
+  },
+  REQUEST_FOLLOW_UP: {
+    label: 'Teklif hatırlatması ve taşınma sorusu',
+    description: 'Gelen teklifleri bir gün içinde seçmediğinde ve taşınma tarihin geçince "taşındın mı?" diye sorulduğunda',
+    roles: [UserRole.CUSTOMER],
   },
   REVIEW_REQUEST: {
     label: 'Değerlendirme hatırlatması',

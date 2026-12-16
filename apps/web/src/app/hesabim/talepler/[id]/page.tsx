@@ -33,6 +33,7 @@ import { ReviewEditor } from "@/components/reviews/review-editor";
 import { ReviewExcerpt } from "@/components/reviews/review-excerpt";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { RequestMediaManager } from "@/components/media/request-media-manager";
+import { MoveOutcomeCard } from "@/components/requests/move-outcome-card";
 import { RouteOverview } from "@/components/map/route-overview";
 import { routeText } from "@/lib/geo";
 import { dative } from "@/lib/local-seo";
@@ -110,6 +111,15 @@ export default async function RequestDetailPage({ params, searchParams }: PagePr
           Talebin oluşturuldu, ancak bazı fotoğraf veya videolar yüklenemedi. Aşağıdan tekrar
           ekleyebilirsin.
         </p>
+      )}
+
+      {request.moveOutcomeOpen && (
+        <MoveOutcomeCard
+          requestId={request.id}
+          outcome={request.moveOutcome}
+          companyId={request.moveOutcomeCompanyId}
+          companies={quotes.map((q) => ({ id: q.company.id, name: q.company.displayName }))}
+        />
       )}
 
       {booking && <BookingCard booking={booking} justAccepted={kabul === "1"} />}

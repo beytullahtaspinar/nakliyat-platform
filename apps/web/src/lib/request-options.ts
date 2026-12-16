@@ -1,4 +1,4 @@
-import type { RequestStatus } from "@/lib/api";
+import type { MoveOutcome, RequestStatus } from "@/lib/api";
 
 /** Taşıma talebi formundaki seçenekler (API enum değerleri → Türkçe etiket) */
 export const HOME_TYPES = [
@@ -52,4 +52,12 @@ export const REQUEST_STATUS: Record<RequestStatus, { label: string; className: s
   COMPLETED: { label: "Tamamlandı", className: "bg-green-50 text-green-800" },
   CANCELLED: { label: "İptal edildi", className: "bg-zinc-100 text-zinc-600" },
   EXPIRED: { label: "Süresi doldu", className: "bg-zinc-100 text-zinc-600" },
+};
+
+/** "Taşındın mı, hangi firmayla?" yanıtları (müşteri kartı ve yönetim) */
+export const MOVE_OUTCOME_LABELS: Record<MoveOutcome, string> = {
+  PLATFORM_COMPANY: "Platformdaki bir firmayla",
+  OTHER_COMPANY: "Başka bir firmayla",
+  NOT_MOVED: "Henüz taşınmadım",
+  GAVE_UP: "Vazgeçtim",
 };

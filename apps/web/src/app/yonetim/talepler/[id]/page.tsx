@@ -6,7 +6,7 @@ import { getAdminContext } from "@/lib/admin";
 import { ApiError, apiFetch, type AdminRequestDetail } from "@/lib/api";
 import { floorLabel, formatDate, formatMoney, formatPhone, place } from "@/lib/format";
 import { routeText } from "@/lib/geo";
-import { REQUEST_STATUS, VEHICLE_LABELS, homeTypeLabel } from "@/lib/request-options";
+import { MOVE_OUTCOME_LABELS, REQUEST_STATUS, VEHICLE_LABELS, homeTypeLabel } from "@/lib/request-options";
 import { DataTable, EmptyRow, PageHeader, VerificationBadge, td, th } from "../../admin-bits";
 import { MediaGallery } from "@/components/media/media-gallery";
 
@@ -60,6 +60,21 @@ export default async function AdminRequestPage({ params }: PageProps<"/yonetim/t
               />
               <Row label="Ek hizmetler" value={services.length ? services.join(", ") : "Yok"} />
               {r.specialItems.length > 0 && <Row label="Özel eşyalar" value={r.specialItems.join(", ")} />}
+              {(r.moveOutcome || r.moveOutcomeOpen) && (
+                <Row
+                  label="Taşındı mı? (müşteri yanıtı)"
+                  value={
+                    r.moveOutcome
+                      ? `${MOVE_OUTCOME_LABELS[r.moveOutcome]}${
+                          r.moveOutcomeCompanyId
+                            ? ` · ${r.quotes.find((q) => q.company.id === r.moveOutcomeCompanyId)?.company.displayName ?? "firma"}`
+                            : ""
+                        }`
+                      : "Henüz yanıt yok"
+                  }
+                  sub={r.moveOutcomeAt ? `Yanıt ${formatDate(r.moveOutcomeAt)}` : undefined}
+                />
+              )}
             </dl>
             {r.notes && <p className="mt-4 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{r.notes}</p>}
           </Card>
