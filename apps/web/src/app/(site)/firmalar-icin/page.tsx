@@ -42,7 +42,7 @@ const BENEFITS = [
   {
     icon: CompareIcon,
     title: "Fiyatla değil, hizmetle de öne çık",
-    text: "Teklifinde paketleme, montaj ve sigortanın dahil olup olmadığını, ekip ve aracını belirtirsin. Müşteri yalnızca fiyatı değil, kapsamı da görür.",
+    text: "Teklifinde paketleme, montaj ve sigortanın dahil olup olmadığını, ekip ve araç talepteki eşya hacmine göre önceden seçili gelir. Müşteri yalnızca fiyatı değil, kapsamı da görür.",
   },
   {
     icon: StarIcon,
@@ -67,16 +67,16 @@ const JOIN_STEPS = [
     text: "Cep telefonunla kaydol, firma adını ve hizmet verdiğin illeri gir.",
   },
   {
-    title: "Belgelerini ve aracını yükle",
+    title: "Belgelerini yükle",
     text: "K3 veya L1 yetki belgesi ve vergi levhası. İstersen yetki belgene kayıtlı aracının ruhsatı ile plakası görünen önden, yandan, arkadan fotoğrafları.",
   },
   {
     title: "Onayı bekle",
-    text: "Belgeler ve aracın tek tek incelenir; ruhsattaki plaka fotoğraflardakiyle karşılaştırılır. Eksik ya da hatalı belge olursa gerekçesiyle bildirilir, yenisini yükleyebilirsin.",
+    text: "Belgelerin tek tek incelenir; araç eklediysen ruhsattaki plaka fotoğraflardakiyle karşılaştırılır. Eksik ya da hatalı belge olursa gerekçesiyle bildirilir, yenisini yükleyebilirsin.",
   },
   {
     title: "Teklif vermeye başla",
-    text: "Onaylandığında hizmet bölgendeki açık talepleri görür, her talebe bir teklif verirsin.",
+    text: "Onaylandığında hizmet bölgendeki açık talepleri görür, her talebe bir teklif verirsin. Bir talebe sınırlı sayıda firma teklif verebildiği için erken davranan öne çıkar.",
   },
 ];
 
@@ -84,7 +84,7 @@ const FAQ: FaqItem[] = [
   {
     question: "Platforma katılmak ücretli mi?",
     answer:
-      "Şu an firma kaydı ve teklif vermek ücretsizdir. İleride ücretli bir firma hizmeti sunulursa, ücret ve koşullar önceden ayrıca bildirilir; onayın olmadan sana ücret yansıtılmaz.",
+      "Firma kaydı ve belge onayı ücretsizdir. Teklif vermek ücretlidir: her teklifte firma panelindeki bakiyenden kredi düşer. Krediyi panelden kredi kartı ya da havale/EFT ile yüklersin. Bir teklifin kaç kredi olduğu teklif vermeden önce talep ekranında yazar; müşteri talebi iptal ederse kredin iade edilir.",
   },
   {
     question: "K3 veya L1 yetki belgem yoksa katılabilir miyim?",

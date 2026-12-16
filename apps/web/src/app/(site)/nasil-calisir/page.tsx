@@ -48,9 +48,9 @@ const STEPS = [
 ];
 
 const PRIVACY = [
-  "Teklif aşamasında firmalar adını, telefonunu ve açık adresini görmez; yalnızca il, ilçe ve taşınma bilgilerini görür.",
-  "İletişim bilgilerin yalnızca teklifini kabul ettiğin firmayla paylaşılır.",
-  "Bir firma bir talebe tek teklif verir. Fiyatı güncellerse eski fiyatlar kayıt altında kalır.",
+  "Talebini gören firmalar adını, telefonunu ve açık adresini görmez; yalnızca il, ilçe ve taşınma bilgilerini görür.",
+  "Adın ve telefonun yalnızca talebine teklif veren firmalara açılır; açık adresin yalnızca teklifini kabul ettiğin firmayla paylaşılır.",
+  "Bir talebe sınırlı sayıda firma teklif verebilir ve her firma tek teklif verir. Fiyatı güncellerse eski fiyatlar kayıt altında kalır.",
   "Yorumlar silinmez veya değiştirilmez; kurallara aykırı içerik gerekçesiyle gizlenebilir.",
 ];
 
@@ -68,7 +68,7 @@ const FAQ: FaqItem[] = [
   {
     question: "Firmalar telefon numaramı görür mü?",
     answer:
-      "Teklif aşamasında görmez. Telefonun ve açık adresin, yalnızca teklifini kabul ettiğin firmayla paylaşılır. Diğer firmalar seninle doğrudan iletişime geçemez.",
+      "Talebini gören firmalar telefonunu görmez. Bir firma talebine teklif verdiğinde adın ve telefonun o firmaya açılır, teklifini anlatmak için seni arayabilir; sen de onun telefonunu görürsün. Bir talebe sınırlı sayıda firma teklif verebilir. Açık adresin yalnızca teklifini kabul ettiğin firmayla paylaşılır.",
   },
   {
     question: "Teklif veren firmalar nasıl doğrulanıyor?",
@@ -139,9 +139,9 @@ export default function HowItWorksPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-2">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-accent-300">Gizlilik ve güven</p>
-            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Bilgilerin yalnızca seçtiğin firmaya gider</h2>
+            <h2 className="mt-2 text-3xl font-bold sm:text-4xl">Bilgilerin yalnızca teklif veren firmalara açılır</h2>
             <p className="mt-4 text-lg text-brand-100">
-              Teklif toplamak telefonunun susmaması demek değil. Talebin firmalara kimliğin olmadan gösterilir.
+              Teklif toplamak telefonunun susmaması demek değil. Talebin firmalara kimliğin olmadan gösterilir; telefonun yalnızca teklif veren firmalara açılır.
             </p>
           </div>
           <ul className="grid gap-3">
@@ -169,8 +169,8 @@ export default function HowItWorksPage() {
             {[
               "Firma hesabı açılır, hizmet verilen iller ve firma bilgileri girilir.",
               "K3 veya L1 yetki belgesi ve vergi levhası yüklenir.",
-              "Yetki belgesine kayıtlı en az bir aracın ruhsatı ve plakası görünen fotoğrafları eklenir.",
-              "Belgeler ve araç tek tek incelenir; onaylanmadan firma teklif veremez.",
+              "İsteyen firma, yetki belgesine kayıtlı aracının ruhsatını ve plakası görünen fotoğraflarını da ekler.",
+              "Belgeler tek tek incelenir; onaylanmadan firma teklif veremez.",
               "Onaylanan firma, hizmet bölgesindeki yeni talepleri görür ve teklif verir.",
             ].map((item) => (
               <li key={item} className="flex items-start gap-3">

@@ -46,7 +46,7 @@ const PRINCIPLES = [
   {
     icon: UsersIcon,
     title: "Kişisel verine saygı",
-    text: "Teklif aşamasında firmalar adını, telefonunu ve açık adresini görmez. Bu bilgiler yalnızca teklifini kabul ettiğin firmayla paylaşılır.",
+    text: "Talebini gören firmalar adını, telefonunu ve açık adresini görmez. Adın ve telefonun yalnızca talebine teklif veren firmalara, açık adresin yalnızca teklifini kabul ettiğin firmaya açılır.",
   },
 ];
 

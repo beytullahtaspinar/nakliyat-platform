@@ -34,7 +34,7 @@ Platformdaki firmalardan Ulaştırma ve Altyapı Bakanlığı K3 veya L1 yetki b
 
 ## Gizlilik
 
-Teklif aşamasında firmalar müşterinin adını, telefonunu ve açık adresini görmez; bu bilgiler yalnızca müşterinin kabul ettiği teklifin sahibi firmayla paylaşılır. Platform bir nakliyat firması değil, aracıdır: taşıma hizmeti ve ödeme, müşteri ile seçtiği firma arasında yürütülür.
+Talebi gören firmalar müşterinin adını, telefonunu ve açık adresini görmez. Bir firma teklif verdiğinde müşterinin adı ve telefonu o firmaya açılır, müşteri de firmanın telefonunu görür; bir talebe sınırlı sayıda firma teklif verebilir. Açık adres yalnızca müşterinin kabul ettiği teklifin sahibi firmayla paylaşılır. Platform bir nakliyat firması değil, aracıdır: taşıma hizmeti ve ödeme, müşteri ile seçtiği firma arasında yürütülür.
 
 ## Mobil uygulamalar
 
