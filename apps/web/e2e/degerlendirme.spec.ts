@@ -37,6 +37,7 @@ async function login(page: Page, phone: string) {
 }
 
 test("tamamlanan taşımada müşteri firmayı değerlendirir, yorum firma sayfasında yayımlanır", async ({ page, request, browser }) => {
+  const testStartedAt = Date.now() - 1000;
   // Üç ayrı oturum (müşteri, firma, yönetici) ve birkaç erişilebilirlik taraması: varsayılan 30 sn dar kalır
   test.setTimeout(90_000);
   // Doğrulanmış firma
@@ -165,6 +166,12 @@ test("tamamlanan taşımada müşteri firmayı değerlendirir, yorum firma sayfa
   await expect(page.getByText("(İzmir taşımalarında firmalara verilen puanlar)")).toBeVisible();
   await expect(page.getByText(/\d+ değerlendirme/).first()).toBeVisible();
   await expectAccessible(page);
+  // Site haritasında il sayfasının güncelleme tarihi yeni yorumla (ve firma yanıtıyla) ilerler
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const izmirLastmod = sitemap.match(
+    /<loc>https:\/\/evdenevenakliyat\.app\/izmir-evden-eve-nakliyat<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/,
+  )?.[1];
+  expect(Date.parse(izmirLastmod ?? "")).toBeGreaterThanOrEqual(testStartedAt);
 
   // Müşteri yorumunu düzenler: puan ve metin değişir, "düzenlendi" görünür, firmanın yanıtı yerinde kalır
   const edited = "Ekip çok özenliydi, gecikmeyi de dikkatli çalışarak telafi ettiler.";
