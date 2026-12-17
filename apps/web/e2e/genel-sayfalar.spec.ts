@@ -39,7 +39,8 @@ test("il sayfası açılır ve yapısal veri içerir", async ({ page }) => {
   await expect(page).toHaveTitle(new RegExp(`^İstanbul Evden Eve Nakliyat Fiyatları ${new Date().getFullYear()} \\|`));
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^İstanbul'da evden eve nakliyat fiyatları;/);
   await expect(page.getByRole("heading", { name: /İstanbul Evden Eve Nakliyat fiyatları \d{4}/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /2\+1 .* TL/ })).toBeVisible();
+  // Başka testler İstanbul'a teklif verdiyse "gerçek teklifler" tablosu da çıkar; fiyat tablosu ilkidir
+  await expect(page.getByRole("row", { name: /2\+1 .* TL/ }).first()).toBeVisible();
   await expect(page.locator('script[type="application/ld+json"]').first()).toBeAttached();
   await expectAccessible(page);
   expect(errors).toEqual([]);

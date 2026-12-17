@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- sabit tanıtım görseli: AVIF/WebP varyantları public/tanitim/ altında hazır */
+/* sabit tanıtım görseli: AVIF/WebP varyantları public/tanitim/ altında hazır */
 
 /** Genişlikler: 480 (küçük telefon), 800 (telefon 2x), 1200 ve 1600 (masaüstü 1x/2x). Oran 16:9 (1672x941 kaynak). */
 const WIDTHS = [480, 800, 1200, 1600] as const;
