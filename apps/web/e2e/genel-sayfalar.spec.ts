@@ -116,6 +116,10 @@ test("robots.txt giriş ve kayıt sayfalarını engellemez (noindex etiketi okun
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /yonetim");
   expect(robots).not.toMatch(/Disallow: \/(giris|kayit)/);
+  // Parametreli teklif/hesaplayıcı kopyaları taranmaz, parametresiz sayfalar açık kalır
+  expect(robots).toContain("Disallow: /talep-olustur?");
+  expect(robots).toContain("Disallow: /nakliyat-fiyat-hesaplama?");
+  expect(robots).not.toMatch(/Disallow: \/(talep-olustur|nakliyat-fiyat-hesaplama)$/m);
   await page.goto("/giris");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   // Kökten "/" kanonik adresi sızmamalı
@@ -130,6 +134,12 @@ test("bölge sayfası Service verisinde tahmini fiyat aralığı ve kurum logosu
   expect(service.offers.lowPrice).toBeLessThan(service.offers.highPrice);
   const org = jsonLd.find((d) => d["@type"] === "Organization");
   expect(org.logo.url).toMatch(/simge-512\.png$/);
+});
+
+test("app-ads.txt bulunur (mağaza uygulamaları için reklam satıcısı yok bildirimi)", async ({ request }) => {
+  const res = await request.get("/app-ads.txt");
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain("placeholder.example.com, placeholder, DIRECT, placeholder");
 });
 
 test("olmayan sayfa 404 ve yönlendirici içerik döner", async ({ page }) => {

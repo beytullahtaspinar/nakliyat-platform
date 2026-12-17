@@ -29,3 +29,12 @@ export const DEFAULT_OG_IMAGES = [
  * Google etiketi okuyamaz, her sayfadan bağlantı aldıkları için "engellendi ama dizine eklendi" olurlardı.
  */
 export const PRIVATE_PATHS = ["/hesabim", "/firma-paneli", "/yonetim", "/api/", "/uygulama"];
+
+/**
+ * Yalnızca sorgu parametreli kopyaları taranmasın: il/ilçe/güzergâh sayfalarındaki "teklif al" düğmeleri
+ * /talep-olustur?nereden=..&ilce=.. biçiminde yüzlerce adres üretiyor, hesaplayıcı da ?nereden=..&nereye=..
+ * kopyaları. Hepsi noindex ya da kanonik alternatif; Search Console'da (2026-12) günde ~7 olan tarama
+ * hakkının büyük kısmını bunlar yiyor, dizine alınacak sayfalar "Keşfedildi" olarak bekliyor.
+ * Parametresiz /talep-olustur ve /nakliyat-fiyat-hesaplama açık kalır (noindex/kanonik okunabilsin).
+ */
+export const CRAWL_SKIP_PATHS = ["/talep-olustur?", "/nakliyat-fiyat-hesaplama?"];

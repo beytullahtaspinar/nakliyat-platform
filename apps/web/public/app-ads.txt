@@ -1,0 +1,3 @@
+# evdenevenakliyat.app mobil uygulamalarında reklam gösterilmez; yetkili reklam satıcısı yoktur.
+# IAB app-ads.txt belirtimindeki "yetkili satıcı yok" bildirimi:
+placeholder.example.com, placeholder, DIRECT, placeholder
