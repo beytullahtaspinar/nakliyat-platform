@@ -54,7 +54,7 @@ class SharedTagsCacheHandler extends FileSystemCache {
   readFile() {
     if (!this.tagsFile) return {};
     try {
-      return JSON.parse(fs.readFileSync(this.tagsFile, "utf8"));
+      return JSON.parse(fs.readFileSync(/*turbopackIgnore: true*/ this.tagsFile, "utf8"));
     } catch {
       return {};
     }
@@ -65,7 +65,7 @@ class SharedTagsCacheHandler extends FileSystemCache {
     if (!this.tagsFile) return;
     let mtime;
     try {
-      mtime = fs.statSync(this.tagsFile).mtimeMs;
+      mtime = fs.statSync(/*turbopackIgnore: true*/ this.tagsFile).mtimeMs;
     } catch {
       return;
     }

@@ -15,7 +15,7 @@
     "@nakliyat/locations": "workspace:*",
     "@nakliyat/monitoring": "workspace:*",
     "@nakliyat/pricing": "workspace:*",
-    "maplibre-gl": "^5.24.0",
+    "maplibre-gl": "^5.24.2",
     "marked": "^16.4.2",
     "mediabunny": "^1.61.0",
     "next": "16.4.6",
